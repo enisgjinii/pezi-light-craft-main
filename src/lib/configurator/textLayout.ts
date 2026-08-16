@@ -20,19 +20,30 @@ export interface TextLayoutResult {
 }
 
 /**
- * Normalises customer input: CRLF -> LF, trims trailing blanks, collapses runs
- * of blank lines. Manual newlines are always preserved. The character cap is
- * a technical safety limit only — extra lines are not deleted.
+ * Normalises customer input for preview AND order. The result is what PEZI
+ * receives — this function must not silently drop wording. Callers reject
+ * overflow instead of truncating to fit the sign.
  */
 export function normalizeText(raw: string): string {
-  return raw
+  const normalized = raw
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
-    .slice(0, TEXT_LIMITS.maxCharacters)
     .split("\n")
     .map((line) => line.replace(/^ +/, ""))
     .join("\n");
+  if (normalized.length > TEXT_LIMITS.maxCharacters) {
+    return normalized.slice(0, TEXT_LIMITS.maxCharacters);
+  }
+  return normalized;
+}
+
+export function textExceedsTechnicalLimits(text: string): boolean {
+  const normalized = normalizeText(text);
+  return (
+    normalized.length > TEXT_LIMITS.maxCharacters ||
+    normalized.split("\n").length > TEXT_LIMITS.maxLines
+  );
 }
 
 /** Splits on manual newlines, then word-wraps each paragraph to `maxChars`. */
@@ -96,11 +107,12 @@ export function layoutText({
 
   for (let i = 0; i < 40; i += 1) {
     const maxChars = boxWidth / (fontSize * charWidthRatio);
-    lines = wrapLines(normalized, maxChars).slice(0, visualLines);
+    const wrapped = wrapLines(normalized, maxChars);
+    const truncated = wrapped.length > visualLines;
+    lines = truncated ? wrapped.slice(0, visualLines) : wrapped;
     const blockHeight = lines.length * fontSize * lineHeightRatio;
     const widest = Math.max(...lines.map((l) => l.length), 0) * fontSize * charWidthRatio;
     const fitted = blockHeight <= boxHeight && widest <= boxWidth;
-    const truncated = wrapLines(normalized, maxChars).length > visualLines;
     if (fitted && !truncated) {
       return { lines, fontSize, overflow: false };
     }

@@ -76,7 +76,7 @@ export function drawSignFace(
   const blockHeight = lines.length * lineHeight;
   let y = textBoxY + (textBoxH - blockHeight) / 2 + lineHeight / 2;
   for (const line of lines) {
-    ctx.fillText(line, areaX + areaW / 2, y, areaW);
+    ctx.fillText(line, areaX + areaW / 2, y);
     y += lineHeight;
   }
 }

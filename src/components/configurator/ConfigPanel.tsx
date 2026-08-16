@@ -27,10 +27,14 @@ import { useConfigurator } from "@/store/configurator";
 import { buildCartPayload, toConfigurationPayload } from "@/lib/configurator/cartPayload";
 import { FLAG_SRC, countryFlag } from "@/lib/configurator/flags";
 import { layoutText } from "@/lib/configurator/textLayout";
+import { evaluateCheckout, firstCheckoutError } from "@/lib/configurator/checkout";
+import { requestParentNavigate } from "@/lib/configurator/embed";
 import { OptionGroup } from "./OptionGroup";
 import { UploadField } from "./UploadField";
 import type { UploadedArtwork } from "@/store/configurator";
 import { useI18n } from "@/lib/i18n-context";
+import type { Messages } from "@/lib/i18n";
+import type { CheckoutErrorCode } from "@/lib/configurator/checkout";
 import { AnimatePresence, m } from "framer-motion";
 
 interface Props {
@@ -48,7 +52,8 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
   const state = useConfigurator();
   const [submitting, setSubmitting] = useState(false);
   const [priceLoading, setPriceLoading] = useState(false);
-  const [storeAvailable, setStoreAvailable] = useState<boolean | null>(null);
+  const [pricingAvailable, setPricingAvailable] = useState(false);
+  const [cartIntegrationAvailable, setCartIntegrationAvailable] = useState(false);
 
   const languages = [
     { id: "fr", label: "Français", flag: "fr" },
@@ -67,8 +72,21 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
   const summary = useMemo(() => buildCartPayload(state), [state]);
   const [commerceNotice, setCommerceNotice] = useState<string | null>(null);
   const sizeSignature = state.panels.map((panel) => panel.size).join(",");
+  const checkout = useMemo(
+    () =>
+      evaluateCheckout({
+        panels: state.panels,
+        powerType: state.powerType,
+        artwork,
+        pricingAvailable,
+        cartIntegrationAvailable,
+      }),
+    [artwork, cartIntegrationAvailable, pricingAvailable, state.panels, state.powerType],
+  );
+  const checkoutBlock = firstCheckoutError(checkout);
 
-  // Price is always resolved by the store, never computed in the browser.
+  // Catalogue total from Woo Store API, never computed in the browser.
+  // A revision + cancelled flag prevents a slower older request from overwriting a newer size.
   useEffect(() => {
     let cancelled = false;
     setPriceLoading(true);
@@ -80,14 +98,19 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
       )
       .then((result) => {
         if (cancelled) return;
-        setStoreAvailable(!result.unavailable);
+        setPricingAvailable(!result.unavailable);
+        setCartIntegrationAvailable(result.cartIntegrationAvailable);
         state.setPrice({
           amount: result.amount,
           currency: result.currency,
           formatted: result.formatted,
         });
       })
-      .catch(() => !cancelled && setStoreAvailable(false))
+      .catch(() => {
+        if (cancelled) return;
+        setPricingAvailable(false);
+        setCartIntegrationAvailable(false);
+      })
       .finally(() => !cancelled && setPriceLoading(false));
     return () => {
       cancelled = true;
@@ -96,8 +119,9 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
   }, [state.powerType, sizeSignature]);
 
   const addToCart = async () => {
-    if (artwork?.status === "error") {
-      toast.error(t.fixUpload);
+    if (!checkout.isValidForCheckout) {
+      const message = cartBlockMessage(t, checkoutBlock?.code);
+      if (message) toast.error(message);
       return;
     }
     if (submitting) return;
@@ -110,18 +134,14 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
       });
       if (result.ok && result.cartUrl) {
         toast.success(result.message);
-        if (window.top && window.top !== window) {
-          window.top.location.href = result.cartUrl;
-        } else {
-          window.location.href = result.cartUrl;
-        }
+        requestParentNavigate(result.cartUrl);
         return;
       }
       const message =
         result.code === "plugin_missing"
           ? t.pluginMissing
           : result.code === "store_not_configured"
-            ? t.storeUnavailable
+            ? t.cartBlockedIntegration
             : result.message || t.storeError;
       setCommerceNotice(message);
       toast.error(message);
@@ -361,7 +381,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
                           </ToggleButtonGroup>
                         </div>
                         {panelFit.overflow && (
-                          <span className="text-xs text-destructive">{t.scaled}</span>
+                          <span className="text-xs text-destructive">{t.textOverflow}</span>
                         )}
                       </m.div>
                     )}
@@ -465,21 +485,27 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
                 <dd>{priceLoading ? t.calculating : (state.price.formatted ?? t.shownAtCart)}</dd>
               </div>
             </dl>
+            <p className="cfg-hint">{t.catalogPriceNote}</p>
           </Card.Content>
         </Card.Root>
       </m.div>
 
-      {storeAvailable === false && (
+      {!pricingAvailable && (
         <p className="cfg-commerce-notice" role="status">
           {t.storeUnavailable}
+        </p>
+      )}
+      {pricingAvailable && !cartIntegrationAvailable && (
+        <p className="cfg-commerce-notice" role="status">
+          {t.cartBlockedIntegration}
         </p>
       )}
       <p className="cfg-commerce-notice" role="status">
         {t.checkoutNotice}
       </p>
-      {commerceNotice && (
+      {(commerceNotice || checkoutBlock) && (
         <p className="cfg-commerce-notice" role="alert">
-          {commerceNotice}
+          {commerceNotice ?? cartBlockMessage(t, checkoutBlock?.code)}
         </p>
       )}
 
@@ -502,9 +528,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
           variant="primary"
           className="cfg-btn cfg-btn--primary"
           onPress={addToCart}
-          isDisabled={
-            submitting || artwork?.status === "uploading" || artwork?.status === "reading"
-          }
+          isDisabled={submitting || !checkout.isValidForCheckout}
         >
           {submitting ? (
             <Loader2 aria-hidden className="size-4 animate-spin" />
@@ -516,4 +540,22 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
       </m.div>
     </div>
   );
+}
+
+function cartBlockMessage(t: Messages, code?: CheckoutErrorCode): string | null {
+  switch (code) {
+    case "text_overflow":
+      return t.cartBlockedOverflow;
+    case "upload_in_progress":
+    case "upload_error":
+      return t.cartBlockedUpload;
+    case "invalid_stack":
+      return t.cartBlockedStack;
+    case "store_mapping":
+      return t.cartBlockedMapping;
+    case "cart_integration":
+      return t.cartBlockedIntegration;
+    default:
+      return null;
+  }
 }

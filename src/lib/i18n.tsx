@@ -71,6 +71,14 @@ export type Messages = {
   previewUnavailableHelp: string;
   countries: Record<string, string>;
   powerOptions: Record<string, { label: string; hint: string }>;
+  textOverflow: string;
+  cartBlockedOverflow: string;
+  cartBlockedUpload: string;
+  cartBlockedStack: string;
+  cartBlockedMapping: string;
+  cartBlockedIntegration: string;
+  retryPreview: string;
+  catalogPriceNote: string;
 };
 
 const base: Messages = {
@@ -149,6 +157,17 @@ const base: Messages = {
     battery: { label: "Batterie", hint: "Sans fil, aucun câble visible" },
     plug: { label: "Secteur", hint: "Câble secteur inclus" },
   },
+  textOverflow:
+    "Ce texte ne tient pas sur le panneau. Raccourcissez-le pour que l’aperçu et la commande soient identiques.",
+  cartBlockedOverflow: "Raccourcissez le texte pour qu’il tienne sur le panneau.",
+  cartBlockedUpload: "Attendez la fin du téléchargement du visuel, ou corrigez-le.",
+  cartBlockedStack: "La composition des tailles n’est pas valide.",
+  cartBlockedMapping: "Ce format n’est pas encore relié à un produit boutique.",
+  cartBlockedIntegration:
+    "La commande sera disponible dès que le plugin PEZI et le secret serveur seront configurés.",
+  retryPreview: "Réessayer l’aperçu 3D",
+  catalogPriceNote:
+    "Total catalogue TTC. D’éventuelles remises quantité s’appliquent dans le panier WooCommerce.",
 };
 
 const translations: Record<Language, Messages> = {
@@ -231,6 +250,17 @@ const translations: Record<Language, Messages> = {
       battery: { label: "Battery", hint: "Cordless, no visible cable" },
       plug: { label: "Plug-in", hint: "Mains cable included" },
     },
+    textOverflow:
+      "This text does not fit on the sign. Shorten it so the preview and the order stay identical.",
+    cartBlockedOverflow: "Shorten the text so it fits on the sign.",
+    cartBlockedUpload: "Wait for the artwork upload to finish, or fix the file.",
+    cartBlockedStack: "This lamp size order is not valid.",
+    cartBlockedMapping: "This size is not mapped to a shop product yet.",
+    cartBlockedIntegration:
+      "Ordering will be available once the PEZI plugin and server secret are configured.",
+    retryPreview: "Retry 3D preview",
+    catalogPriceNote:
+      "Catalogue total incl. VAT. Any quantity discounts are applied in the WooCommerce cart.",
   },
   de: {
     ...base,
@@ -309,6 +339,18 @@ const translations: Record<Language, Messages> = {
       battery: { label: "Batterie", hint: "Kabellos, kein sichtbares Kabel" },
       plug: { label: "Netzstecker", hint: "Netzkabel inklusive" },
     },
+    textOverflow:
+      "Dieser Text passt nicht auf das Schild. Kürzen Sie ihn, damit Vorschau und Bestellung identisch bleiben.",
+    cartBlockedOverflow: "Kürzen Sie den Text, bis er auf das Schild passt.",
+    cartBlockedUpload:
+      "Warten Sie, bis der Motiv-Upload fertig ist, oder korrigieren Sie die Datei.",
+    cartBlockedStack: "Die Reihenfolge der Lampengrößen ist ungültig.",
+    cartBlockedMapping: "Dieses Format ist noch keinem Shop-Produkt zugeordnet.",
+    cartBlockedIntegration:
+      "Die Bestellung ist verfügbar, sobald das PEZI-Plugin und das Server-Geheimnis konfiguriert sind.",
+    retryPreview: "3D-Vorschau erneut versuchen",
+    catalogPriceNote:
+      "Katalogsumme inkl. MwSt. Mengenrabatte werden im WooCommerce-Warenkorb angewendet.",
   },
   nl: {
     ...base,
@@ -388,6 +430,17 @@ const translations: Record<Language, Messages> = {
       battery: { label: "Batterij", hint: "Draadloos, geen zichtbare kabel" },
       plug: { label: "Stekker", hint: "Netsnoer inbegrepen" },
     },
+    textOverflow:
+      "Deze tekst past niet op het bord. Kort hem in zodat voorbeeld en bestelling identiek blijven.",
+    cartBlockedOverflow: "Kort de tekst in tot hij op het bord past.",
+    cartBlockedUpload: "Wacht tot de upload klaar is, of corrigeer het bestand.",
+    cartBlockedStack: "De volgorde van lampformaten is ongeldig.",
+    cartBlockedMapping: "Dit formaat is nog niet gekoppeld aan een winkelproduct.",
+    cartBlockedIntegration:
+      "Bestellen is mogelijk zodra de PEZI-plugin en het servergeheim zijn geconfigureerd.",
+    retryPreview: "3D-voorbeeld opnieuw proberen",
+    catalogPriceNote:
+      "Catalogustotaal incl. btw. Eventuele hoeveelheidskortingen worden in de WooCommerce-winkelmand toegepast.",
   },
 };
 

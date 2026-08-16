@@ -15,9 +15,10 @@ type PowerType = "battery" | "plug";
  *  - battery → Portable
  *  - plug → À brancher
  *
- * Prices are intentionally omitted: WooCommerce remains the authority.
- * Every numeric id can be overridden with an environment variable without
- * rewriting the configurator.
+ * Mega (120 cm) is a simple product without an Alimentation variation on pezi.fr
+ * as of the 17 Aug 2026 inspection. Do not invent a Mega power SKU. Power is
+ * still stored as order metadata. EXTERNAL BUSINESS CONFIRMATION REQUIRED if
+ * Mega should later become a variable product.
  */
 export const POWER_ATTRIBUTE = {
   name: "Alimentation",
