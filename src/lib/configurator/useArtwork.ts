@@ -8,22 +8,32 @@ async function renderPdfFirstPage(file: File): Promise<string> {
   const workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
   pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
-  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-  const page = await doc.getPage(1);
-  const viewport = page.getViewport({ scale: 1 });
-  const scale = Math.min(1200 / viewport.width, 2);
-  const scaled = page.getViewport({ scale });
+  const data = await file.arrayBuffer();
+  const loading = pdfjs.getDocument({ data });
+  let doc: Awaited<typeof loading.promise> | null = null;
+  try {
+    doc = await loading.promise;
+    const page = await doc.getPage(1);
+    const viewport = page.getViewport({ scale: 1 });
+    const scale = Math.min(1200 / viewport.width, 2);
+    const scaled = page.getViewport({ scale });
 
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.floor(scaled.width);
-  canvas.height = Math.floor(scaled.height);
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({ canvas, canvasContext: ctx, viewport: scaled }).promise;
-  const url = canvas.toDataURL("image/png");
-  await doc.cleanup();
-  return url;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.floor(scaled.width);
+    canvas.height = Math.floor(scaled.height);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not read that PDF.");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvas, canvasContext: ctx, viewport: scaled }).promise;
+    return canvas.toDataURL("image/png");
+  } finally {
+    try {
+      await doc?.cleanup();
+    } catch {
+      /* ignore worker teardown */
+    }
+  }
 }
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
@@ -82,6 +92,7 @@ export function useArtwork() {
 
       originalFile.current = file;
       const kind = validation.kind!;
+      const previousReference = useConfigurator.getState().uploadedArtwork?.reference;
       setArtwork({
         filename,
         mimeType: file.type,
@@ -117,6 +128,7 @@ export function useArtwork() {
         const { uploadArtwork } = await import("@/lib/woo.functions");
         const form = new FormData();
         form.append("file", file, filename);
+        if (previousReference) form.append("replace", previousReference);
         const result = await uploadArtwork({ data: form });
         if (generation !== generationRef.current) return;
         patchArtwork(

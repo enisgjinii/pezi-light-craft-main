@@ -29,9 +29,13 @@ export const uploadArtwork = createServerFn({ method: "POST" })
     if (!(data instanceof FormData)) throw new Error("Expected multipart form data");
     const file = data.get("file");
     if (!(file instanceof File)) throw new Error("Missing file");
-    return { file };
+    const replace = data.get("replace");
+    return {
+      file,
+      replace: typeof replace === "string" ? replace : null,
+    };
   })
   .handler(async ({ data }) => {
     const { storeArtwork } = await import("./woo.server");
-    return storeArtwork(data.file);
+    return storeArtwork(data.file, data.replace);
   });

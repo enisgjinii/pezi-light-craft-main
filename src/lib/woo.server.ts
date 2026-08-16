@@ -1,4 +1,6 @@
 import { getStoreBaseUrl, resolveCatalogTarget } from "@/config/catalog";
+import { parseArtworkReference } from "./configurator/artworkRef";
+import { sanitizeLog } from "./configurator/log";
 import { sanitizeFilename, validateUpload } from "./configurator/upload";
 import type { ConfigurationPayload } from "./configurator/schema";
 import type { PowerType } from "@/config/product";
@@ -8,13 +10,19 @@ export interface PricingResult {
   amount: number | null;
   currency: string;
   formatted: string | null;
-  /** True when the store could not be reached / is not configured yet */
+  /** True when the public Store API could not return a catalogue total. */
   unavailable: boolean;
   reason?: string;
+  /** Catalogue prices can show even before the plugin secret is configured. */
+  cartIntegrationAvailable: boolean;
 }
 
 function pluginSecret(): string {
   return (process.env["PEZI_PLUGIN_SECRET"] ?? "").trim();
+}
+
+export function cartIntegrationReady(): boolean {
+  return Boolean(storeBase() && pluginSecret());
 }
 
 function pluginHeaders(json = true): HeadersInit {
@@ -33,15 +41,29 @@ function pluginRoot(): string {
   return `${storeBase()}/wp-json/pezi/v1`;
 }
 
+function missingSecretResult(): CartSubmissionResult {
+  return {
+    ok: false,
+    cartUrl: null,
+    code: "store_not_configured",
+    message:
+      "Cart integration is not configured. Set PEZI_PLUGIN_SECRET on the configurator host and the WordPress plugin.",
+  };
+}
+
 /**
  * Reads the authoritative price from the public WooCommerce Store API.
  * No price is ever calculated locally. Multi-panel totals sum catalog unit
  * prices; quantity discounts are applied later by WooCommerce in the cart.
  */
-export async function resolvePricing(data: {
-  powerType: PowerType;
-  sizes: SizeId[];
-}): Promise<PricingResult> {
+export async function resolvePricing(
+  data: {
+    powerType: PowerType;
+    sizes: SizeId[];
+  },
+  signal?: AbortSignal,
+): Promise<PricingResult> {
+  const integration = cartIntegrationReady();
   if (data.sizes.length === 0) {
     return {
       amount: null,
@@ -49,6 +71,7 @@ export async function resolvePricing(data: {
       formatted: null,
       unavailable: true,
       reason: "empty",
+      cartIntegrationAvailable: integration,
     };
   }
 
@@ -62,9 +85,10 @@ export async function resolvePricing(data: {
         }
         const res = await fetch(`${storeBase()}/wp-json/wc/store/v1/products/${id}`, {
           headers: { Accept: "application/json" },
+          ...(signal ? { signal } : {}),
         });
         if (!res.ok) {
-          const body = await res.text();
+          const body = sanitizeLog(await res.text());
           console.error(`Woo pricing request failed [${res.status}]: ${body}`);
           return { amount: null as number | null, currency: "EUR" };
         }
@@ -85,6 +109,7 @@ export async function resolvePricing(data: {
         formatted: null,
         unavailable: true,
         reason: "store_error",
+        cartIntegrationAvailable: integration,
       };
     }
 
@@ -95,10 +120,28 @@ export async function resolvePricing(data: {
       currency,
       formatted: new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amount),
       unavailable: false,
+      cartIntegrationAvailable: integration,
     };
   } catch (error) {
-    console.error("Woo pricing request threw", error);
-    return { amount: null, currency: "EUR", formatted: null, unavailable: true, reason: "network" };
+    if (signal?.aborted) {
+      return {
+        amount: null,
+        currency: "EUR",
+        formatted: null,
+        unavailable: true,
+        reason: "aborted",
+        cartIntegrationAvailable: integration,
+      };
+    }
+    console.error("Woo pricing request threw");
+    return {
+      amount: null,
+      currency: "EUR",
+      formatted: null,
+      unavailable: true,
+      reason: "network",
+      cartIntegrationAvailable: integration,
+    };
   }
 }
 
@@ -128,6 +171,9 @@ export async function submitConfiguredCartItem(
         "The store connection is not configured yet. Add the WordPress URL to enable checkout.",
     };
   }
+  if (!pluginSecret()) {
+    return missingSecretResult();
+  }
 
   try {
     const res = await fetch(`${pluginRoot()}/cart/add`, {
@@ -146,7 +192,7 @@ export async function submitConfiguredCartItem(
       };
     }
     if (!res.ok) {
-      console.error(`PEZI cart add failed [${res.status}]: ${text}`);
+      console.error(`PEZI cart add failed [${res.status}]: ${sanitizeLog(text)}`);
       return {
         ok: false,
         cartUrl: null,
@@ -167,7 +213,7 @@ export async function submitConfiguredCartItem(
       message: json.message || "Added to your cart.",
     };
   } catch (error) {
-    console.error("PEZI cart add threw", error);
+    console.error("PEZI cart add threw");
     return {
       ok: false,
       cartUrl: null,
@@ -182,6 +228,9 @@ function userFacingStoreMessage(status: number, body: string): string {
     const json = JSON.parse(body) as { message?: string; code?: string };
     if (json.code === "rest_no_route") {
       return "The PEZI configurator plugin is not installed on the store yet. Install wordpress/pezi-configurator to enable Add to Cart.";
+    }
+    if (json.code === "pezi_misconfigured") {
+      return "Cart integration is not configured on the store yet.";
     }
     if (
       json.message &&
@@ -210,7 +259,10 @@ export interface ArtworkStoreResult {
  * Server-side validation + hand-off of the original customer file to the PEZI
  * plugin (preferred) so the artwork survives into the order.
  */
-export async function storeArtwork(file: File): Promise<ArtworkStoreResult> {
+export async function storeArtwork(
+  file: File,
+  previousReference?: string | null,
+): Promise<ArtworkStoreResult> {
   const filename = sanitizeFilename(file.name);
   const validation = validateUpload({ name: filename, type: file.type, size: file.size });
   if (!validation.ok) {
@@ -225,10 +277,21 @@ export async function storeArtwork(file: File): Promise<ArtworkStoreResult> {
       message: "Artwork storage is not connected yet. Add the WordPress URL to enable it.",
     };
   }
+  if (!pluginSecret()) {
+    return {
+      ok: false,
+      reference: null,
+      filename,
+      message: "Artwork storage needs PEZI_PLUGIN_SECRET on the configurator host.",
+    };
+  }
 
   try {
     const form = new FormData();
     form.append("file", file, filename);
+    if (previousReference && parseArtworkReference(previousReference)) {
+      form.append("replace", previousReference);
+    }
     const res = await fetch(`${pluginRoot()}/artwork`, {
       method: "POST",
       headers: pluginHeaders(false),
@@ -245,7 +308,7 @@ export async function storeArtwork(file: File): Promise<ArtworkStoreResult> {
       };
     }
     if (!res.ok) {
-      console.error(`Artwork upload failed [${res.status}]: ${text}`);
+      console.error(`Artwork upload failed [${res.status}]: ${sanitizeLog(text)}`);
       return {
         ok: false,
         reference: null,
@@ -259,14 +322,23 @@ export async function storeArtwork(file: File): Promise<ArtworkStoreResult> {
       filename?: string;
       message?: string;
     };
+    const reference = json.reference ?? null;
+    if (reference && !parseArtworkReference(reference)) {
+      return {
+        ok: false,
+        reference: null,
+        filename,
+        message: "The store returned an invalid artwork reference.",
+      };
+    }
     return {
       ok: json.ok !== false,
-      reference: json.reference ?? null,
+      reference,
       filename: json.filename ?? filename,
       message: json.message || "Artwork uploaded.",
     };
   } catch (error) {
-    console.error("Artwork upload threw", error);
+    console.error("Artwork upload threw");
     return { ok: false, reference: null, filename, message: "Upload failed. Please try again." };
   }
 }
