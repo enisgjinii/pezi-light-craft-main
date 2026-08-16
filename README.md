@@ -1,6 +1,82 @@
 # PEZI Lightbox Studio
 
+Interactive 3D lightbox configurator for Alexandre / PEZI, built to embed on the existing WordPress + WooCommerce shop at [pezi.fr](https://pezi.fr/product/lightboxe-personnalisee-grande/).
+
+The original product brief is preserved below. This section is the current architecture.
+
+## Architecture
+
+| Layer | Role |
+| --- | --- |
+| Studio (this repo) | TanStack Start + Vite + React 19 + R3F. Zustand holds configuration. Zod validates the cart payload. |
+| TanStack server functions | `getPricing`, `uploadArtwork`, `addConfiguredItemToCart` in `src/lib/woo.functions.ts`. The browser never sees `PEZI_PLUGIN_SECRET`. |
+| Public Store API | Catalogue unit prices from `/wp-json/wc/store/v1/products/:id`. Totals are sums of catalogue prices; WooCommerce applies discounts in the cart. |
+| WordPress plugin | `wordpress/pezi-configurator` — iframe embed, artwork storage, restore-token cart add, order meta. |
+
+Default shop origin: `https://pezi.fr`. Overlay env: `WOO_BASE_URL`, optional `WOO_PRODUCT_*` / `WOO_VARIATION_*`, and **server-only** `PEZI_PLUGIN_SECRET`.
+
+### Security
+
+- Production artwork and cart mutations **fail closed** if the shared secret is missing.
+- Studio → WordPress uses `Authorization: Bearer` verified with `hash_equals()`. Never `VITE_*`.
+- Anonymous REST nonces cannot bypass that auth. Session is public `{ok, cartUrl}` only.
+- CORS is limited to `/wp-json/pezi/v1` and an origin allow-list (no `*`, no localhost in defaults).
+- Iframe messages: parent checks `event.source`, configurator origin, `type`, and that `pezi-navigate` URLs stay on the shop host.
+- Restore tokens are 32-char CSPRNG, 15 minute TTL, single-use, consumed by deleting the options row.
+
+### Catalogue
+
+Size is a **product**, not a variation of one SKU:
+
+- 25 cm → 11215 (variations 11428 Portable / 11429 À brancher)
+- 35 cm → 11528 (11529 / 11530)
+- 120 cm Mega → 11611 simple product. **Do not invent Mega power SKUs.** EXTERNAL BUSINESS CONFIRMATION REQUIRED.
+
+Power attribute: `Alimentation`. IDs are overridable without rewriting the studio.
+
+### Artwork lifecycle
+
+1. Client validates jpg/jpeg/png/pdf ≤ 15 MB.
+2. Original file is posted server-side. WordPress uses `wp_check_filetype_and_ext()`.
+3. Attachment is `pending`, `_pezi_artwork=1`, `_pezi_pending=1`, reference `pezi-att:<id>`.
+4. Replacement of a pending upload deletes the previous pending file.
+5. After checkout the attachment is marked `_pezi_on_order=1`. Cron deletes **pending** orphans after 48 hours. Ordered files are never deleted by this plugin.
+6. Shop managers download via a nonce-protected admin action (`edit_shop_orders`).
+
+### 3D / manufacturing accuracy
+
+- Converted GLBs in `/public/models`. `useGLTF` cache is never disposed; only local UV clones, materials, textures, and the cable geometry are.
+- Texture rebuilds when id, country, size, text, font scale, or artwork identity change — not expand/collapse.
+- Text: what fits on the sign is what is ordered. Overflow disables Add to cart (studio + Zod + PHP). No silent truncation.
+- Stacking: neighbouring sizes stay equal or increase toward the base (`SIZE_ORDER`). FE, Zod, and PHP share that rule. Confirm with the client if inverted stacks should be allowed later.
+- Plug-in: one cable parented to the base lamp. Battery: hidden. Mixed stacks share the base cable.
+
+### Deployment
+
+- Host: Vercel (`https://pezi-light-craft-main.vercel.app`). GitHub Actions runs `npm ci`, lint, typecheck, test, build, and `php -l` — **no deploy job**, so it will not fight Vercel.
+- Package manager: npm (`package-lock.json`). `npm run dev` / `build` / `preview` / `lint` / `typecheck` / `test`.
+- WordPress: copy the plugin folder, activate, set secret + configurator URL, shortcode first, embed second, hide native cart last. See `wordpress/pezi-configurator/README.md`.
+
+### Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Add to cart disabled: integration | `PEZI_PLUGIN_SECRET` on the studio host **and** WordPress |
+| Add to cart disabled: text | Shorten copy until it fits the sign |
+| 401/503 from plugin | Secret missing or mismatch; do not use a nonce from GET `/session` |
+| Partial stack in cart | Upgrade to plugin 1.1.0 (atomic restore + rollback) |
+| 3D missing, cart still works | WebGL retry; configuration state is kept |
+| CORS | Origin must be listed; only PEZI REST routes send CORS headers |
+| Native cart missing | Turn off “Hide native Add to cart” or deactivate the plugin |
+
+Status and remaining blockers: `RELEASE-READINESS.md`. Hands-on boxes: `PRODUCTION-CHECKLIST.md`.
+
+---
+
+## Original brief
+
 You are working on a production client project: a custom interactive 3D lightbox configurator for an existing WordPress + WooCommerce store.
+
 
 Your job is to inspect the existing repository/codebase first, understand what is already implemented, and then complete the configurator end-to-end without unnecessarily rebuilding working functionality.
 

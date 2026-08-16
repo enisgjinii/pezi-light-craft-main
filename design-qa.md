@@ -22,6 +22,7 @@
 
 - Capture the active sidebar at 390 px with Panel 1 expanded and compare it with the source screenshot.
 - Test add, expand/collapse, allowed/disabled reorder, design/size, text, language, focus, and console output in a controllable browser.
+- This hardening pass did not add a pixel capture either.
 
 ## Final result
 

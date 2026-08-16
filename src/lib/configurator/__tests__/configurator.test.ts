@@ -7,6 +7,10 @@ import { SIZES, SIZE_ORDER, allowedSizesForIndex, getSignDimensions } from "@/co
 import { COUNTRY_THEMES, COUNTRY_ORDER } from "@/config/countryThemes";
 import { TEXT_LIMITS } from "@/config/product";
 import { resolveCatalogTarget } from "@/config/catalog";
+import { parseArtworkReference } from "../artworkRef";
+import { evaluateCheckout } from "../checkout";
+import { isTrustedNavigateUrl } from "../embed";
+import { sanitizeLog } from "../log";
 
 const base: CartInput = {
   country: "germany",
@@ -182,5 +186,124 @@ describe("catalogue mapping", () => {
   it("constrains neighbouring sizes to the physical stack rule", () => {
     expect(allowedSizesForIndex(["s25", "s35", "s120"], 1)).toEqual(["s25", "s35", "s120"]);
     expect(allowedSizesForIndex(["s25", "s25"], 0)).toEqual(["s25"]);
+  });
+});
+
+describe("artwork references", () => {
+  it("accepts only pezi-att:<positive int>", () => {
+    expect(parseArtworkReference("pezi-att:12")).toBe(12);
+    expect(parseArtworkReference("pezi-att:0")).toBeNull();
+    expect(parseArtworkReference("pezi-att:12.jpg")).toBeNull();
+    expect(parseArtworkReference("https://evil.example/x")).toBeNull();
+  });
+});
+
+describe("schema contract", () => {
+  it("rejects unsupported configuration versions", () => {
+    const parsed = configurationSchema.safeParse({
+      version: 2,
+      powerType: "battery",
+      configurationId: "pezi-test",
+      panels: [{ id: "p1", country: "germany", size: "s35", customText: "OK", fontScale: 1 }],
+    });
+    expect(parsed.success).toBe(false);
+  });
+  it("rejects invalid artwork references and inverted stacks", () => {
+    expect(
+      configurationSchema.safeParse({
+        powerType: "plug",
+        configurationId: "pezi-test",
+        artworkReference: "att-1",
+        panels: [{ id: "p1", country: "germany", size: "s35" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      configurationSchema.safeParse({
+        powerType: "plug",
+        configurationId: "pezi-test",
+        panels: [
+          { id: "p1", country: "germany", size: "s120" },
+          { id: "p2", country: "germany", size: "s25" },
+        ],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("checkout validity", () => {
+  const panel = {
+    id: "panel-1",
+    country: "germany" as const,
+    size: "s35" as const,
+    customText: "PEZI",
+    fontScale: 1,
+    expanded: true,
+  };
+
+  it("allows a normal stack when cart integration is ready", () => {
+    const result = evaluateCheckout({
+      panels: [panel],
+      powerType: "plug",
+      artwork: null,
+      pricingAvailable: true,
+      cartIntegrationAvailable: true,
+    });
+    expect(result.isValidForCheckout).toBe(true);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("blocks overflow, upload in progress, and missing integration separately", () => {
+    const overflow = evaluateCheckout({
+      panels: [
+        { ...panel, customText: Array.from({ length: 20 }, () => "OVERFLOW LINE").join("\n") },
+      ],
+      powerType: "plug",
+      artwork: null,
+      pricingAvailable: true,
+      cartIntegrationAvailable: true,
+    });
+    expect(overflow.isValidForCheckout).toBe(false);
+    expect(overflow.errors.some((error) => error.code === "text_overflow")).toBe(true);
+
+    const uploading = evaluateCheckout({
+      panels: [panel],
+      powerType: "plug",
+      artwork: {
+        filename: "a.jpg",
+        mimeType: "image/jpeg",
+        size: 10,
+        kind: "image",
+        previewUrl: null,
+        reference: null,
+        status: "uploading",
+      },
+      pricingAvailable: true,
+      cartIntegrationAvailable: true,
+    });
+    expect(uploading.errors.some((error) => error.code === "upload_in_progress")).toBe(true);
+
+    const integration = evaluateCheckout({
+      panels: [panel],
+      powerType: "plug",
+      artwork: null,
+      pricingAvailable: true,
+      cartIntegrationAvailable: false,
+    });
+    expect(integration.errors.map((error) => error.code)).toContain("cart_integration");
+    expect(integration.pricingAvailable).toBe(true);
+    expect(integration.cartIntegrationAvailable).toBe(false);
+  });
+});
+
+describe("embed and logs", () => {
+  it("only navigates to PEZI store hosts", () => {
+    expect(isTrustedNavigateUrl("https://pezi.fr/cart/?pezi_add=abc")).toBe(true);
+    expect(isTrustedNavigateUrl("https://evil.example/?next=https://pezi.fr")).toBe(false);
+    expect(isTrustedNavigateUrl("javascript:alert(1)")).toBe(false);
+  });
+  it("redacts secrets and restore tokens from logs", () => {
+    expect(sanitizeLog("Authorization: Bearer super-secret pezi_add=tok123")).not.toMatch(
+      /super-secret|tok123/,
+    );
   });
 });

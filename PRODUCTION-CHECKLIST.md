@@ -2,49 +2,79 @@
 
 Check a box only after it was actually verified in this pass. Do not treat a Vercel build as proof that WooCommerce checkout works.
 
-## Tooling
+## Code
 
-- [x] `npm i` (canonical lockfile: `package-lock.json`; `bun.lock` retained for Lovable)
+- [x] `npm ci` / `npm install` — 0 vulnerabilities
 - [x] `npm run lint` — 0 errors (7 pre-existing react-refresh warnings in unused UI kit files)
 - [x] `npm run typecheck` — passed
-- [x] `npm run test` — 19 passed
+- [x] `npm run test` — 27 passed
 - [x] `npm run build` — production Vite + Nitro build succeeded
-- [x] Local `npm run dev` boots — `http://127.0.0.1:8080/` returned 200 with `pezi-configurator` markup
+- [x] `php -l` on every file under `wordpress/pezi-configurator/` — no syntax errors
+- [x] Local `npm run dev` boots — `http://127.0.0.1:8080/` returned 200 with `lang="fr"`
 
-## Configurator (in-app)
+## Security
 
-- [x] Country themes centralized in `src/config/countryThemes.ts` (Germany yellow/black, Netherlands blue/white, Switzerland black/white)
-- [x] Sizes 25 / 35 / 120 cm mapped to converted GLBs; commercial labels unchanged
-- [x] Day / Night and Light ON / OFF are visualization-only and independent
-- [x] Plug-in shows a single stack cable; battery hides it
-- [x] Custom text keeps manual newlines; 500-char technical cap only
-- [x] JPG / JPEG / PNG / PDF upload with client validation, preview, replace, remove
-- [x] Live summary lists every lamp plus global power and artwork
-- [x] Multi-panel add/remove/reorder with physical size stacking rule documented
-- [x] Local flag assets (no flag CDN)
-- [x] FR / EN / DE / NL / Swiss French copy goes through i18n
-- [x] Mobile sticky cart bar and 3D DPR/bloom cap
-- [ ] Visual QA at 320 / 360 / 375 / 390 / 414 px in a real browser — not captured in this pass
-- [ ] Desktop sidebar vs 3D split verified in a real browser — not captured in this pass
+- [x] Artwork / cart mutations fail closed without `PEZI_PLUGIN_SECRET` (code reviewed)
+- [x] No `VITE_*` secret; TanStack server sends `Authorization: Bearer`
+- [x] REST nonce cannot bypass auth for anonymous customers (code reviewed)
+- [x] Session endpoint returns only `{ok, cartUrl}`
+- [x] CORS limited to PEZI routes and configured origins (no `*`, no localhost defaults)
+- [x] Restore tokens: CSPRNG, 15 min, atomic consume, unique per add
+- [x] Iframe `pezi-navigate` validates origin, source, type, and store host
+- [ ] Secrets set on WordPress **and** Vercel (external)
+- [ ] Live REST returns 503/401 without a secret, 200 with one (needs WP)
 
-## Commerce
+## 3D
 
-- [x] Inspected public Store API on pezi.fr (size = product, power = Alimentation variation)
-- [x] Server-side pricing from Store API; browser never sends a price
-- [x] Multi-panel payload (Zod, version 1) includes every lamp + power + artwork
-- [x] WordPress plugin at `wordpress/pezi-configurator/` with restore-token cart flow
-- [ ] Plugin installed on pezi.fr
-- [ ] `PEZI_PLUGIN_SECRET` set on both WordPress and Vercel (optional until first hardening)
-- [ ] Add to Cart → pezi.fr cart → checkout → WooCommerce order tested with a real session
-- [ ] Original artwork visible to a shop manager on a real order
+- [x] GLTF clones no longer dispose `useGLTF` cached geometry (code reviewed)
+- [x] Texture signatures ignore expand/collapse
+- [x] `useFrame` no longer allocates Vector3/Set per lamp per frame
+- [x] Battery hides the cable; plug-in draws one cable on the base lamp
+- [ ] Size switching 25→35→120→25 and add/remove 20+ times in a real browser
+- [ ] Mega 120 cm power: catalogue still a simple product — **EXTERNAL BUSINESS CONFIRMATION REQUIRED**
 
-## Embedding
+## Mobile + browser
 
-- [x] Shortcode `[pezi_lightbox_configurator]` and optional product-page iframe
-- [x] Three.js not enqueued on the WordPress theme
-- [ ] Shortcode rendered on the live product page
+- [x] Sticky cart bar remains in CSS
+- [x] Mobile skips GLB preload; DPR/bloom already capped
+- [ ] 320 / 360 / 375 / 390 / 414 CSS px in a real browser
+- [ ] Desktop sidebar vs 3D split in a real browser
+- [ ] Safari iOS, Chrome Android, desktop Chrome / Firefox / Safari
 
-## Deployment
+## WooCommerce + WordPress
 
-- [ ] Current Vercel deployment updated with this revision (not pushed)
-- [ ] Production env vars configured on Vercel
+- [x] Plugin safe defaults: embed off, hide native cart off
+- [x] Settings diagnostics: URL, secret configured/missing, product/variation validity, WC active
+- [x] Multi-panel add is validate-all-then-add with rollback
+- [x] `stackInstanceId` distinct from content-hash `configurationId`
+- [x] HPOS compatibility declared
+- [ ] Plugin installed on pezi.fr or a staging clone
+- [ ] Shortcode or embed on `https://pezi.fr/product/lightboxe-personnalisee-grande/`
+- [ ] Add to Cart → cart → checkout → order → shop-manager artwork download
+
+## Uploads
+
+- [x] `wp_check_filetype_and_ext()`; jpg/jpeg/png/pdf; `pezi-att:<id>` only
+- [x] Pending status + 48h WP-Cron orphan cleanup; on-order files never deleted by the plugin
+- [x] Replacement deletes previous pending artwork
+- [x] Admin-only download (shop manager+)
+- [ ] Real JPG / PNG / PDF on a live order (external)
+
+## Browser QA
+
+- [ ] Real device / DevTools widths listed above
+- [ ] WebGL retry remounts canvas without wiping configuration (code present, visually untested)
+- [x] `document.documentElement.lang` follows locale (code reviewed)
+- [x] design-qa.md remains **not passed** (no pixel capture this pass)
+
+## Client review
+
+- [ ] Stack size order (small → large toward base) confirmed by Alexandre / PEZI
+- [ ] Mega 120 cm power merchandising confirmed
+- [ ] Hide native Add to cart on live product pages approved
+
+## Live checkout
+
+- [ ] Current Vercel deployment includes this revision
+- [ ] Production env: `WOO_BASE_URL`, `PEZI_PLUGIN_SECRET` (and optional product ID overrides)
+- [ ] Full purchase on pezi.fr verified
