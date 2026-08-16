@@ -1,0 +1,76 @@
+/**
+ * Customer-facing sizes and the internal model mapping.
+ *
+ * The three supplied binary STLs were measured and converted to GLB with
+ * scripts/convert-stl-to-glb.mjs. Source bounds are retained here as an audit
+ * trail (millimetres, X/Y/Z); commercial labels are never derived from them.
+ */
+export type SizeId = "s25" | "s35" | "s120";
+
+export interface SizeOption {
+  id: SizeId;
+  /** Customer-facing label defined by the client */
+  label: string;
+  /** Nominal customer-facing width in centimetres */
+  widthCm: number;
+  /** Internal source model identifier */
+  modelKey: "modelisateur240mm" | "modelisateur320mm" | "modelisateur1m";
+  /** Optimised web asset converted from the supplied STL source. */
+  modelUrl: string;
+  /** Measured source bounds in millimetres, before display normalization. */
+  sourceBoundsMm: { width: number; height: number; depth: number };
+  /** Source model face aspect ratio after Y is rotated into display width. */
+  aspect: number;
+}
+
+export const SIZES: Record<SizeId, SizeOption> = {
+  s25: {
+    id: "s25",
+    label: "25 cm",
+    widthCm: 25,
+    modelKey: "modelisateur240mm",
+    modelUrl: "/models/modelisateur240mm.glb",
+    sourceBoundsMm: { width: 60, height: 240, depth: 50 },
+    aspect: 240 / 60,
+  },
+  s35: {
+    id: "s35",
+    label: "35 cm",
+    widthCm: 35,
+    modelKey: "modelisateur320mm",
+    modelUrl: "/models/modelisateur320mm.glb",
+    sourceBoundsMm: { width: 90, height: 320, depth: 50 },
+    aspect: 320 / 90,
+  },
+  s120: {
+    id: "s120",
+    label: "120 cm",
+    widthCm: 120,
+    modelKey: "modelisateur1m",
+    modelUrl: "/models/modelisateur1m.glb",
+    sourceBoundsMm: { width: 450, height: 1000, depth: 450 },
+    aspect: 1000 / 450,
+  },
+};
+
+export const SIZE_ORDER: SizeId[] = ["s25", "s35", "s120"];
+
+/** Scene units per centimetre — keeps all three variants proportional. */
+export const SCENE_UNITS_PER_CM = 0.02;
+
+export interface SignDimensions {
+  width: number;
+  height: number;
+  depth: number;
+}
+
+export function getSignDimensions(size: SizeOption): SignDimensions {
+  // Large formats are capped in scene units so framing stays comfortable while
+  // relative proportions between the three variants are preserved.
+  const width = Math.min(size.widthCm, 60) * SCENE_UNITS_PER_CM * 2.2;
+  return {
+    width,
+    height: width / size.aspect,
+    depth: width * 0.11,
+  };
+}

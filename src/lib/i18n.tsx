@@ -1,0 +1,390 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { I18nContext } from "./i18n-context";
+
+export const LANGUAGES = ["fr", "en", "de", "nl", "fr-CH"] as const;
+export type Language = (typeof LANGUAGES)[number];
+export type Messages = {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  language: string;
+  languageLabel: string;
+  inspirations: string;
+  stackTitle: string;
+  addPanel: string;
+  panelHint: string;
+  panelLabel: string;
+  panelUntitled: string;
+  movePanelUp: string;
+  movePanelDown: string;
+  removePanel: string;
+  artworkNotice: string;
+  checkoutNotice: string;
+  size: string;
+  power: string;
+  ambience: string;
+  lighting: string;
+  day: string;
+  night: string;
+  on: string;
+  off: string;
+  customText: string;
+  textPlaceholder: string;
+  characters: string;
+  lines: string;
+  scaled: string;
+  textSize: string;
+  textSizes: { medium: string; large: string; mega: string };
+  artwork: string;
+  summary: string;
+  design: string;
+  total: string;
+  calculating: string;
+  shownAtCart: string;
+  reset: string;
+  cart: string;
+  fixUpload: string;
+  storeError: string;
+  storeUnavailable: string;
+  resetDone: string;
+  upload: string;
+  dragFile: string;
+  max: string;
+  choose: string;
+  replace: string;
+  remove: string;
+  preview: string;
+  previewOf: string;
+  uploading: string;
+  saved: string;
+  unsupported: string;
+  empty: string;
+  tooLarge: string;
+  previewError: string;
+  uploadFailed: string;
+  stageTip: string;
+  preparingPreview: string;
+  previewUnavailable: string;
+  previewUnavailableHelp: string;
+  countries: Record<string, string>;
+  powerOptions: Record<string, { label: string; hint: string }>;
+};
+
+const base: Messages = {
+  eyebrow: "LIGHTBOX PERSONNALISABLE",
+  title: "Votre lieu, en lumière",
+  subtitle:
+    "Composez votre pièce, écrivez vos lieux, allumez. Chaque panneau est imprimé et reçoit à la main à Grimaud.",
+  language: "Langue",
+  languageLabel: "Choisir la langue",
+  inspirations: "Inspirations",
+  stackTitle: "Votre composition lumineuse",
+  addPanel: "Ajouter une lampe",
+  panelHint: "Chaque lampe se règle séparément. Le visuel reste partagé dans la composition.",
+  panelLabel: "Lampe",
+  panelUntitled: "Sans titre",
+  movePanelUp: "Déplacer la lampe vers le haut",
+  movePanelDown: "Déplacer la lampe vers le bas",
+  removePanel: "Supprimer la lampe",
+  artworkNotice:
+    "Le visuel s’applique à chaque lampe de la composition. Le fichier est envoyé et enregistré immédiatement par le service boutique connecté.",
+  checkoutNotice:
+    "La commande de plusieurs lampes n’est pas encore disponible car la boutique ne prend pas en charge les compositions ordonnées. La composition ne sera ni envoyée ni conservée après rechargement.",
+  size: "Taille",
+  power: "Alimentation",
+  ambience: "Ambiance",
+  lighting: "Éclairage",
+  day: "Jour",
+  night: "Nuit",
+  on: "Allumé",
+  off: "Éteint",
+  customText: "Votre texte",
+  textPlaceholder: "Texte à inscrire sur votre lampe",
+  characters: "caractères",
+  lines: "lignes",
+  scaled: "Texte ajusté pour tenir sur le panneau",
+  textSize: "Taille du texte",
+  textSizes: { medium: "Moyenne", large: "Grande", mega: "MEGA" },
+  artwork: "Votre visuel",
+  summary: "Votre configuration",
+  design: "Design",
+  total: "Total TTC",
+  calculating: "Calcul…",
+  shownAtCart: "Indiqué au panier",
+  reset: "Réinitialiser",
+  cart: "Voir mon panier",
+  fixUpload: "Veuillez corriger le téléchargement du visuel avant de commander.",
+  storeError: "Impossible de joindre la boutique. Veuillez réessayer.",
+  storeUnavailable: "La commande en ligne sera disponible dès que la boutique sera connectée.",
+  resetDone: "Configuration réinitialisée.",
+  upload: "Télécharger",
+  dragFile: "Déposez un fichier ici",
+  max: "max",
+  choose: "Choisir un fichier",
+  replace: "Remplacer",
+  remove: "Supprimer le visuel",
+  preview: "Génération de l’aperçu…",
+  previewOf: "Aperçu de {filename}",
+  uploading: "Téléchargement…",
+  saved: "enregistré avec votre commande",
+  unsupported: "Fichier non pris en charge. Veuillez choisir un JPG, PNG ou PDF.",
+  empty: "Ce fichier semble vide.",
+  tooLarge: "Fichier trop volumineux (maximum {max}).",
+  previewError: "Impossible de générer un aperçu pour ce fichier.",
+  uploadFailed: "Échec du téléchargement. Veuillez réessayer.",
+  stageTip: "CLIQUEZ POUR PIVOTER · MOLETTE POUR ZOOMER",
+  preparingPreview: "Préparation de l’aperçu…",
+  previewUnavailable: "Aperçu 3D indisponible",
+  previewUnavailableHelp:
+    "Votre navigateur n’a pas pu démarrer WebGL. La configuration et la commande restent disponibles.",
+  countries: { germany: "Allemagne", netherlands: "Pays-Bas", switzerland: "Suisse" },
+  powerOptions: {
+    battery: { label: "Batterie", hint: "Sans fil, aucun câble visible" },
+    plug: { label: "Secteur", hint: "Câble secteur inclus" },
+  },
+};
+
+const translations: Record<Language, Messages> = {
+  fr: base,
+  "fr-CH": { ...base, language: "Langue" },
+  en: {
+    ...base,
+    eyebrow: "CUSTOM LIGHTBOX",
+    title: "Your place, illuminated",
+    subtitle:
+      "Compose your piece, write your places, switch it on. Each panel is printed and finished by hand in Grimaud.",
+    language: "Language",
+    languageLabel: "Choose language",
+    inspirations: "Inspiration",
+    stackTitle: "Your lamp stack",
+    addPanel: "Add lamp",
+    panelHint: "Each lamp is editable. Artwork stays shared across the stack.",
+    panelLabel: "Lamp",
+    panelUntitled: "Untitled",
+    movePanelUp: "Move lamp up",
+    movePanelDown: "Move lamp down",
+    removePanel: "Remove lamp",
+    artworkNotice:
+      "Artwork applies to every lamp in the stack. The file is sent to and stored by the connected store service immediately.",
+    checkoutNotice:
+      "Multi-lamp checkout is unavailable because the store does not yet support ordered lamp stacks. The configuration will not be submitted or saved across reloads.",
+    size: "Size",
+    power: "Power",
+    ambience: "Ambience",
+    lighting: "Lighting",
+    day: "Day",
+    night: "Night",
+    on: "On",
+    off: "Off",
+    customText: "Your text",
+    textPlaceholder: "Text to display on your light",
+    characters: "characters",
+    lines: "lines",
+    scaled: "Text scaled to fit the sign",
+    textSize: "Text size",
+    textSizes: { medium: "Medium", large: "Large", mega: "MEGA" },
+    artwork: "Your artwork",
+    summary: "Your configuration",
+    design: "Design",
+    total: "Total incl. VAT",
+    calculating: "Calculating…",
+    shownAtCart: "Shown at cart",
+    reset: "Reset",
+    cart: "View my cart",
+    fixUpload: "Please fix the artwork upload before ordering.",
+    storeError: "Could not reach the store. Please try again.",
+    storeUnavailable: "Ordering will be available as soon as the store is connected.",
+    resetDone: "Configuration reset.",
+    upload: "Upload",
+    dragFile: "Drag a file here",
+    max: "max",
+    choose: "Choose file",
+    replace: "Replace",
+    remove: "Remove artwork",
+    preview: "Generating preview…",
+    previewOf: "Preview of {filename}",
+    uploading: "Uploading…",
+    saved: "saved with your order",
+    unsupported: "Unsupported file. Please upload a JPG, PNG or PDF.",
+    empty: "That file appears to be empty.",
+    tooLarge: "File is too large (max {max}).",
+    previewError: "We could not generate a preview for this file.",
+    uploadFailed: "Upload failed. Please try again.",
+    stageTip: "CLICK TO ROTATE · SCROLL TO ZOOM",
+    preparingPreview: "Preparing preview…",
+    previewUnavailable: "3D preview unavailable",
+    previewUnavailableHelp:
+      "Your browser could not start WebGL. Configuration and ordering remain available.",
+    countries: { germany: "Germany", netherlands: "Netherlands", switzerland: "Switzerland" },
+    powerOptions: {
+      battery: { label: "Battery", hint: "Cordless, no visible cable" },
+      plug: { label: "Plug-in", hint: "Mains cable included" },
+    },
+  },
+  de: {
+    ...base,
+    eyebrow: "PERSONALISIERTE LEUCHTBOX",
+    title: "Ihr Ort im Licht",
+    subtitle:
+      "Gestalten Sie Ihr Stück, schreiben Sie Ihre Orte darauf und schalten Sie es ein. Jedes Panel wird in Grimaud von Hand bedruckt und fertiggestellt.",
+    language: "Sprache",
+    languageLabel: "Sprache wählen",
+    inspirations: "Inspirationen",
+    stackTitle: "Ihre Lampenkomposition",
+    addPanel: "Lampe hinzufügen",
+    panelHint: "Jede Lampe ist separat einstellbar. Das Motiv bleibt in der Komposition geteilt.",
+    panelLabel: "Lampe",
+    panelUntitled: "Ohne Titel",
+    movePanelUp: "Lampe nach oben verschieben",
+    movePanelDown: "Lampe nach unten verschieben",
+    removePanel: "Lampe entfernen",
+    artworkNotice:
+      "Das Motiv gilt für jede Lampe der Komposition. Die Datei wird sofort an den verbundenen Shop gesendet und dort gespeichert.",
+    checkoutNotice:
+      "Die Bestellung mehrerer Lampen ist nicht verfügbar, da der Shop noch keine geordneten Lampenkompositionen unterstützt. Die Konfiguration wird weder übermittelt noch nach dem Neuladen gespeichert.",
+    size: "Größe",
+    power: "Stromversorgung",
+    ambience: "Ambiente",
+    lighting: "Beleuchtung",
+    day: "Tag",
+    night: "Nacht",
+    on: "An",
+    off: "Aus",
+    customText: "Ihr Text",
+    textPlaceholder: "Text für Ihre Leuchte",
+    characters: "Zeichen",
+    lines: "Zeilen",
+    scaled: "Text an das Schild angepasst",
+    textSize: "Textgröße",
+    textSizes: { medium: "Mittel", large: "Groß", mega: "MEGA" },
+    artwork: "Ihr Motiv",
+    summary: "Ihre Konfiguration",
+    design: "Design",
+    total: "Gesamt inkl. MwSt.",
+    calculating: "Wird berechnet…",
+    shownAtCart: "Im Warenkorb angezeigt",
+    reset: "Zurücksetzen",
+    cart: "Warenkorb ansehen",
+    fixUpload: "Bitte korrigieren Sie den Upload vor der Bestellung.",
+    storeError: "Der Shop ist nicht erreichbar. Bitte versuchen Sie es erneut.",
+    storeUnavailable: "Die Bestellung ist verfügbar, sobald der Shop verbunden ist.",
+    resetDone: "Konfiguration zurückgesetzt.",
+    choose: "Datei auswählen",
+    replace: "Ersetzen",
+    remove: "Motiv entfernen",
+    dragFile: "Datei hier ablegen",
+    upload: "Hochladen",
+    max: "max.",
+    preview: "Vorschau wird erstellt…",
+    previewOf: "Vorschau von {filename}",
+    uploading: "Wird hochgeladen…",
+    saved: "mit Ihrer Bestellung gespeichert",
+    unsupported: "Nicht unterstützte Datei. Bitte wählen Sie JPG, PNG oder PDF.",
+    empty: "Diese Datei scheint leer zu sein.",
+    tooLarge: "Datei ist zu groß (maximal {max}).",
+    previewError: "Für diese Datei konnte keine Vorschau erstellt werden.",
+    uploadFailed: "Upload fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    stageTip: "KLICKEN ZUM DREHEN · SCROLLEN ZUM ZOOMEN",
+    preparingPreview: "Vorschau wird vorbereitet…",
+    previewUnavailable: "3D-Vorschau nicht verfügbar",
+    previewUnavailableHelp:
+      "Ihr Browser konnte WebGL nicht starten. Konfiguration und Bestellung bleiben verfügbar.",
+    countries: { germany: "Deutschland", netherlands: "Niederlande", switzerland: "Schweiz" },
+    powerOptions: {
+      battery: { label: "Batterie", hint: "Kabellos, kein sichtbares Kabel" },
+      plug: { label: "Netzstecker", hint: "Netzkabel inklusive" },
+    },
+  },
+  nl: {
+    ...base,
+    eyebrow: "GEPERSONALISEERDE LIGHTBOX",
+    title: "Jouw plek, verlicht",
+    subtitle:
+      "Stel je stuk samen, schrijf je plaatsen erop en zet het aan. Elk paneel wordt in Grimaud met de hand gedrukt en afgewerkt.",
+    language: "Taal",
+    languageLabel: "Kies taal",
+    inspirations: "Inspiratie",
+    stackTitle: "Jouw lampencompositie",
+    addPanel: "Lamp toevoegen",
+    panelHint:
+      "Elke lamp is afzonderlijk aanpasbaar. De afbeelding blijft gedeeld in de compositie.",
+    panelLabel: "Lamp",
+    panelUntitled: "Naamloos",
+    movePanelUp: "Lamp omhoog verplaatsen",
+    movePanelDown: "Lamp omlaag verplaatsen",
+    removePanel: "Lamp verwijderen",
+    artworkNotice:
+      "De afbeelding geldt voor elke lamp in de compositie. Het bestand wordt direct naar de verbonden winkel gestuurd en daar opgeslagen.",
+    checkoutNotice:
+      "Afrekenen met meerdere lampen is niet beschikbaar omdat de winkel geordende lampcomposities nog niet ondersteunt. De configuratie wordt niet verzonden of bewaard na opnieuw laden.",
+    size: "Formaat",
+    power: "Voeding",
+    ambience: "Sfeer",
+    lighting: "Verlichting",
+    day: "Dag",
+    night: "Nacht",
+    on: "Aan",
+    off: "Uit",
+    customText: "Jouw tekst",
+    textPlaceholder: "Tekst op je lamp",
+    characters: "tekens",
+    lines: "regels",
+    scaled: "Tekst aangepast aan het bord",
+    textSize: "Tekstgrootte",
+    textSizes: { medium: "Normaal", large: "Groot", mega: "MEGA" },
+    artwork: "Jouw afbeelding",
+    summary: "Jouw configuratie",
+    design: "Ontwerp",
+    total: "Totaal incl. btw",
+    calculating: "Berekenen…",
+    shownAtCart: "Te zien in winkelmand",
+    reset: "Resetten",
+    cart: "Naar mijn winkelmand",
+    fixUpload: "Corrigeer de upload voordat je bestelt.",
+    storeError: "De winkel is niet bereikbaar. Probeer het opnieuw.",
+    storeUnavailable: "Bestellen is mogelijk zodra de winkel is verbonden.",
+    resetDone: "Configuratie gereset.",
+    choose: "Bestand kiezen",
+    replace: "Vervangen",
+    remove: "Afbeelding verwijderen",
+    dragFile: "Sleep hier een bestand",
+    upload: "Uploaden",
+    max: "max.",
+    preview: "Voorbeeld maken…",
+    previewOf: "Voorbeeld van {filename}",
+    uploading: "Uploaden…",
+    saved: "opgeslagen bij je bestelling",
+    unsupported: "Bestand wordt niet ondersteund. Upload een JPG, PNG of PDF.",
+    empty: "Dit bestand lijkt leeg te zijn.",
+    tooLarge: "Bestand is te groot (maximaal {max}).",
+    previewError: "Voor dit bestand kon geen voorbeeld worden gemaakt.",
+    uploadFailed: "Upload mislukt. Probeer het opnieuw.",
+    stageTip: "KLIK OM TE DRAAIEN · SCROL OM TE ZOOMEN",
+    preparingPreview: "Voorbeeld voorbereiden…",
+    previewUnavailable: "3D-voorbeeld niet beschikbaar",
+    previewUnavailableHelp:
+      "Je browser kon WebGL niet starten. Configureren en bestellen blijven beschikbaar.",
+    countries: { germany: "Duitsland", netherlands: "Nederland", switzerland: "Zwitserland" },
+    powerOptions: {
+      battery: { label: "Batterij", hint: "Draadloos, geen zichtbare kabel" },
+      plug: { label: "Stekker", hint: "Netsnoer inbegrepen" },
+    },
+  },
+};
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  // Begin with the SSR language. Reading local storage in the initial browser
+  // render would make a saved preference disagree with server-rendered markup.
+  const [language, setLanguage] = useState<Language>("fr");
+  const [storageReady, setStorageReady] = useState(false);
+  useEffect(() => {
+    const stored = window.localStorage.getItem("pezi-language");
+    if (LANGUAGES.includes(stored as Language)) setLanguage(stored as Language);
+    setStorageReady(true);
+  }, []);
+  useEffect(() => {
+    if (storageReady) window.localStorage.setItem("pezi-language", language);
+  }, [language, storageReady]);
+  const value = useMemo(() => ({ language, setLanguage, t: translations[language] }), [language]);
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
