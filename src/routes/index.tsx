@@ -4,6 +4,7 @@ import { useArtwork } from "@/lib/configurator/useArtwork";
 import { SceneStage } from "@/components/configurator/Scene";
 import { ConfigPanel } from "@/components/configurator/ConfigPanel";
 import { I18nProvider } from "@/lib/i18n";
+import { reportEmbedHeight } from "@/lib/configurator/embed";
 import { m } from "framer-motion";
 
 export const Route = createFileRoute("/")({
@@ -50,10 +51,7 @@ function ConfiguratorPageContent() {
     const params = new URLSearchParams(window.location.search);
     if (params.get("embed") !== "1") return;
     const report = () => {
-      window.parent.postMessage(
-        { type: "pezi-embed-height", height: document.documentElement.scrollHeight },
-        "*",
-      );
+      reportEmbedHeight(document.documentElement.scrollHeight);
     };
     report();
     const observer = new ResizeObserver(report);
