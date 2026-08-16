@@ -36,7 +36,7 @@ final class Pezi_Configurator_Embed
         if (! function_exists('is_product') || ! is_product()) {
             return;
         }
-        if (! (int) Pezi_Configurator_Settings::get('embed_on_products', 1)) {
+        if (! (int) Pezi_Configurator_Settings::get('embed_on_products', 0)) {
             return;
         }
         if (! self::is_mapped_product()) {
@@ -47,7 +47,7 @@ final class Pezi_Configurator_Embed
 
     public static function maybe_hide_native()
     {
-        if (! (int) Pezi_Configurator_Settings::get('hide_native_cart', 1)) {
+        if (! (int) Pezi_Configurator_Settings::get('hide_native_cart', 0)) {
             return;
         }
         if (! self::is_mapped_product()) {
@@ -80,27 +80,43 @@ final class Pezi_Configurator_Embed
             return '<p>' . esc_html__('Set the configurator URL in Settings → PEZI Configurator.', 'pezi-configurator') . '</p>';
         }
         $src = add_query_arg('embed', '1', $src);
-        $height = max(480, min(1400, (int) $height));
+        $height = max(560, min(1400, (int) $height));
         $id = 'pezi-configurator-frame';
+        $allowed = Pezi_Configurator_Settings::configurator_origin();
+        $store_host = wp_parse_url(home_url('/'), PHP_URL_HOST);
         ob_start();
         ?>
-        <div class="pezi-configurator-embed" style="width:100%;max-width:100%;margin:1.5rem 0;">
+        <div class="pezi-configurator-embed" style="width:100%;max-width:100%;margin:1.5rem 0;min-height:<?php echo (int) $height; ?>px;">
             <iframe
                 id="<?php echo esc_attr($id); ?>"
                 title="<?php echo esc_attr__('PEZI lightbox configurator', 'pezi-configurator'); ?>"
                 src="<?php echo esc_url($src); ?>"
                 loading="lazy"
                 referrerpolicy="strict-origin-when-cross-origin"
-                style="width:100%;height:<?php echo (int) $height; ?>px;border:0;border-radius:12px;background:#111;"
+                style="width:100%;height:<?php echo (int) $height; ?>px;min-height:560px;border:0;border-radius:12px;background:#111;"
             ></iframe>
         </div>
         <script>
         (function () {
+          var allowedOrigin = <?php echo wp_json_encode($allowed); ?>;
+          var storeHost = <?php echo wp_json_encode($store_host); ?>;
+          var frameId = <?php echo wp_json_encode($id); ?>;
           window.addEventListener('message', function (event) {
-            if (!event || !event.data || event.data.type !== 'pezi-embed-height') return;
-            var frame = document.getElementById(<?php echo wp_json_encode($id); ?>);
-            if (frame && typeof event.data.height === 'number') {
-              frame.style.height = Math.max(480, event.data.height) + 'px';
+            if (!event || !event.data || typeof event.data.type !== 'string') return;
+            var frame = document.getElementById(frameId);
+            if (!frame || event.source !== frame.contentWindow) return;
+            if (allowedOrigin && event.origin !== allowedOrigin) return;
+            if (event.data.type === 'pezi-embed-height' && typeof event.data.height === 'number') {
+              frame.style.height = Math.max(560, event.data.height) + 'px';
+              return;
+            }
+            if (event.data.type === 'pezi-navigate' && typeof event.data.url === 'string') {
+              try {
+                var url = new URL(event.data.url, window.location.href);
+                if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+                if (storeHost && url.hostname !== storeHost && url.hostname !== 'www.' + storeHost) return;
+                window.location.assign(url.toString());
+              } catch (err) {}
             }
           });
         })();

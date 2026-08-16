@@ -2,6 +2,9 @@
 /**
  * REST endpoints: session, artwork upload, cart add.
  *
+ * Mutations are server-to-server only: Authorization Bearer PEZI_PLUGIN_SECRET.
+ * The frontend never holds this secret. Missing secret fails closed.
+ *
  * @package Pezi_Configurator
  */
 
@@ -21,7 +24,7 @@ final class Pezi_Configurator_REST
 
     public static function cors($served, $result, $request, $server)
     {
-        unset($server);
+        unset($server, $result);
         $route = $request instanceof WP_REST_Request ? $request->get_route() : '';
         if (strpos($route, '/pezi/v1') !== 0) {
             return $served;
@@ -31,7 +34,7 @@ final class Pezi_Configurator_REST
             header('Access-Control-Allow-Origin: ' . $origin);
             header('Vary: Origin');
             header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-            header('Access-Control-Allow-Headers: Authorization, Content-Type, X-WP-Nonce, Cart-Token, Nonce');
+            header('Access-Control-Allow-Headers: Authorization, Content-Type');
             header('Access-Control-Max-Age: 600');
         }
         if ('OPTIONS' === $request->get_method()) {
@@ -77,21 +80,40 @@ final class Pezi_Configurator_REST
         return true;
     }
 
+    /**
+     * Production mutations fail closed without PEZI_PLUGIN_SECRET.
+     * Anonymous REST nonces cannot bypass the bearer secret.
+     * Logged-in shop staff may use a cookie nonce for admin diagnostics only.
+     */
     public static function authorized(WP_REST_Request $request)
     {
-        $secret = (string) Pezi_Configurator_Settings::get('plugin_secret', '');
-        $auth   = (string) $request->get_header('authorization');
-        if ($secret !== '') {
-            if (preg_match('/Bearer\s+(\S+)/i', $auth, $matches) && hash_equals($secret, $matches[1])) {
-                return true;
-            }
+        $secret = Pezi_Configurator_Settings::plugin_secret();
+        if ($secret === '') {
+            return new WP_Error(
+                'pezi_misconfigured',
+                __('PEZI configurator secret is not configured.', 'pezi-configurator'),
+                array('status' => 503)
+            );
+        }
+
+        $auth = (string) $request->get_header('authorization');
+        if (preg_match('/Bearer\s+(\S+)/i', $auth, $matches) && hash_equals($secret, $matches[1])) {
+            return true;
+        }
+
+        if (is_user_logged_in() && self::is_shop_staff()) {
             $nonce = $request->get_header('x-wp-nonce');
             if ($nonce && wp_verify_nonce($nonce, 'wp_rest')) {
                 return true;
             }
-            return new WP_Error('pezi_forbidden', __('Not authorized.', 'pezi-configurator'), array('status' => 401));
         }
-        return true;
+
+        return new WP_Error('pezi_forbidden', __('Not authorized.', 'pezi-configurator'), array('status' => 401));
+    }
+
+    private static function is_shop_staff()
+    {
+        return current_user_can('manage_woocommerce') || current_user_can('manage_options');
     }
 
     public static function session()
@@ -99,7 +121,6 @@ final class Pezi_Configurator_REST
         return rest_ensure_response(
             array(
                 'ok'      => true,
-                'nonce'   => wp_create_nonce('wp_rest'),
                 'cartUrl' => function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/cart/'),
             )
         );
@@ -107,64 +128,30 @@ final class Pezi_Configurator_REST
 
     public static function artwork(WP_REST_Request $request)
     {
-        unset($request);
+        $limited = self::rate_limit('artwork', 20);
+        if (is_wp_error($limited)) {
+            return $limited;
+        }
+
         if (empty($_FILES['file']) || ! is_array($_FILES['file'])) {
             return new WP_Error('pezi_missing_file', __('Missing file.', 'pezi-configurator'), array('status' => 400));
         }
 
-        $file = $_FILES['file'];
-        $name = Pezi_Configurator_Cart::sanitize_filename(isset($file['name']) ? $file['name'] : 'artwork');
-        $type = isset($file['type']) ? (string) $file['type'] : '';
-        $size = isset($file['size']) ? (int) $file['size'] : 0;
-
-        $check = Pezi_Configurator_Cart::validate_upload($name, $type, $size);
-        if (is_wp_error($check)) {
-            return $check;
+        $replace = sanitize_text_field((string) $request->get_param('replace'));
+        $result  = Pezi_Configurator_Artwork::handle_upload($_FILES['file'], $replace);
+        if (is_wp_error($result)) {
+            return $result;
         }
-
-        require_once ABSPATH . 'wp-admin/includes/file.php';
-        require_once ABSPATH . 'wp-admin/includes/media.php';
-        require_once ABSPATH . 'wp-admin/includes/image.php';
-
-        $overrides = array(
-            'test_form'                => false,
-            'test_type'                => true,
-            'mimes'                    => array(
-                'jpg|jpeg' => 'image/jpeg',
-                'png'      => 'image/png',
-                'pdf'      => 'application/pdf',
-            ),
-        );
-        $sideload = wp_handle_upload($file, $overrides);
-        if (isset($sideload['error'])) {
-            return new WP_Error('pezi_upload', $sideload['error'], array('status' => 400));
-        }
-
-        $attachment = array(
-            'post_mime_type' => $sideload['type'],
-            'post_title'     => sanitize_text_field(pathinfo($name, PATHINFO_FILENAME)),
-            'post_content'   => '',
-            'post_status'    => 'private',
-        );
-        $attach_id = wp_insert_attachment($attachment, $sideload['file']);
-        if (is_wp_error($attach_id) || ! $attach_id) {
-            return new WP_Error('pezi_upload', __('Could not store the file.', 'pezi-configurator'), array('status' => 500));
-        }
-        wp_update_attachment_metadata($attach_id, wp_generate_attachment_metadata($attach_id, $sideload['file']));
-        update_post_meta($attach_id, '_pezi_artwork', '1');
-
-        return rest_ensure_response(
-            array(
-                'ok'        => true,
-                'reference' => 'pezi-att:' . (int) $attach_id,
-                'filename'  => $name,
-                'message'   => __('Artwork uploaded.', 'pezi-configurator'),
-            )
-        );
+        return rest_ensure_response($result);
     }
 
     public static function cart_add(WP_REST_Request $request)
     {
+        $limited = self::rate_limit('cart', 10);
+        if (is_wp_error($limited)) {
+            return $limited;
+        }
+
         $payload = $request->get_json_params();
         if (! is_array($payload)) {
             return new WP_Error('pezi_invalid', __('Invalid configuration.', 'pezi-configurator'), array('status' => 400));
@@ -174,8 +161,10 @@ final class Pezi_Configurator_REST
             return $validated;
         }
 
-        $token = FAKESECRET_g2h3i4j5k6l7m8n9o0p1(24, false, false);
-        set_transient('pezi_cfg_' . $token, $validated, 30 * MINUTE_IN_SECONDS);
+        $token = Pezi_Configurator_Cart::store_restore_token($validated);
+        if (is_wp_error($token)) {
+            return $token;
+        }
 
         $restore = add_query_arg('pezi_add', rawurlencode($token), home_url('/'));
         return rest_ensure_response(
@@ -186,5 +175,27 @@ final class Pezi_Configurator_REST
                 'message'    => __('Configuration saved. Opening your cart…', 'pezi-configurator'),
             )
         );
+    }
+
+    private static function rate_limit($bucket, $max_per_hour)
+    {
+        $ip  = self::client_ip();
+        $key = 'pezi_rl_' . md5($bucket . '|' . $ip);
+        $n   = (int) get_transient($key);
+        if ($n >= $max_per_hour) {
+            return new WP_Error(
+                'pezi_rate',
+                __('Too many requests. Please try again later.', 'pezi-configurator'),
+                array('status' => 429)
+            );
+        }
+        set_transient($key, $n + 1, HOUR_IN_SECONDS);
+        return true;
+    }
+
+    private static function client_ip()
+    {
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '0';
+        return $ip !== '' ? $ip : '0';
     }
 }

@@ -12,14 +12,17 @@ if (! defined('ABSPATH')) {
 
 final class Pezi_Configurator_Cart
 {
-    const META_PREFIX = 'pezi_';
-    const MAX_CHARS   = 500;
-    const MAX_PANELS  = 6;
+    const META_PREFIX     = 'pezi_';
+    const MAX_CHARS       = 500;
+    const MAX_PANELS      = 6;
+    const MAX_LINES       = 12;
+    const SCHEMA_VERSION  = 1;
+    const RESTORE_TTL     = 15 * MINUTE_IN_SECONDS;
+    const OPTION_PREFIX   = 'pezi_restore_';
 
     public static function init()
     {
         add_action('template_redirect', array(__CLASS__, 'restore_from_token'));
-        add_filter('woocommerce_add_cart_item_data', array(__CLASS__, 'unique_cart_item'), 10, 3);
         add_filter('woocommerce_add_cart_item_data', array(__CLASS__, 'prevent_merge_key'), 20, 3);
         add_filter('woocommerce_get_item_data', array(__CLASS__, 'cart_item_display'), 10, 2);
         add_action('woocommerce_checkout_create_order_line_item', array(__CLASS__, 'order_item_meta'), 10, 4);
@@ -38,26 +41,67 @@ final class Pezi_Configurator_Cart
         return substr($base, 0, 120);
     }
 
-    public static function validate_upload($name, $type, $size)
+    public static function store_restore_token(array $validated)
     {
-        $clean = strtolower(self::sanitize_filename($name));
-        $ext   = strrchr($clean, '.');
-        $ok_ext = in_array($ext, array('.jpg', '.jpeg', '.png', '.pdf'), true);
-        $ok_mime = in_array($type, array('image/jpeg', 'image/png', 'application/pdf'), true);
-        if (! $ok_ext || ! $ok_mime) {
-            return new WP_Error('pezi_file', __('Unsupported file. Please upload a JPG, PNG or PDF.', 'pezi-configurator'), array('status' => 400));
+        $token = wp_generate_password(32, false, false);
+        $ok    = add_option(
+            self::OPTION_PREFIX . $token,
+            array(
+                'expires' => time() + self::RESTORE_TTL,
+                'payload' => $validated,
+            ),
+            '',
+            'no'
+        );
+        if (! $ok) {
+            return new WP_Error('pezi_token', __('Could not prepare the cart. Please try again.', 'pezi-configurator'), array('status' => 500));
         }
-        if ($size <= 0) {
-            return new WP_Error('pezi_file', __('That file appears to be empty.', 'pezi-configurator'), array('status' => 400));
+        return $token;
+    }
+
+    /**
+     * Atomically consume a one-time restore token. Enumeration of unused
+     * tokens is impractical (32-char CSPRNG). Replay after consume fails.
+     */
+    public static function consume_restore_token($token)
+    {
+        global $wpdb;
+        $token = preg_replace('/[^A-Za-z0-9]/', '', (string) $token);
+        if (strlen($token) < 16) {
+            return null;
         }
-        if ($size > 15 * 1024 * 1024) {
-            return new WP_Error('pezi_file', __('File is too large (max 15 MB).', 'pezi-configurator'), array('status' => 400));
+        $name = self::OPTION_PREFIX . $token;
+        $row  = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT option_id, option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
+                $name
+            )
+        );
+        if (! $row) {
+            return null;
         }
-        return true;
+        $deleted = $wpdb->delete($wpdb->options, array('option_id' => (int) $row->option_id), array('%d'));
+        if (! $deleted) {
+            return null;
+        }
+        wp_cache_delete($name, 'options');
+        $data = maybe_unserialize($row->option_value);
+        if (! is_array($data) || empty($data['payload']) || ! is_array($data['payload'])) {
+            return null;
+        }
+        if (empty($data['expires']) || (int) $data['expires'] < time()) {
+            return null;
+        }
+        return $data['payload'];
     }
 
     public static function validate_configuration($payload)
     {
+        $version = isset($payload['version']) ? (int) $payload['version'] : self::SCHEMA_VERSION;
+        if ($version !== self::SCHEMA_VERSION) {
+            return new WP_Error('pezi_schema', __('Unsupported configuration version.', 'pezi-configurator'), array('status' => 400));
+        }
+
         $countries = array('germany', 'netherlands', 'switzerland');
         $sizes     = array('s25', 's35', 's120');
         $power     = isset($payload['powerType']) ? sanitize_key($payload['powerType']) : '';
@@ -86,12 +130,29 @@ final class Pezi_Configurator_Cart
             $text     = isset($panel['customText']) ? (string) $panel['customText'] : '';
             $text     = wp_strip_all_tags($text);
             $text     = str_replace(array("\r\n", "\r"), "\n", $text);
-            $text     = substr($text, 0, self::MAX_CHARS);
-            $scale    = isset($panel['fontScale']) ? (float) $panel['fontScale'] : 1;
-            $scale    = max(0.5, min(1.6, $scale));
-            $target   = Pezi_Configurator_Settings::catalog_target($size, $power);
+            if (function_exists('mb_strlen')) {
+                $len = mb_strlen($text, 'UTF-8');
+            } else {
+                $len = strlen($text);
+            }
+            if ($len > self::MAX_CHARS) {
+                return new WP_Error('pezi_text', __('Custom text is too long.', 'pezi-configurator'), array('status' => 400));
+            }
+            $line_count = substr_count($text, "\n") + 1;
+            if ($text !== '' && $line_count > self::MAX_LINES) {
+                return new WP_Error('pezi_text', __('Custom text has too many lines.', 'pezi-configurator'), array('status' => 400));
+            }
+            $scale = isset($panel['fontScale']) ? (float) $panel['fontScale'] : 1;
+            if ($scale < 0.5 || $scale > 1.6) {
+                return new WP_Error('pezi_invalid', __('Invalid text size.', 'pezi-configurator'), array('status' => 400));
+            }
+            $target = Pezi_Configurator_Settings::catalog_target($size, $power);
             if (! $target['product_id']) {
                 return new WP_Error('pezi_catalog', __('This size is not mapped to a store product yet.', 'pezi-configurator'), array('status' => 409));
+            }
+            $purchasable = self::preflight_product($target);
+            if (is_wp_error($purchasable)) {
+                return $purchasable;
             }
             $clean_panels[] = array(
                 'index'        => (int) $index,
@@ -108,20 +169,54 @@ final class Pezi_Configurator_Cart
 
         $artwork_ref  = isset($payload['artworkReference']) ? sanitize_text_field((string) $payload['artworkReference']) : '';
         $artwork_name = isset($payload['artworkFilename']) ? self::sanitize_filename((string) $payload['artworkFilename']) : '';
-        $config_id    = isset($payload['configurationId']) ? sanitize_text_field((string) $payload['configurationId']) : '';
+        if ($artwork_ref !== '') {
+            $attach_id = Pezi_Configurator_Artwork::parse_reference($artwork_ref);
+            if (! $attach_id || ! Pezi_Configurator_Artwork::is_valid_stored($attach_id)) {
+                return new WP_Error('pezi_artwork', __('Artwork reference is not valid.', 'pezi-configurator'), array('status' => 400));
+            }
+            $artwork_ref = 'pezi-att:' . $attach_id;
+        }
+
+        $config_id = isset($payload['configurationId']) ? sanitize_text_field((string) $payload['configurationId']) : '';
         if ($config_id === '') {
             $config_id = 'pezi-' . wp_generate_password(10, false, false);
         }
 
         return array(
-            'version'          => 1,
+            'version'          => self::SCHEMA_VERSION,
             'powerType'        => $power,
             'artworkReference' => $artwork_ref !== '' ? $artwork_ref : null,
             'artworkFilename'  => $artwork_name !== '' ? $artwork_name : null,
             'configurationId'  => substr($config_id, 0, 64),
+            'stackInstanceId'  => 'pezi-stack-' . wp_generate_password(16, false, false),
             'addNonce'         => wp_generate_password(12, false, false),
             'panels'           => $clean_panels,
         );
+    }
+
+    public static function preflight_product(array $target)
+    {
+        if (! function_exists('wc_get_product')) {
+            return new WP_Error('pezi_catalog', __('WooCommerce is not active.', 'pezi-configurator'), array('status' => 503));
+        }
+        $product_id   = absint($target['product_id']);
+        $variation_id = absint($target['variation_id']);
+        $product      = wc_get_product($variation_id ? $variation_id : $product_id);
+        if (! $product) {
+            return new WP_Error('pezi_catalog', __('A mapped product is missing in WooCommerce.', 'pezi-configurator'), array('status' => 409));
+        }
+        if ($variation_id) {
+            if ($product->get_parent_id() !== $product_id) {
+                return new WP_Error('pezi_catalog', __('A mapped variation does not belong to its parent product.', 'pezi-configurator'), array('status' => 409));
+            }
+        }
+        if (! $product->is_purchasable()) {
+            return new WP_Error('pezi_catalog', __('A mapped product cannot be purchased.', 'pezi-configurator'), array('status' => 409));
+        }
+        if (! $product->is_in_stock()) {
+            return new WP_Error('pezi_catalog', __('A mapped product is out of stock.', 'pezi-configurator'), array('status' => 409));
+        }
+        return true;
     }
 
     public static function restore_from_token()
@@ -133,34 +228,46 @@ final class Pezi_Configurator_Cart
             return;
         }
         $token = sanitize_text_field(wp_unslash($_GET['pezi_add']));
-        $data  = get_transient('pezi_cfg_' . $token);
-        if (! is_array($data)) {
+        $data  = self::consume_restore_token($token);
+        if (! is_array($data) || empty($data['panels']) || ! is_array($data['panels'])) {
             wc_add_notice(__('This configuration link has expired. Please add the lightbox to the cart again.', 'pezi-configurator'), 'error');
             wp_safe_redirect(function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/'));
             exit;
         }
-        delete_transient('pezi_cfg_' . $token);
 
         if (is_null(WC()->cart)) {
             wc_load_cart();
         }
 
-        $errors = 0;
+        foreach ($data['panels'] as $panel) {
+            $check = self::preflight_product($panel);
+            if (is_wp_error($check)) {
+                wc_add_notice($check->get_error_message(), 'error');
+                wp_safe_redirect(wc_get_cart_url());
+                exit;
+            }
+        }
+
+        $added_keys = array();
+        $stack_id   = isset($data['stackInstanceId']) ? sanitize_text_field($data['stackInstanceId']) : ('pezi-stack-' . wp_generate_password(16, false, false));
+        $count      = count($data['panels']);
+
         foreach ($data['panels'] as $panel) {
             $item_data = array(
-                'pezi_configuration_id' => $data['configurationId'],
-                'pezi_stack_id'         => $data['configurationId'],
-                'pezi_add_nonce'        => $data['addNonce'],
-                'pezi_panel_index'      => $panel['index'] + 1,
-                'pezi_panel_count'      => count($data['panels']),
-                'pezi_country'          => $panel['country'],
-                'pezi_size'             => $panel['size'],
-                'pezi_power'            => $data['powerType'],
-                'pezi_text'             => $panel['customText'],
-                'pezi_font_scale'       => $panel['fontScale'],
-                'pezi_artwork_ref'      => $data['artworkReference'],
-                'pezi_artwork_name'     => $data['artworkFilename'],
-                'unique_key'            => $data['configurationId'] . '|' . $data['addNonce'] . '|' . $panel['index'],
+                'pezi_configuration_id'  => $data['configurationId'],
+                'pezi_stack_instance_id' => $stack_id,
+                'pezi_stack_id'          => $stack_id,
+                'pezi_add_nonce'         => isset($data['addNonce']) ? $data['addNonce'] : '',
+                'pezi_panel_index'       => $panel['index'] + 1,
+                'pezi_panel_count'       => $count,
+                'pezi_country'           => $panel['country'],
+                'pezi_size'              => $panel['size'],
+                'pezi_power'             => $data['powerType'],
+                'pezi_text'              => $panel['customText'],
+                'pezi_font_scale'        => $panel['fontScale'],
+                'pezi_artwork_ref'       => $data['artworkReference'],
+                'pezi_artwork_name'      => $data['artworkFilename'],
+                'unique_key'             => $stack_id . '|' . $panel['index'] . '|' . $data['configurationId'],
             );
 
             $variation_attrs = array();
@@ -177,24 +284,19 @@ final class Pezi_Configurator_Cart
                 $item_data
             );
             if (! $added) {
-                $errors++;
+                foreach ($added_keys as $key) {
+                    WC()->cart->remove_cart_item($key);
+                }
+                wc_add_notice(__('The lightbox could not be added. The cart was left unchanged.', 'pezi-configurator'), 'error');
+                wp_safe_redirect(wc_get_cart_url());
+                exit;
             }
+            $added_keys[] = $added;
         }
 
-        if ($errors) {
-            wc_add_notice(__('Some lamps could not be added. Check that product and variation IDs are mapped in PEZI Configurator settings.', 'pezi-configurator'), 'error');
-        } else {
-            wc_add_notice(__('Your PEZI lightbox configuration was added to the cart.', 'pezi-configurator'), 'success');
-        }
-
+        wc_add_notice(__('Your PEZI lightbox configuration was added to the cart.', 'pezi-configurator'), 'success');
         wp_safe_redirect(wc_get_cart_url());
         exit;
-    }
-
-    public static function unique_cart_item($cart_item_data, $product_id, $variation_id)
-    {
-        unset($product_id, $variation_id);
-        return $cart_item_data;
     }
 
     public static function prevent_merge_key($cart_item_data, $product_id, $variation_id)
@@ -263,6 +365,7 @@ final class Pezi_Configurator_Cart
         }
         $keys = array(
             'pezi_configuration_id',
+            'pezi_stack_instance_id',
             'pezi_stack_id',
             'pezi_panel_index',
             'pezi_panel_count',
@@ -285,17 +388,18 @@ final class Pezi_Configurator_Cart
     public static function admin_meta_labels($display_key)
     {
         $labels = array(
-            'pezi_configuration_id' => __('Configuration ID', 'pezi-configurator'),
-            'pezi_stack_id'         => __('Stack ID', 'pezi-configurator'),
-            'pezi_panel_index'      => __('Lamp position', 'pezi-configurator'),
-            'pezi_panel_count'      => __('Lamp count', 'pezi-configurator'),
-            'pezi_country'          => __('Design', 'pezi-configurator'),
-            'pezi_size'             => __('Size', 'pezi-configurator'),
-            'pezi_power'            => __('Power', 'pezi-configurator'),
-            'pezi_text'             => __('Custom text', 'pezi-configurator'),
-            'pezi_font_scale'       => __('Text size', 'pezi-configurator'),
-            'pezi_artwork_name'     => __('Artwork', 'pezi-configurator'),
-            'pezi_artwork_ref'      => __('Artwork reference', 'pezi-configurator'),
+            'pezi_configuration_id'  => __('Configuration ID', 'pezi-configurator'),
+            'pezi_stack_instance_id' => __('Stack instance', 'pezi-configurator'),
+            'pezi_stack_id'          => __('Stack ID', 'pezi-configurator'),
+            'pezi_panel_index'       => __('Lamp position', 'pezi-configurator'),
+            'pezi_panel_count'       => __('Lamp count', 'pezi-configurator'),
+            'pezi_country'           => __('Design', 'pezi-configurator'),
+            'pezi_size'              => __('Size', 'pezi-configurator'),
+            'pezi_power'             => __('Power', 'pezi-configurator'),
+            'pezi_text'              => __('Custom text', 'pezi-configurator'),
+            'pezi_font_scale'        => __('Text size', 'pezi-configurator'),
+            'pezi_artwork_name'      => __('Artwork', 'pezi-configurator'),
+            'pezi_artwork_ref'       => __('Artwork reference', 'pezi-configurator'),
         );
         return isset($labels[$display_key]) ? $labels[$display_key] : $display_key;
     }
@@ -334,22 +438,18 @@ final class Pezi_Configurator_Cart
         if (! $item || ! is_callable(array($item, 'get_meta'))) {
             return;
         }
+        if (! Pezi_Configurator_Artwork::can_download()) {
+            return;
+        }
         $ref = (string) $item->get_meta('pezi_artwork_ref', true);
-        if ($ref === '' || strpos($ref, 'pezi-att:') !== 0) {
+        $attach_id = Pezi_Configurator_Artwork::parse_reference($ref);
+        if (! $attach_id || ! Pezi_Configurator_Artwork::is_valid_stored($attach_id)) {
             return;
         }
-        $attach_id = absint(substr($ref, strlen('pezi-att:')));
-        if (! $attach_id || ! current_user_can('edit_shop_orders')) {
-            return;
-        }
-        $url  = get_edit_post_link($attach_id, 'raw');
-        $file = get_attached_file($attach_id);
+        $url  = Pezi_Configurator_Artwork::download_url($attach_id);
         $name = $item->get_meta('pezi_artwork_name', true);
-        if (! $url) {
-            return;
-        }
         echo '<div class="pezi-artwork-admin"><strong>' . esc_html__('Artwork file', 'pezi-configurator') . ':</strong> ';
-        echo '<a href="' . esc_url($url) . '">' . esc_html($name ? $name : basename((string) $file)) . '</a></div>';
+        echo '<a href="' . esc_url($url) . '">' . esc_html($name ? $name : ('pezi-att:' . $attach_id)) . '</a></div>';
     }
 
     private static function country_label($id)

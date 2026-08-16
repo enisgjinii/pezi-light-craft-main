@@ -2,72 +2,87 @@
 
 Minimal plugin for the existing PEZI WooCommerce store. It does **not** replace the theme, payment gateways, or unrelated products.
 
-Install this folder as a plugin, then keep configuring lightboxes in the Vercel/React app. The React app talks to these endpoints server-side.
+The React studio talks to these endpoints **server-to-server**. The browser never holds `PEZI_PLUGIN_SECRET`.
 
-## Install
+## Install (safe order)
 
-1. Copy `wordpress/pezi-configurator/` into `wp-content/plugins/pezi-configurator/` on the WordPress site.
-2. Activate **PEZI Lightbox Configurator** in Plugins.
-3. Open **Settings → PEZI Configurator**.
-4. Confirm product / variation IDs (pre-filled from the public pezi.fr catalogue inspected on 17 Aug 2026).
-5. Set **Configurator URL** to the deployed studio (example: `https://pezi-light-craft-main.vercel.app`).
-6. Optional but recommended for production: set **Shared secret**, then add the same value as `PEZI_PLUGIN_SECRET` on the Vercel project (server-only, never `VITE_`).
+1. Copy `wordpress/pezi-configurator/` into `wp-content/plugins/pezi-configurator/` (staging first).
+2. Activate **PEZI Lightbox Configurator**.
+3. Confirm WooCommerce is active. The plugin declares HPOS / custom order tables compatibility.
+4. Open **Settings → PEZI Configurator**.
+5. Set **Configurator URL** to the deployed studio, for example `https://pezi-light-craft-main.vercel.app`.
+6. Set the **shared secret** the same way on WordPress and Vercel:
+   - WordPress: `define('PEZI_PLUGIN_SECRET', '…');` in `wp-config.php` (preferred), or the settings field.
+   - Vercel / host: `PEZI_PLUGIN_SECRET` as a **server** env var. Never `VITE_*`.
+7. Confirm product / variation IDs. Diagnostics must show each mapped product as valid. Mega (120 cm) is a simple product and has variation `0` by default.
+8. On a **staging** product page, add the shortcode. Keep **Embed on mapped product pages** off until that works.
+9. Turn **Embed on mapped product pages** on only after the iframe loads and Add to cart restores a WooCommerce cart.
+10. Hide the native Add to cart button **LAST**, only after a real cart → checkout smoke test.
 
-## Embed
+Activation defaults are safe: `embed_on_products = 0`, `hide_native_cart = 0`. Deactivation restores native WooCommerce (hooks stop running). Options are not deleted on deactivation.
 
-Shortcode (any page or product):
+## Shortcode
 
 ```
 [pezi_lightbox_configurator]
 ```
 
-On mapped WooCommerce products the plugin can also inject the iframe automatically (setting *Embed on mapped product pages*). Three.js is **not** loaded on the rest of the site; only the iframe loads the configurator.
-
-A native WooCommerce Add to cart button can be hidden on those product pages so customers use the configurator instead.
-
-CSS is isolated inside the iframe.
+Optional: `[pezi_lightbox_configurator height="860"]`. The iframe is lazy-loaded with a 560px minimum height. Three.js is never enqueued on the WordPress theme.
 
 ## Customer flow
 
 1. Customer configures lamps in the studio.
-2. Artwork is posted to `POST /wp-json/pezi/v1/artwork` and stored as a **private** Media Library attachment (original JPG/JPEG/PNG/PDF kept).
+2. Artwork is posted by the TanStack server to `POST /wp-json/pezi/v1/artwork` (Bearer secret). WordPress verifies the real file with `wp_check_filetype_and_ext()`, stores a **pending** private attachment flagged `_pezi_artwork=1`, and returns `pezi-att:<id>`.
 3. Add to cart posts the full multi-panel payload to `POST /wp-json/pezi/v1/cart/add`.
-4. The plugin returns a one-time restore URL on pezi.fr (`?pezi_add=TOKEN`).
-5. Opening that URL adds **one WooCommerce cart item per lamp** (correct SKU / variation / catalogue price) with personalisation metadata, then redirects to the cart.
-6. Checkout and the order admin inherit the same human-readable fields. Artwork is linked for shop managers.
-
-Different personalisations never merge. A second Add to cart of the same design is a new stack (`unique_key` includes a one-time nonce).
-
-Mega (`120 cm`) is a simple product on pezi.fr and has no power variation. Power is still stored as order metadata.
+4. The plugin returns a one-time restore URL on pezi.fr (`?pezi_add=TOKEN`, 15 minutes, 32-char CSPRNG, consumed atomically).
+5. The parent page receives `pezi-navigate` from the iframe (origin + source + type + store-host checks) and assigns `window.location`.
+6. Restore validates **every** lamp (product exists, purchasable, variation belongs to parent, in stock), then adds. If any add fails, **all** cart keys from that request are removed.
+7. Each lamp is a separate cart line. Merge key is `stackInstanceId|panelIndex|configurationId`. `configurationId` is the content hash; `stackInstanceId` is generated per add (`pezi-stack-<csprng>`).
+8. On order, shop managers download original artwork via a capability-checked admin link. Files attached to orders are never deleted by the plugin. Pending unused uploads are purged after 48 hours.
 
 ## Endpoints
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/wp-json/pezi/v1/session` | REST nonce + cart URL |
-| POST | `/wp-json/pezi/v1/artwork` | Original artwork upload |
-| POST | `/wp-json/pezi/v1/cart/add` | Validate config, create restore token |
+| Method | Route | Auth | Response |
+| --- | --- | --- | --- |
+| GET | `/wp-json/pezi/v1/session` | public | `{ ok, cartUrl }` only — no nonce, no tokens |
+| POST | `/wp-json/pezi/v1/artwork` | Bearer `PEZI_PLUGIN_SECRET` | `{ ok, reference, filename }` |
+| POST | `/wp-json/pezi/v1/cart/add` | Bearer `PEZI_PLUGIN_SECRET` | `{ ok, restoreUrl, cartUrl }` |
 
-If a shared secret is set, artwork and cart/add require `Authorization: Bearer <secret>` (or a valid `X-WP-Nonce`). Leave the secret empty only while first wiring the shop.
+If the secret is missing, artwork and cart/add **fail closed** (HTTP 503). Anonymous REST nonces cannot bypass this. Logged-in shop managers with `manage_woocommerce` may use a cookie nonce for diagnostics only.
+
+CORS is applied **only** to `/pezi/v1` routes and only for configured origins. Defaults do not include localhost.
 
 ## Mapping (size × power)
 
-Inspected publicly from `https://pezi.fr/wp-json/wc/store/v1/products`:
+Inspected publicly from `https://pezi.fr/wp-json/wc/store/v1/products` on 17 Aug 2026:
 
-| Size | Product | Portable variation | Plug-in variation | Catalogue unit (verify in Woo) |
-| --- | --- | --- | --- | --- |
-| 25 cm | 11215 Moyenne personnalisée | 11428 | 11429 | store price |
-| 35 cm | 11528 Grande personnalisée | 11529 | 11530 | store price |
-| 120 cm | 11611 Mega (simple) | none | none | store price |
+| Size | Product | Portable variation | Plug-in variation |
+| --- | --- | --- | --- |
+| 25 cm | 11215 Moyenne personnalisée | 11428 | 11429 |
+| 35 cm | 11528 Grande personnalisée | 11529 | 11530 |
+| 120 cm Mega | 11611 (simple) | none | none |
 
 Power attribute name: `Alimentation` (`Portable` / `À brancher`).
 
-Override the IDs in settings if the shop catalogue changes. Do not invent prices in the configurator.
+**EXTERNAL BUSINESS CONFIRMATION REQUIRED:** Mega has no power variation. Power is stored as order metadata only. Do not invent Mega SKUs or power rules.
 
-## Security
+Prices are never accepted from the client. Studio totals are catalogue sums; WooCommerce applies any quantity discounts in the cart.
 
-- Every text field is stripped of tags; newlines are preserved as plain text.
-- Uploads allow only `.jpg` `.jpeg` `.png` `.pdf` with matching MIME types, 15 MB max, sanitized filenames.
-- Files are stored as private attachments, not executed.
-- The client cannot send a price. WooCommerce owns the amount.
-- Cart restore tokens expire after 30 minutes and are single-use.
+## Security notes
+
+- Mutations require `Authorization: Bearer` verified with `hash_equals()`.
+- Uploads: jpg/jpeg/png/pdf only, 15 MB, real MIME via `wp_check_filetype_and_ext()`. `$_FILES['file']['type']` is not trusted.
+- Artwork references must match `pezi-att:<positive integer>` and an existing `_pezi_artwork` attachment that is not trash.
+- Restore tokens are single-use, short TTL, consumed with a row delete (no replay).
+- Text is not silently truncated. Over-long / overflowing copy is rejected so preview = order.
+- Rate limits: 20 artwork posts and 10 cart/add posts per IP per hour.
+- Shop manager / `edit_shop_orders` can download artwork. Customers cannot.
+
+## Staging checklist
+
+- [ ] Plugin activated, WooCommerce active, diagnostics green
+- [ ] `PEZI_PLUGIN_SECRET` configured on WP **and** the studio host (value never shown in diagnostics)
+- [ ] Shortcode iframe loads
+- [ ] Add to cart creates the full stack, then checkout shows the same text
+- [ ] Native Add to cart still visible until that test passes
+- [ ] Hide native cart last
