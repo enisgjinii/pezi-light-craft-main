@@ -20,7 +20,10 @@ interface Props {
 
 const MODEL_URLS = Object.values(SIZES).map((size) => size.modelUrl);
 if (typeof window !== "undefined") {
-  MODEL_URLS.forEach((url) => useGLTF.preload(url));
+  const mobile = window.matchMedia?.("(max-width: 768px)").matches;
+  if (!mobile) {
+    MODEL_URLS.forEach((url) => useGLTF.preload(url));
+  }
 }
 
 /** Face emission only; day/night never changes theme colours. */
@@ -47,6 +50,12 @@ export function LightboxModel({
   artwork,
   animationRevision,
 }: Props) {
+  const textureSignature = panels
+    .map(
+      (panel) =>
+        `${panel.id}|${panel.country}|${panel.size}|${panel.customText}|${panel.fontScale}`,
+    )
+    .join("||");
   const textures = useMemo(
     () =>
       panels.map((panel) => {
@@ -66,7 +75,9 @@ export function LightboxModel({
           }),
         };
       }),
-    [artwork, panels],
+    // Identity + printable content only. Expand/collapse must not rebuild GPU textures.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [artwork, textureSignature],
   );
 
   useEffect(
@@ -141,9 +152,8 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
       const clone = scene.clone(true);
       clone.traverse((object) => {
         if (object instanceof THREE.Mesh) {
-          const nextGeometry = withProjectedFaceUvsAndGroups(object.geometry, sourceBoundsMm);
-          if (nextGeometry !== object.geometry) object.geometry.dispose();
-          object.geometry = nextGeometry;
+          // Clone UVs locally. Never dispose the useGLTF-cached source geometry.
+          object.geometry = withProjectedFaceUvsAndGroups(object.geometry, sourceBoundsMm);
           object.castShadow = true;
           object.receiveShadow = true;
           object.material = [
@@ -221,13 +231,19 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
 
   const sceneGroups = useRef(new Map<string, THREE.Group>());
   const initializedGroups = useRef(new WeakSet<THREE.Group>());
+  const scratchTarget = useRef(new THREE.Vector3());
+  const scratchForce = useRef(new THREE.Vector3());
+  const scratchDamp = useRef(new THREE.Vector3());
+  const scratchStep = useRef(new THREE.Vector3());
+  const activeIds = useRef<string[]>([]);
+  const layout = useMemo(() => getStackLayout(models.map(({ dims }) => dims)), [models]);
 
   useFrame(({ clock }, delta) => {
-    const { positions, offsets, totalHeight } = getStackLayout(models.map(({ dims }) => dims));
-    const active = new Set<string>();
+    const { positions, offsets, totalHeight } = layout;
+    activeIds.current.length = 0;
     models.forEach(({ panel }, index) => {
-      active.add(panel.id);
-      const target = new THREE.Vector3(offsets[index] ?? 0, positions[index] ?? 0, 0);
+      activeIds.current.push(panel.id);
+      const target = scratchTarget.current.set(offsets[index] ?? 0, positions[index] ?? 0, 0);
       let animation = animatedPositions.current.get(panel.id);
       if (!animation) {
         const reduced = reducedMotion.current;
@@ -255,11 +271,11 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
         const stiffness = animation.phase === "entry" ? 82 : 115;
         const damping = animation.phase === "entry" ? 19 : 22;
         const step = Math.min(delta, 0.033);
-        const force = animation.target.clone().sub(animation.value).multiplyScalar(stiffness);
-        animation.velocity.add(
-          force.add(animation.velocity.clone().multiplyScalar(-damping)).multiplyScalar(step),
-        );
-        animation.value.add(animation.velocity.clone().multiplyScalar(step));
+        scratchForce.current.copy(animation.target).sub(animation.value).multiplyScalar(stiffness);
+        scratchDamp.current.copy(animation.velocity).multiplyScalar(-damping);
+        animation.velocity.add(scratchForce.current.add(scratchDamp.current).multiplyScalar(step));
+        scratchStep.current.copy(animation.velocity).multiplyScalar(step);
+        animation.value.add(scratchStep.current);
         if (index === models.length - 1 && animation.value.y < animation.target.y) {
           animation.value.y = animation.target.y;
           animation.velocity.y = Math.max(animation.velocity.y, 0);
@@ -280,7 +296,7 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
       }
     });
     animatedPositions.current.forEach((_, id) => {
-      if (!active.has(id)) animatedPositions.current.delete(id);
+      if (!activeIds.current.includes(id)) animatedPositions.current.delete(id);
     });
   });
 
@@ -291,6 +307,7 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
           if (object instanceof THREE.Mesh) {
             const materials = Array.isArray(object.material) ? object.material : [object.material];
             materials.forEach((material) => material.dispose());
+            // Local UV clone only — useGLTF keeps the source BufferGeometry.
             object.geometry.dispose();
           }
         });
@@ -299,7 +316,7 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
     [clones],
   );
 
-  const { positions, offsets, totalHeight } = getStackLayout(models.map(({ dims }) => dims));
+  const { positions, offsets, totalHeight } = layout;
 
   return (
     <group>

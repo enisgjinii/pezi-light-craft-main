@@ -202,12 +202,17 @@ export function SceneStage({ artwork }: { artwork: HTMLImageElement | null }) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [canvasKey, setCanvasKey] = useState(0);
 
   useEffect(() => {
     setReady(true);
   }, []);
 
   const handleContextLost = useCallback(() => setFailed(true), []);
+  const retryPreview = useCallback(() => {
+    setFailed(false);
+    setCanvasKey((key) => key + 1);
+  }, []);
 
   if (!ready) {
     return (
@@ -219,19 +224,34 @@ export function SceneStage({ artwork }: { artwork: HTMLImageElement | null }) {
 
   if (failed) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
+      <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="text-sm font-medium text-foreground">{t.previewUnavailable}</p>
         <p className="max-w-xs text-xs text-muted-foreground">{t.previewUnavailableHelp}</p>
+        <button
+          type="button"
+          className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium"
+          onClick={retryPreview}
+        >
+          {t.retryPreview}
+        </button>
       </div>
     );
   }
 
   return (
     <SceneErrorBoundary
+      key={canvasKey}
       fallback={
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
+        <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
           <p className="text-sm font-medium text-foreground">{t.previewUnavailable}</p>
           <p className="max-w-xs text-xs text-muted-foreground">{t.previewUnavailableHelp}</p>
+          <button
+            type="button"
+            className="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium"
+            onClick={retryPreview}
+          >
+            {t.retryPreview}
+          </button>
         </div>
       }
     >
