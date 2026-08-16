@@ -20,6 +20,10 @@ export type Messages = {
   removePanel: string;
   artworkNotice: string;
   checkoutNotice: string;
+  catalogHint: string;
+  pluginMissing: string;
+  addingToCart: string;
+  formatsHint: string;
   size: string;
   power: string;
   ambience: string;
@@ -62,7 +66,6 @@ export type Messages = {
   tooLarge: string;
   previewError: string;
   uploadFailed: string;
-  stageTip: string;
   preparingPreview: string;
   previewUnavailable: string;
   previewUnavailableHelp: string;
@@ -87,9 +90,14 @@ const base: Messages = {
   movePanelDown: "Déplacer la lampe vers le bas",
   removePanel: "Supprimer la lampe",
   artworkNotice:
-    "Le visuel s’applique à chaque lampe de la composition. Le fichier est envoyé et enregistré immédiatement par le service boutique connecté.",
+    "Le visuel s’applique à chaque lampe de la composition. Le fichier original est enregistré avec la commande pour l’atelier.",
   checkoutNotice:
-    "La commande de plusieurs lampes n’est pas encore disponible car la boutique ne prend pas en charge les compositions ordonnées. La composition ne sera ni envoyée ni conservée après rechargement.",
+    "Chaque lampe est ajoutée au panier comme article boutique (prix WooCommerce). Les remises quantité s’appliquent au checkout.",
+  catalogHint: "Prix catalogue ; remises éventuelles appliquées dans le panier.",
+  pluginMissing:
+    "La commande sera disponible dès que le plugin PEZI sera installé sur la boutique WordPress.",
+  addingToCart: "Ajout au panier…",
+  formatsHint: "JPG, JPEG, PNG ou PDF",
   size: "Taille",
   power: "Alimentation",
   ambience: "Ambiance",
@@ -132,7 +140,6 @@ const base: Messages = {
   tooLarge: "Fichier trop volumineux (maximum {max}).",
   previewError: "Impossible de générer un aperçu pour ce fichier.",
   uploadFailed: "Échec du téléchargement. Veuillez réessayer.",
-  stageTip: "CLIQUEZ POUR PIVOTER · MOLETTE POUR ZOOMER",
   preparingPreview: "Préparation de l’aperçu…",
   previewUnavailable: "Aperçu 3D indisponible",
   previewUnavailableHelp:
@@ -165,9 +172,14 @@ const translations: Record<Language, Messages> = {
     movePanelDown: "Move lamp down",
     removePanel: "Remove lamp",
     artworkNotice:
-      "Artwork applies to every lamp in the stack. The file is sent to and stored by the connected store service immediately.",
+      "Artwork applies to every lamp in the stack. The original file is stored with the order for the workshop.",
     checkoutNotice:
-      "Multi-lamp checkout is unavailable because the store does not yet support ordered lamp stacks. The configuration will not be submitted or saved across reloads.",
+      "Each lamp is added to the cart as a shop item (WooCommerce prices). Quantity discounts apply at checkout.",
+    catalogHint: "Catalogue price; any discounts are applied in the cart.",
+    pluginMissing:
+      "Ordering will be available once the PEZI plugin is installed on the WordPress store.",
+    addingToCart: "Adding to cart…",
+    formatsHint: "JPG, JPEG, PNG or PDF",
     size: "Size",
     power: "Power",
     ambience: "Ambience",
@@ -210,7 +222,6 @@ const translations: Record<Language, Messages> = {
     tooLarge: "File is too large (max {max}).",
     previewError: "We could not generate a preview for this file.",
     uploadFailed: "Upload failed. Please try again.",
-    stageTip: "CLICK TO ROTATE · SCROLL TO ZOOM",
     preparingPreview: "Preparing preview…",
     previewUnavailable: "3D preview unavailable",
     previewUnavailableHelp:
@@ -239,9 +250,14 @@ const translations: Record<Language, Messages> = {
     movePanelDown: "Lampe nach unten verschieben",
     removePanel: "Lampe entfernen",
     artworkNotice:
-      "Das Motiv gilt für jede Lampe der Komposition. Die Datei wird sofort an den verbundenen Shop gesendet und dort gespeichert.",
+      "Das Motiv gilt für jede Lampe der Komposition. Die Originaldatei wird mit der Bestellung für die Werkstatt gespeichert.",
     checkoutNotice:
-      "Die Bestellung mehrerer Lampen ist nicht verfügbar, da der Shop noch keine geordneten Lampenkompositionen unterstützt. Die Konfiguration wird weder übermittelt noch nach dem Neuladen gespeichert.",
+      "Jede Lampe wird als Shop-Artikel in den Warenkorb gelegt (WooCommerce-Preise). Mengenrabatte gelten an der Kasse.",
+    catalogHint: "Katalogpreis; Rabatte werden im Warenkorb angewendet.",
+    pluginMissing:
+      "Die Bestellung ist verfügbar, sobald das PEZI-Plugin im WordPress-Shop installiert ist.",
+    addingToCart: "Wird in den Warenkorb gelegt…",
+    formatsHint: "JPG, JPEG, PNG oder PDF",
     size: "Größe",
     power: "Stromversorgung",
     ambience: "Ambiente",
@@ -284,7 +300,6 @@ const translations: Record<Language, Messages> = {
     tooLarge: "Datei ist zu groß (maximal {max}).",
     previewError: "Für diese Datei konnte keine Vorschau erstellt werden.",
     uploadFailed: "Upload fehlgeschlagen. Bitte versuchen Sie es erneut.",
-    stageTip: "KLICKEN ZUM DREHEN · SCROLLEN ZUM ZOOMEN",
     preparingPreview: "Vorschau wird vorbereitet…",
     previewUnavailable: "3D-Vorschau nicht verfügbar",
     previewUnavailableHelp:
@@ -314,9 +329,14 @@ const translations: Record<Language, Messages> = {
     movePanelDown: "Lamp omlaag verplaatsen",
     removePanel: "Lamp verwijderen",
     artworkNotice:
-      "De afbeelding geldt voor elke lamp in de compositie. Het bestand wordt direct naar de verbonden winkel gestuurd en daar opgeslagen.",
+      "De afbeelding geldt voor elke lamp in de compositie. Het originele bestand wordt bij de bestelling bewaard voor het atelier.",
     checkoutNotice:
-      "Afrekenen met meerdere lampen is niet beschikbaar omdat de winkel geordende lampcomposities nog niet ondersteunt. De configuratie wordt niet verzonden of bewaard na opnieuw laden.",
+      "Elke lamp wordt als winkelartikel in de mand gelegd (WooCommerce-prijzen). Korting op hoeveelheid geldt bij het afrekenen.",
+    catalogHint: "Catalogusprijs; eventuele kortingen worden in de mand toegepast.",
+    pluginMissing:
+      "Bestellen is mogelijk zodra de PEZI-plugin in de WordPress-winkel is geïnstalleerd.",
+    addingToCart: "Toevoegen aan winkelmand…",
+    formatsHint: "JPG, JPEG, PNG of PDF",
     size: "Formaat",
     power: "Voeding",
     ambience: "Sfeer",
@@ -359,7 +379,6 @@ const translations: Record<Language, Messages> = {
     tooLarge: "Bestand is te groot (maximaal {max}).",
     previewError: "Voor dit bestand kon geen voorbeeld worden gemaakt.",
     uploadFailed: "Upload mislukt. Probeer het opnieuw.",
-    stageTip: "KLIK OM TE DRAAIEN · SCROL OM TE ZOOMEN",
     preparingPreview: "Voorbeeld voorbereiden…",
     previewUnavailable: "3D-voorbeeld niet beschikbaar",
     previewUnavailableHelp:
@@ -385,6 +404,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (storageReady) window.localStorage.setItem("pezi-language", language);
   }, [language, storageReady]);
+  useEffect(() => {
+    document.documentElement.lang = language === "fr-CH" ? "fr-CH" : language;
+  }, [language]);
   const value = useMemo(() => ({ language, setLanguage, t: translations[language] }), [language]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

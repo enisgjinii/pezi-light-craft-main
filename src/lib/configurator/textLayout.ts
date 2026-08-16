@@ -21,18 +21,18 @@ export interface TextLayoutResult {
 
 /**
  * Normalises customer input: CRLF -> LF, trims trailing blanks, collapses runs
- * of blank lines, and enforces the centralised character/line limits.
- * Manual newlines are always preserved.
+ * of blank lines. Manual newlines are always preserved. The character cap is
+ * a technical safety limit only — extra lines are not deleted.
  */
 export function normalizeText(raw: string): string {
-  const normalized = raw
+  return raw
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
-    .slice(0, TEXT_LIMITS.maxCharacters);
-
-  const lines = normalized.split("\n").slice(0, TEXT_LIMITS.maxLines);
-  return lines.map((line) => line.replace(/^ +/, "")).join("\n");
+    .slice(0, TEXT_LIMITS.maxCharacters)
+    .split("\n")
+    .map((line) => line.replace(/^ +/, ""))
+    .join("\n");
 }
 
 /** Splits on manual newlines, then word-wraps each paragraph to `maxChars`. */
@@ -89,17 +89,23 @@ export function layoutText({
   }
 
   const manual = clamp(fontScale, TEXT_LIMITS.minFontScale, TEXT_LIMITS.maxFontScale);
+  const visualLines = Math.max(1, TEXT_LIMITS.maxLines);
   // Start from a size that would fill the box vertically with one line.
   let fontSize = boxHeight * 0.9 * manual;
   let lines: string[] = [];
 
   for (let i = 0; i < 40; i += 1) {
     const maxChars = boxWidth / (fontSize * charWidthRatio);
-    lines = wrapLines(normalized, maxChars);
+    lines = wrapLines(normalized, maxChars).slice(0, visualLines);
     const blockHeight = lines.length * fontSize * lineHeightRatio;
-    const widest = Math.max(...lines.map((l) => l.length)) * fontSize * charWidthRatio;
-    if (blockHeight <= boxHeight && widest <= boxWidth) {
+    const widest = Math.max(...lines.map((l) => l.length), 0) * fontSize * charWidthRatio;
+    const fitted = blockHeight <= boxHeight && widest <= boxWidth;
+    const truncated = wrapLines(normalized, maxChars).length > visualLines;
+    if (fitted && !truncated) {
       return { lines, fontSize, overflow: false };
+    }
+    if (fitted && truncated) {
+      return { lines, fontSize, overflow: true };
     }
     fontSize *= 0.92;
     if (fontSize < boxHeight * 0.02) break;

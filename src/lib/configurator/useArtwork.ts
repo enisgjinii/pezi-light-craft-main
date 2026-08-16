@@ -74,7 +74,7 @@ export function useArtwork() {
           previewUrl: null,
           reference: null,
           status: "error",
-          error: validation.error ?? "Unsupported file.",
+          error: validation.code ?? "unsupported",
         });
         setImage(null);
         return;
@@ -107,7 +107,7 @@ export function useArtwork() {
         console.error(error);
         patchArtwork({
           status: "error",
-          error: "We could not generate a preview for this file.",
+          error: "preview",
         });
         return;
       }
@@ -127,7 +127,7 @@ export function useArtwork() {
       } catch (error) {
         if (generation !== generationRef.current) return;
         console.error(error);
-        patchArtwork({ status: "error", error: "Upload failed. Please try again." });
+        patchArtwork({ status: "error", error: "upload" });
       }
     },
     [patchArtwork, setArtwork],

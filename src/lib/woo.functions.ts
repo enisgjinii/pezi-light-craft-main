@@ -1,35 +1,28 @@
 import { createServerFn } from "@tanstack/react-start";
+import { configurationSchema, type ConfigurationPayload } from "./configurator/schema";
+import { sizeSchema, powerTypeSchema } from "./configurator/schema";
 import { z } from "zod";
-import {
-  resolvePricing,
-  submitConfiguredCartItem,
-  storeArtwork,
-  type PricingResult,
-} from "./woo.server";
 
-const configurationSchema = z.object({
-  country: z.enum(["germany", "netherlands", "switzerland"]),
-  size: z.enum(["s25", "s35", "s120"]),
-  powerType: z.enum(["battery", "plug"]),
-  customText: z.string().max(120).default(""),
-  fontScale: z.number().min(0.5).max(1.6).default(1),
-  artworkReference: z.string().max(200).nullable().default(null),
-  artworkFilename: z.string().max(200).nullable().default(null),
-  configurationId: z.string().max(64),
+export type { ConfigurationPayload };
+
+const pricingInputSchema = z.object({
+  powerType: powerTypeSchema,
+  sizes: z.array(sizeSchema).min(1).max(6),
 });
 
-export type ConfigurationInput = z.infer<typeof configurationSchema>;
-
-/** Price always comes from the store; the client never sends an amount. */
-export const getPricing = createServerFn({ method: "GET" })
-  .validator((data: unknown) =>
-    configurationSchema.pick({ size: true, powerType: true }).parse(data),
-  )
-  .handler(async ({ data }): Promise<PricingResult> => resolvePricing(data));
+export const getPricing = createServerFn({ method: "POST" })
+  .validator((data: unknown) => pricingInputSchema.parse(data))
+  .handler(async ({ data }) => {
+    const { resolvePricing } = await import("./woo.server");
+    return resolvePricing(data);
+  });
 
 export const addConfiguredItemToCart = createServerFn({ method: "POST" })
   .validator((data: unknown) => configurationSchema.parse(data))
-  .handler(async ({ data }) => submitConfiguredCartItem(data));
+  .handler(async ({ data }) => {
+    const { submitConfiguredCartItem } = await import("./woo.server");
+    return submitConfiguredCartItem(data);
+  });
 
 export const uploadArtwork = createServerFn({ method: "POST" })
   .validator((data: unknown) => {
@@ -38,4 +31,7 @@ export const uploadArtwork = createServerFn({ method: "POST" })
     if (!(file instanceof File)) throw new Error("Missing file");
     return { file };
   })
-  .handler(async ({ data }) => storeArtwork(data.file));
+  .handler(async ({ data }) => {
+    const { storeArtwork } = await import("./woo.server");
+    return storeArtwork(data.file);
+  });

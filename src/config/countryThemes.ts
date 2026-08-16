@@ -2,6 +2,7 @@
  * Central country / sign design system.
  * Every colour used by the 3D scene and the UI swatches comes from here so the
  * client can adjust the palettes after review without touching components.
+ * Day/Night ambience never swaps these colours — it only changes scene lighting.
  */
 export type CountryId = "germany" | "netherlands" | "switzerland";
 
@@ -26,12 +27,13 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
   germany: {
     id: "germany",
     label: "Germany",
-    face: "#f7f3e9",
-    frame: "#742b22",
-    lettering: "#171412",
-    accent: "#742b22",
-    emissive: "#fff2ce",
-    emissiveIntensity: 0.9,
+    // Client brief: yellow / black. Previous cream + clay tokens were UI leftovers.
+    face: "#f5c400",
+    frame: "#161616",
+    lettering: "#161616",
+    accent: "#161616",
+    emissive: "#ffe566",
+    emissiveIntensity: 1,
   },
   netherlands: {
     id: "netherlands",

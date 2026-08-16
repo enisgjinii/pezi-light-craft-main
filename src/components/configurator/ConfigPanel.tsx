@@ -21,10 +21,11 @@ import {
   ToggleButtonGroup,
 } from "@heroui/react";
 import { COUNTRY_ORDER, COUNTRY_THEMES } from "@/config/countryThemes";
-import { SIZES, SIZE_ORDER, getSignDimensions } from "@/config/sizes";
+import { SIZES, allowedSizesForIndex, getSignDimensions } from "@/config/sizes";
 import { POWER_OPTIONS, TEXT_LIMITS } from "@/config/product";
 import { useConfigurator } from "@/store/configurator";
-import { buildCartPayload } from "@/lib/configurator/cartPayload";
+import { buildCartPayload, toConfigurationPayload } from "@/lib/configurator/cartPayload";
+import { FLAG_SRC, countryFlag } from "@/lib/configurator/flags";
 import { layoutText } from "@/lib/configurator/textLayout";
 import { OptionGroup } from "./OptionGroup";
 import { UploadField } from "./UploadField";
@@ -62,8 +63,10 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
     { id: "large", value: 1.3, label: t.textSizes.large },
     { id: "mega", value: 1.6, label: t.textSizes.mega },
   ] as const;
-  const payload = useMemo(() => buildCartPayload(state), [state]);
-  const stackSupportedByStore = false;
+  const payload = useMemo(() => toConfigurationPayload(state), [state]);
+  const summary = useMemo(() => buildCartPayload(state), [state]);
+  const [commerceNotice, setCommerceNotice] = useState<string | null>(null);
+  const sizeSignature = state.panels.map((panel) => panel.size).join(",");
 
   // Price is always resolved by the store, never computed in the browser.
   useEffect(() => {
@@ -71,7 +74,9 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
     setPriceLoading(true);
     import("@/lib/woo.functions")
       .then(({ getPricing }) =>
-        getPricing({ data: { size: state.size, powerType: state.powerType } }),
+        getPricing({
+          data: { powerType: state.powerType, sizes: state.panels.map((panel) => panel.size) },
+        }),
       )
       .then((result) => {
         if (cancelled) return;
@@ -88,38 +93,38 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.size, state.powerType]);
+  }, [state.powerType, sizeSignature]);
 
   const addToCart = async () => {
-    if (storeAvailable === false) {
-      toast.error(t.storeUnavailable);
-      return;
-    }
     if (artwork?.status === "error") {
       toast.error(t.fixUpload);
       return;
     }
+    if (submitting) return;
     setSubmitting(true);
+    setCommerceNotice(null);
     try {
       const { addConfiguredItemToCart } = await import("@/lib/woo.functions");
       const result = await addConfiguredItemToCart({
-        data: {
-          country: payload.country as never,
-          size: payload.size as never,
-          powerType: payload.powerType as never,
-          customText: payload.customText,
-          fontScale: payload.fontScale,
-          artworkReference: payload.artworkReference,
-          artworkFilename: payload.artworkFilename,
-          configurationId: payload.configurationId,
-        },
+        data: payload,
       });
       if (result.ok && result.cartUrl) {
         toast.success(result.message);
-        window.location.href = result.cartUrl;
-      } else {
-        toast.error(result.message);
+        if (window.top && window.top !== window) {
+          window.top.location.href = result.cartUrl;
+        } else {
+          window.location.href = result.cartUrl;
+        }
+        return;
       }
+      const message =
+        result.code === "plugin_missing"
+          ? t.pluginMissing
+          : result.code === "store_not_configured"
+            ? t.storeUnavailable
+            : result.message || t.storeError;
+      setCommerceNotice(message);
+      toast.error(message);
     } catch (error) {
       console.error(error);
       toast.error(t.storeError);
@@ -147,12 +152,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
           >
             <Select.Trigger>
               <span className="cfg-language__value">
-                <img
-                  src={`https://flagcdn.com/w40/${activeLanguage.flag}.png`}
-                  width="20"
-                  height="15"
-                  alt=""
-                />
+                <img src={FLAG_SRC[activeLanguage.flag]} width="20" height="15" alt="" />
                 {activeLanguage.label}
               </span>
               <Select.Indicator />
@@ -162,12 +162,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
                 {languages.map((item) => (
                   <ListBox.Item key={item.id} id={item.id} textValue={item.label}>
                     <span className="cfg-language__option">
-                      <img
-                        src={`https://flagcdn.com/w40/${item.flag}.png`}
-                        width="20"
-                        height="15"
-                        alt=""
-                      />
+                      <img src={FLAG_SRC[item.flag]} width="20" height="15" alt="" />
                       {item.label}
                     </span>
                     <ListBox.ItemIndicator />
@@ -302,20 +297,20 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
                           options={COUNTRY_ORDER.map((id) => ({
                             id,
                             label: t.countries[id] ?? COUNTRY_THEMES[id].label,
-                            flag: id === "germany" ? "de" : id === "netherlands" ? "nl" : "ch",
+                            flag: countryFlag(id),
+                            swatch: {
+                              face: COUNTRY_THEMES[id].face,
+                              frame: COUNTRY_THEMES[id].frame,
+                            },
                           }))}
                         />
                         <OptionGroup
                           legend={t.size}
                           value={panel.size}
                           onChange={(id) => state.updatePanel(panel.id, { size: id as never })}
-                          options={SIZE_ORDER.slice(
-                            index > 0
-                              ? SIZE_ORDER.indexOf(state.panels[index - 1]?.size ?? "s35")
-                              : 0,
-                            index < state.panels.length - 1
-                              ? SIZE_ORDER.indexOf(state.panels[index + 1]?.size ?? "s35") + 1
-                              : SIZE_ORDER.length,
+                          options={allowedSizesForIndex(
+                            state.panels.map((item) => item.size),
+                            index,
                           ).map((id) => ({ id, label: SIZES[id].label }))}
                         />
                         <div className="cfg-text-field">
@@ -436,7 +431,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
           <Card.Content className="cfg-summary__content">
             <h2 className="cfg-legend">{t.summary}</h2>
             <dl>
-              {payload.panels.map((panel, index) => (
+              {summary.panels.map((panel, index) => (
                 <div key={panel.id} className="cfg-summary__panel">
                   <div className="cfg-summary__panel-title">
                     {t.panelLabel} {index + 1}
@@ -455,32 +450,16 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
                   </div>
                 </div>
               ))}
-              {payload.display
-                .filter((row) => row.label === "Power" || row.label === "Artwork")
-                .map((row) => (
-                  <div key={row.label} className="cfg-summary__row">
-                    <dt>
-                      {row.label === "Design"
-                        ? t.design
-                        : row.label === "Size"
-                          ? t.size
-                          : row.label === "Power"
-                            ? t.power
-                            : row.label === "Custom text"
-                              ? t.customText
-                              : row.label === "Artwork"
-                                ? t.artwork
-                                : row.label}
-                    </dt>
-                    <dd>
-                      {row.label === "Design"
-                        ? (t.countries[state.country] ?? COUNTRY_THEMES[state.country].label)
-                        : row.label === "Power"
-                          ? (t.powerOptions[state.powerType]?.label ?? state.powerType)
-                          : row.value}
-                    </dd>
-                  </div>
-                ))}
+              {summary.display.map((row) => (
+                <div key={row.key} className="cfg-summary__row">
+                  <dt>{row.key === "power" ? t.power : t.artwork}</dt>
+                  <dd>
+                    {row.key === "power"
+                      ? (t.powerOptions[state.powerType]?.label ?? state.powerType)
+                      : row.value}
+                  </dd>
+                </div>
+              ))}
               <div className="cfg-summary__row cfg-summary__row--total">
                 <dt>{t.total}</dt>
                 <dd>{priceLoading ? t.calculating : (state.price.formatted ?? t.shownAtCart)}</dd>
@@ -495,9 +474,12 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
           {t.storeUnavailable}
         </p>
       )}
-      {!stackSupportedByStore && (
-        <p className="cfg-commerce-notice" role="status">
-          {t.checkoutNotice}
+      <p className="cfg-commerce-notice" role="status">
+        {t.checkoutNotice}
+      </p>
+      {commerceNotice && (
+        <p className="cfg-commerce-notice" role="alert">
+          {commerceNotice}
         </p>
       )}
 
@@ -521,10 +503,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
           className="cfg-btn cfg-btn--primary"
           onPress={addToCart}
           isDisabled={
-            !stackSupportedByStore ||
-            storeAvailable === false ||
-            submitting ||
-            artwork?.status === "uploading"
+            submitting || artwork?.status === "uploading" || artwork?.status === "reading"
           }
         >
           {submitting ? (
@@ -532,7 +511,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
           ) : (
             <ShoppingCart aria-hidden className="size-4" />
           )}
-          {t.cart}
+          {submitting ? t.addingToCart : t.cart}
         </Button>
       </m.div>
     </div>

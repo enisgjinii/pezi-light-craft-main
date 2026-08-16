@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { FLAG_SRC, type FlagCode } from "@/lib/configurator/flags";
 import {
   Battery,
   CirclePower,
@@ -81,11 +82,10 @@ export function OptionGroup({
                   <Icon className="size-4" />
                 </span>
               )}
-              {option.flag && (
+              {option.flag && FLAG_SRC[option.flag as FlagCode] && (
                 <img
                   className="cfg-flag"
-                  src={`https://flagcdn.com/w40/${option.flag}.png`}
-                  srcSet={`https://flagcdn.com/w80/${option.flag}.png 2x`}
+                  src={FLAG_SRC[option.flag as FlagCode]}
                   width="20"
                   height="15"
                   alt=""

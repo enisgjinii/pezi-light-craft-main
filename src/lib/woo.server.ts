@@ -1,6 +1,8 @@
-import { WOO } from "@/config/product";
+import { getStoreBaseUrl, resolveCatalogTarget } from "@/config/catalog";
 import { sanitizeFilename, validateUpload } from "./configurator/upload";
-import type { ConfigurationInput } from "./woo.functions";
+import type { ConfigurationPayload } from "./configurator/schema";
+import type { PowerType } from "@/config/product";
+import type { SizeId } from "@/config/sizes";
 
 export interface PricingResult {
   amount: number | null;
@@ -11,69 +13,88 @@ export interface PricingResult {
   reason?: string;
 }
 
-const storeConfigured = () => Boolean(WOO.baseUrl && WOO.productId);
+function pluginSecret(): string {
+  return (process.env["PEZI_PLUGIN_SECRET"] ?? "").trim();
+}
 
-function wooHeaders(): HeadersInit {
-  const key = process.env["WOO_CONSUMER_KEY"];
-  const secret = process.env["WOO_CONSUMER_SECRET"];
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (key && secret) {
-    headers["Authorization"] = `Basic ${Buffer.from(`${key}:${secret}`).toString("base64")}`;
-  }
+function pluginHeaders(json = true): HeadersInit {
+  const headers: Record<string, string> = {};
+  if (json) headers["Content-Type"] = "application/json";
+  const secret = pluginSecret();
+  if (secret) headers["Authorization"] = `Bearer ${secret}`;
   return headers;
 }
 
+function storeBase(): string {
+  return getStoreBaseUrl();
+}
+
+function pluginRoot(): string {
+  return `${storeBase()}/wp-json/pezi/v1`;
+}
+
 /**
- * Reads the authoritative price from the WooCommerce Store API for the
- * variation mapped to the selected size. No price is ever calculated locally:
- * if the store is unreachable or not configured, we report it as unavailable.
+ * Reads the authoritative price from the public WooCommerce Store API.
+ * No price is ever calculated locally. Multi-panel totals sum catalog unit
+ * prices; quantity discounts are applied later by WooCommerce in the cart.
  */
-export async function resolvePricing(
-  data: Pick<ConfigurationInput, "size" | "powerType">,
-): Promise<PricingResult> {
-  if (!storeConfigured()) {
+export async function resolvePricing(data: {
+  powerType: PowerType;
+  sizes: SizeId[];
+}): Promise<PricingResult> {
+  if (data.sizes.length === 0) {
     return {
       amount: null,
       currency: "EUR",
       formatted: null,
       unavailable: true,
-      reason: "store_not_configured",
+      reason: "empty",
     };
   }
 
-  const variationId = WOO.variationBySize[data.size];
-  const id = variationId ?? WOO.productId;
-
   try {
-    const res = await fetch(`${WOO.baseUrl}/wp-json/wc/store/v1/products/${id}`, {
-      headers: wooHeaders(),
-    });
-    if (!res.ok) {
-      const body = await res.text();
-      console.error(`Woo pricing request failed [${res.status}]: ${body}`);
+    const lines = await Promise.all(
+      data.sizes.map(async (size) => {
+        const target = resolveCatalogTarget(size, data.powerType);
+        const id = target.variationId ?? target.productId;
+        if (!id) {
+          return { amount: null as number | null, currency: "EUR" };
+        }
+        const res = await fetch(`${storeBase()}/wp-json/wc/store/v1/products/${id}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok) {
+          const body = await res.text();
+          console.error(`Woo pricing request failed [${res.status}]: ${body}`);
+          return { amount: null as number | null, currency: "EUR" };
+        }
+        const json = (await res.json()) as {
+          prices?: { price?: string; currency_code?: string; currency_minor_unit?: number };
+        };
+        const minor = json.prices?.currency_minor_unit ?? 2;
+        const raw = json.prices?.price;
+        const amount = raw != null ? Number(raw) / 10 ** minor : null;
+        return { amount, currency: json.prices?.currency_code ?? "EUR" };
+      }),
+    );
+
+    if (lines.some((line) => line.amount == null || Number.isNaN(line.amount))) {
       return {
         amount: null,
-        currency: "EUR",
+        currency: lines.find((line) => line.currency)?.currency ?? "EUR",
         formatted: null,
         unavailable: true,
-        reason: `store_error_${res.status}`,
+        reason: "store_error",
       };
     }
-    const json = (await res.json()) as {
-      prices?: { price?: string; currency_code?: string; currency_minor_unit?: number };
-    };
-    const minor = json.prices?.currency_minor_unit ?? 2;
-    const raw = json.prices?.price;
-    const amount = raw != null ? Number(raw) / 10 ** minor : null;
-    const currency = json.prices?.currency_code ?? "EUR";
+
+    const amount = lines.reduce((sum, line) => sum + (line.amount ?? 0), 0);
+    const currency = lines[0]?.currency ?? "EUR";
     return {
       amount,
       currency,
-      formatted:
-        amount == null
-          ? null
-          : new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amount),
-      unavailable: amount == null,
+      formatted: new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amount),
+      unavailable: false,
     };
   } catch (error) {
     console.error("Woo pricing request threw", error);
@@ -83,66 +104,99 @@ export async function resolvePricing(
 
 export interface CartSubmissionResult {
   ok: boolean;
-  /** URL the customer should be sent to (WooCommerce cart) */
+  /** URL the customer should be sent to (usually a pezi.fr restore + cart URL) */
   cartUrl: string | null;
   message: string;
+  code?: "plugin_missing" | "store_not_configured" | "rejected" | "network";
 }
 
 /**
- * Posts the configuration to WooCommerce. The payload carries only the
- * configuration selections and the server-side artwork reference — never a
- * price — so WooCommerce remains the single source of truth for the amount.
+ * Hands the full multi-panel configuration to the PEZI WordPress plugin.
+ * The plugin validates, adds items to the WooCommerce cart (or issues a
+ * one-time restore URL for cross-origin checkouts), and keeps personalisation
+ * metadata for cart / checkout / admin. The client never sends a price.
  */
 export async function submitConfiguredCartItem(
-  data: ConfigurationInput,
+  data: ConfigurationPayload,
 ): Promise<CartSubmissionResult> {
-  if (!storeConfigured()) {
+  if (!storeBase()) {
     return {
       ok: false,
       cartUrl: null,
+      code: "store_not_configured",
       message:
-        "The store connection is not configured yet. Add the WordPress URL, product id and API credentials to enable checkout.",
+        "The store connection is not configured yet. Add the WordPress URL to enable checkout.",
     };
   }
 
-  const variationId = WOO.variationBySize[data.size];
-  const body = {
-    id: variationId ?? WOO.productId,
-    quantity: 1,
-    variation: [{ attribute: "size", value: data.size }],
-    // Human readable + structured metadata for cart, checkout and order admin.
-    cart_item_data: {
-      pezi_configuration_id: data.configurationId,
-      pezi_country: data.country,
-      pezi_size: data.size,
-      pezi_power: data.powerType,
-      pezi_text: data.customText,
-      pezi_font_scale: data.fontScale,
-      pezi_artwork_ref: data.artworkReference,
-      pezi_artwork_name: data.artworkFilename,
-    },
-  };
-
   try {
-    const res = await fetch(`${WOO.baseUrl}/wp-json/wc/store/v1/cart/add-item`, {
+    const res = await fetch(`${pluginRoot()}/cart/add`, {
       method: "POST",
-      headers: wooHeaders(),
-      body: JSON.stringify(body),
+      headers: pluginHeaders(true),
+      body: JSON.stringify(data),
     });
     const text = await res.text();
-    if (!res.ok) {
-      console.error(`Woo add-to-cart failed [${res.status}]: ${text}`);
+    if (res.status === 404) {
       return {
         ok: false,
         cartUrl: null,
-        message: `The store rejected this configuration (${res.status}). Please try again.`,
+        code: "plugin_missing",
+        message:
+          "The PEZI configurator plugin is not installed on the store yet. Install wordpress/pezi-configurator to enable Add to Cart.",
       };
     }
-    return { ok: true, cartUrl: `${WOO.baseUrl}/cart/`, message: "Added to your cart." };
+    if (!res.ok) {
+      console.error(`PEZI cart add failed [${res.status}]: ${text}`);
+      return {
+        ok: false,
+        cartUrl: null,
+        code: "rejected",
+        message: userFacingStoreMessage(res.status, text),
+      };
+    }
+    const json = JSON.parse(text) as {
+      ok?: boolean;
+      cartUrl?: string;
+      restoreUrl?: string;
+      message?: string;
+    };
+    const cartUrl = json.restoreUrl || json.cartUrl || `${storeBase()}/cart/`;
+    return {
+      ok: json.ok !== false,
+      cartUrl,
+      message: json.message || "Added to your cart.",
+    };
   } catch (error) {
-    console.error("Woo add-to-cart threw", error);
-    return { ok: false, cartUrl: null, message: "Could not reach the store. Please try again." };
+    console.error("PEZI cart add threw", error);
+    return {
+      ok: false,
+      cartUrl: null,
+      code: "network",
+      message: "Could not reach the store. Please try again.",
+    };
   }
+}
+
+function userFacingStoreMessage(status: number, body: string): string {
+  try {
+    const json = JSON.parse(body) as { message?: string; code?: string };
+    if (json.code === "rest_no_route") {
+      return "The PEZI configurator plugin is not installed on the store yet. Install wordpress/pezi-configurator to enable Add to Cart.";
+    }
+    if (
+      json.message &&
+      json.message.length < 180 &&
+      !/nonce|secret|key|token/i.test(json.message)
+    ) {
+      return json.message;
+    }
+  } catch {
+    /* use generic copy */
+  }
+  if (status === 401 || status === 403) {
+    return "The store rejected this configuration. Check the configurator plugin secret and try again.";
+  }
+  return `The store rejected this configuration (${status}). Please try again.`;
 }
 
 export interface ArtworkStoreResult {
@@ -153,8 +207,8 @@ export interface ArtworkStoreResult {
 }
 
 /**
- * Server-side validation + hand-off of the original customer file to the
- * WordPress media library, so the artwork survives into the order.
+ * Server-side validation + hand-off of the original customer file to the PEZI
+ * plugin (preferred) so the artwork survives into the order.
  */
 export async function storeArtwork(file: File): Promise<ArtworkStoreResult> {
   const filename = sanitizeFilename(file.name);
@@ -163,27 +217,33 @@ export async function storeArtwork(file: File): Promise<ArtworkStoreResult> {
     return { ok: false, reference: null, filename: null, message: validation.error! };
   }
 
-  if (!WOO.baseUrl) {
+  if (!storeBase()) {
     return {
       ok: false,
       reference: null,
       filename,
-      message:
-        "Artwork storage is not connected yet. Add the WordPress URL and upload credentials to enable it.",
+      message: "Artwork storage is not connected yet. Add the WordPress URL to enable it.",
     };
   }
 
   try {
-    const res = await fetch(`${WOO.baseUrl}/wp-json/wp/v2/media`, {
+    const form = new FormData();
+    form.append("file", file, filename);
+    const res = await fetch(`${pluginRoot()}/artwork`, {
       method: "POST",
-      headers: {
-        ...wooHeaders(),
-        "Content-Type": file.type,
-        "Content-Disposition": `attachment; filename="${filename}"`,
-      },
-      body: await file.arrayBuffer(),
+      headers: pluginHeaders(false),
+      body: form,
     });
     const text = await res.text();
+    if (res.status === 404) {
+      return {
+        ok: false,
+        reference: null,
+        filename,
+        message:
+          "Artwork storage needs the PEZI configurator plugin on the WordPress site. The original file was not stored.",
+      };
+    }
     if (!res.ok) {
       console.error(`Artwork upload failed [${res.status}]: ${text}`);
       return {
@@ -193,12 +253,17 @@ export async function storeArtwork(file: File): Promise<ArtworkStoreResult> {
         message: `Upload was rejected by the store (${res.status}).`,
       };
     }
-    const json = JSON.parse(text) as { id?: number; source_url?: string };
+    const json = JSON.parse(text) as {
+      ok?: boolean;
+      reference?: string;
+      filename?: string;
+      message?: string;
+    };
     return {
-      ok: true,
-      reference: json.source_url ?? (json.id != null ? String(json.id) : null),
-      filename,
-      message: "Artwork uploaded.",
+      ok: json.ok !== false,
+      reference: json.reference ?? null,
+      filename: json.filename ?? filename,
+      message: json.message || "Artwork uploaded.",
     };
   } catch (error) {
     console.error("Artwork upload threw", error);

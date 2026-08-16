@@ -62,7 +62,7 @@ export function UploadField({ artwork, onFile, onClear }: Props) {
             <div className="space-y-0.5">
               <p className="text-sm font-medium">{t.dragFile}</p>
               <p className="text-xs text-muted-foreground">
-                JPG, PNG or PDF · {t.max} {formatBytes(UPLOAD_LIMITS.maxBytes)}
+                {t.formatsHint} · {t.max} {formatBytes(UPLOAD_LIMITS.maxBytes)}
               </p>
             </div>
             <Button
@@ -104,7 +104,17 @@ export function UploadField({ artwork, onFile, onClear }: Props) {
                 {artwork.status === "ready" && `${formatBytes(artwork.size)} · ${t.saved}`}
                 {artwork.status === "error" && (
                   <span role="alert" className="text-destructive">
-                    {artwork.error}
+                    {artwork.error === "unsupported"
+                      ? t.unsupported
+                      : artwork.error === "empty"
+                        ? t.empty
+                        : artwork.error === "tooLarge"
+                          ? t.tooLarge.replace("{max}", formatBytes(UPLOAD_LIMITS.maxBytes))
+                          : artwork.error === "preview"
+                            ? t.previewError
+                            : artwork.error === "upload"
+                              ? t.uploadFailed
+                              : artwork.error}
                   </span>
                 )}
               </p>

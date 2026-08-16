@@ -1519,3 +1519,83 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Production
+
+Canonical package manager: **npm** (`package-lock.json`). `bun.lock` is kept for Lovable compatibility — do not delete it. Run local and CI commands with npm.
+
+### Local development
+
+```sh
+npm i
+npm run dev
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
+
+App: `http://localhost:3000` (Lovable/Vite sandbox may bind a different port).
+
+### Environment variables (names only)
+
+Set on **Vercel / server runtime**, never in client-prefixed `VITE_*` keys.
+
+| Name | Required | Role |
+| --- | --- | --- |
+| `WOO_BASE_URL` | Optional | WordPress origin. Defaults to `https://pezi.fr`. |
+| `WOO_PRODUCT_ID` | Optional | Fallback product (Grande). Inspected default: `11528`. |
+| `WOO_PRODUCT_S25_ID` / `S35` / `S120` | Optional | Override size → product mapping. |
+| `WOO_VARIATION_S25_ID` / `S35` / `S120` | Optional | Fallback variation if power-specific ids are unset. |
+| `WOO_VARIATION_S25_BATTERY_ID` / `WOO_VARIATION_S25_PLUG_ID` (and S35/S120) | Optional | Override Portable / À brancher variations. |
+| `WOO_CONSUMER_KEY` / `WOO_CONSUMER_SECRET` | Optional | Unused by the default plugin cart/upload path. Leave unset unless you later call Woo REST as a logged-in application. |
+| `PEZI_PLUGIN_SECRET` | Recommended in production | Same value as **Settings → PEZI Configurator → Shared secret**. Server-only. |
+
+Do not put consumer secrets or the plugin secret in the browser bundle.
+
+Inspected pezi.fr mapping (Store API, 17 Aug 2026) lives in `src/config/catalog.ts` and the WordPress plugin defaults. Size is a **separate product**; power is the `Alimentation` variation (`Portable` / `À brancher`). Mega (`120 cm`, product `11611`) has no power variation.
+
+### 3D assets
+
+Source STLs at the repo root were measured and converted with `node scripts/convert-stl-to-glb.mjs`.
+
+| Commercial label | Source STL | Runtime GLB | Measured bounds (mm) |
+| --- | --- | --- | --- |
+| 25 cm | `Modelisateur240mm.stl` | `/models/modelisateur240mm.glb` | 60 × 240 × 50 |
+| 35 cm | `Modelisateur320mm.stl` | `/models/modelisateur320mm.glb` | 90 × 320 × 50 |
+| 120 cm | `Modelisateur1m.stl` | `/models/modelisateur1m.glb` | 450 × 1000 × 450 |
+
+Commercial labels stay as the client defined them. Scene scale is normalized in `src/config/sizes.ts`; GLBs are cached/preloaded and not reloaded when text or colour changes.
+
+### WooCommerce integration
+
+Configurator → `addConfiguredItemToCart` (TanStack server function) → `POST {WOO_BASE_URL}/wp-json/pezi/v1/cart/add` → one-time `?pezi_add=` restore URL on the shop → one WooCommerce line **per lamp** with personalisation metadata → Cart → Checkout → Order.
+
+Prices always come from the public Store API / WooCommerce. The browser never sends an amount. Quantity discounts already configured on the shop apply in the cart.
+
+If the plugin is not installed, Add to Cart fails with a clear message. The studio still runs.
+
+### WordPress integration
+
+Plugin path: `wordpress/pezi-configurator/` (see that folder’s README).
+
+- Shortcode: `[pezi_lightbox_configurator]`
+- Optional automatic iframe on mapped product pages
+- Three.js is **not** enqueued site-wide
+- CSS is isolated in the iframe
+
+### Artwork flow
+
+1. Client validates MIME, extension, size, and filename.
+2. Preview: raster as blob URL; PDF first page via PDF.js (PDF.js worker loaded from the bundled module).
+3. Original file posted server-side to `/wp-json/pezi/v1/artwork`.
+4. Plugin stores a **private** Media Library attachment and returns `pezi-att:{id}`.
+5. Cart/order show `Artwork: filename.pdf` and an admin link to the original.
+
+Blob URLs are preview-only and never the order record.
+
+### Deployment
+
+Vercel hosts the studio (this repository). WooCommerce stays on pezi.fr. A successful Vercel build does **not** mean Add to Cart works: the WordPress plugin must be installed and product ids confirmed. Do not store secrets in git.
+
+The current live Vercel deployment is **not** updated by this work (no push).

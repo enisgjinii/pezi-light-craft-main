@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { DEFAULTS, TEXT_LIMITS, type EnvironmentMode, type PowerType } from "@/config/product";
 import type { CountryId } from "@/config/countryThemes";
-import { SIZE_ORDER, type SizeId } from "@/config/sizes";
+import { SIZE_ORDER, allowedSizesForIndex, type SizeId } from "@/config/sizes";
 import { normalizeText } from "@/lib/configurator/textLayout";
 
 // Added panel IDs are monotonic for the lifetime of this configurator module.
@@ -150,17 +150,19 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
     set((state) => {
       const index = state.panels.findIndex((panel) => panel.id === id);
       const requestedSize = patch.size;
-      const lowerBound = index > 0 ? sizeRank(state.panels[index - 1]?.size) : 0;
-      const upperBound =
-        index >= 0 && index < state.panels.length - 1
-          ? sizeRank(state.panels[index + 1]?.size)
-          : SIZE_ORDER.length - 1;
+      const allowed =
+        index >= 0
+          ? allowedSizesForIndex(
+              state.panels.map((panel) => panel.size),
+              index,
+            )
+          : SIZE_ORDER;
       const safeSize =
         requestedSize === undefined
           ? undefined
-          : (SIZE_ORDER[
-              Math.min(upperBound, Math.max(lowerBound, SIZE_ORDER.indexOf(requestedSize)))
-            ] ?? "s35");
+          : allowed.includes(requestedSize)
+            ? requestedSize
+            : (allowed[allowed.length - 1] ?? "s35");
       const panels = state.panels.map((panel) =>
         panel.id === id
           ? {

@@ -1,20 +1,24 @@
 import { COUNTRY_THEMES } from "@/config/countryThemes";
 import { SIZES } from "@/config/sizes";
+import { CONFIGURATION_VERSION } from "./schema";
 import type { ConfiguratorState, ConfiguratorPanel } from "@/store/configurator";
 import { normalizeText } from "./textLayout";
+import type { ConfigurationPayload } from "./schema";
+
+export interface CartDisplayRow {
+  key: "power" | "artwork";
+  value: string;
+}
 
 export interface CartPayload {
   /** Unique per personalisation so two different configs never merge in cart */
   configurationId: string;
-  size: string;
-  country: string;
-  powerType: string;
-  customText: string;
-  fontScale: number;
+  version: typeof CONFIGURATION_VERSION;
+  powerType: ConfigurationPayload["powerType"];
   artworkReference: string | null;
   artworkFilename: string | null;
-  /** Human readable lines rendered in cart / checkout / order admin */
-  display: { label: string; value: string }[];
+  /** Human readable global rows (power + artwork). Panel rows live in `panels`. */
+  display: CartDisplayRow[];
   panels: Pick<ConfiguratorPanel, "id" | "country" | "size" | "customText" | "fontScale">[];
 }
 
@@ -23,34 +27,34 @@ export type CartInput = Pick<
   "country" | "size" | "powerType" | "customText" | "textSettings" | "uploadedArtwork"
 > & { panels?: ConfiguratorPanel[] };
 
-export function buildConfigurationId(state: CartInput): string {
-  const parts = [
-    state.country,
-    state.size,
+function serializeParts(state: CartInput): string {
+  const panels = state.panels ?? [];
+  return [
+    String(CONFIGURATION_VERSION),
     state.powerType,
-    normalizeText(state.customText),
-    state.textSettings.fontScale.toFixed(2),
     state.uploadedArtwork?.reference ?? state.uploadedArtwork?.filename ?? "no-artwork",
-    ...(state.panels ?? []).flatMap((panel) => [
-      panel.id,
+    ...panels.flatMap((panel, index) => [
+      String(index),
       panel.country,
       panel.size,
       normalizeText(panel.customText),
       panel.fontScale.toFixed(2),
     ]),
   ].join("|");
+}
 
-  // Deterministic, dependency-free hash — identical configs share a cart line,
-  // different personalisations stay separate.
+/** Deterministic djb2 — identical configs share an id, different ones stay separate. */
+export function hashPersonalization(parts: string): string {
   let hash = 5381;
   for (let i = 0; i < parts.length; i += 1) hash = ((hash << 5) + hash + parts.charCodeAt(i)) >>> 0;
   return `pezi-${hash.toString(36)}`;
 }
 
+export function buildConfigurationId(state: CartInput): string {
+  return hashPersonalization(serializeParts(state));
+}
+
 export function buildCartPayload(state: CartInput): CartPayload {
-  const text = normalizeText(state.customText);
-  const theme = COUNTRY_THEMES[state.country];
-  const size = SIZES[state.size];
   const panels = (state.panels ?? []).map(({ id, country, size, customText, fontScale }) => ({
     id,
     country,
@@ -59,26 +63,39 @@ export function buildCartPayload(state: CartInput): CartPayload {
     fontScale,
   }));
 
-  const display: { label: string; value: string }[] = [
-    { label: "Design", value: theme.label },
-    { label: "Size", value: size.label },
-    { label: "Power", value: state.powerType === "plug" ? "Plug-in (cable)" : "Battery" },
+  const display: CartDisplayRow[] = [
+    { key: "power", value: state.powerType === "plug" ? "plug" : "battery" },
   ];
-  if (text) display.push({ label: "Custom text", value: text.replace(/\n/g, " / ") });
   if (state.uploadedArtwork?.filename) {
-    display.push({ label: "Artwork", value: state.uploadedArtwork.filename });
+    display.push({ key: "artwork", value: state.uploadedArtwork.filename });
   }
 
   return {
     configurationId: buildConfigurationId(state),
-    size: size.id,
-    country: theme.id,
+    version: CONFIGURATION_VERSION,
     powerType: state.powerType,
-    customText: text,
-    fontScale: state.textSettings.fontScale,
     artworkReference: state.uploadedArtwork?.reference ?? null,
     artworkFilename: state.uploadedArtwork?.filename ?? null,
     panels,
     display,
   };
+}
+
+export function toConfigurationPayload(state: CartInput): ConfigurationPayload {
+  const payload = buildCartPayload(state);
+  return {
+    version: CONFIGURATION_VERSION,
+    powerType: payload.powerType,
+    artworkReference: payload.artworkReference,
+    artworkFilename: payload.artworkFilename,
+    configurationId: payload.configurationId,
+    panels: payload.panels,
+  };
+}
+
+export function panelSummaryLine(panel: CartPayload["panels"][number]): string {
+  const theme = COUNTRY_THEMES[panel.country];
+  const size = SIZES[panel.size];
+  const text = panel.customText.replace(/\n/g, " / ").trim();
+  return `${size.label} · ${theme.label}${text ? ` · ${text}` : ""}`;
 }

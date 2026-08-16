@@ -86,18 +86,18 @@ export function ConfiguratorScene({
 
       <CameraRig radius={radius} centerX={centerX} mobile={mobile} />
 
-      <ambientLight intensity={night ? 0.22 : 0.38} />
+      <ambientLight intensity={night ? 0.1 : 0.48} />
       <directionalLight
         castShadow={!mobile}
         position={[radius * 1.9, radius * 2.8, radius * 2.35]}
-        intensity={night ? 1.15 : 1.35}
-        shadow-mapSize={[1024, 1024]}
+        intensity={night ? 0.28 : 1.42}
+        shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0001}
       />
       <directionalLight
         position={[-radius * 1.8, radius * 1.05, -radius * 1.1]}
-        intensity={night ? 0.28 : 0.38}
-        color={night ? "#7e8ba0" : "#f2dcc2"}
+        intensity={night ? 0.08 : 0.4}
+        color={night ? "#b7b0a8" : "#f2dcc2"}
       />
 
       <Suspense fallback={null}>
@@ -119,7 +119,7 @@ export function ConfiguratorScene({
           metalness={0.02}
         />
       </mesh>
-      <LampBloom />
+      {!mobile && night && lightEnabled && <LampBloom />}
 
       <OrbitControls
         ref={controls}
@@ -143,14 +143,16 @@ function SceneCanvas({ mobile, children }: { mobile: boolean; children: ReactNod
     Canvas,
     {
       shadows: !mobile,
-      dpr: [1, mobile ? 1.5 : 2],
+      dpr: mobile ? [1, 1.5] : [1.25, 2],
       gl: {
         antialias: true,
         alpha: false,
+        stencil: false,
         powerPreference: "high-performance",
         preserveDrawingBuffer: false,
       },
       camera: { fov: mobile ? 42 : 35, near: 0.05, far: 100 },
+      style: { display: "block", width: "100%", height: "100%" },
       onCreated: ({ gl }: { gl: THREE.WebGLRenderer }) => {
         RectAreaLightUniformsLib.init();
         gl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -184,12 +186,12 @@ function CanvasContextGuard({ onContextLost }: { onContextLost: () => void }) {
 
 function LampBloom() {
   return createElement(
-    EffectComposer,
-    { multisampling: 0, enableNormalPass: false },
+    EffectComposer as never,
+    { multisampling: 4, enableNormalPass: false },
     createElement(Bloom, {
       intensity: 0.12,
-      luminanceThreshold: 0.72,
-      luminanceSmoothing: 0.2,
+      luminanceThreshold: 0.86,
+      luminanceSmoothing: 0.22,
       mipmapBlur: true,
     }),
   );
@@ -248,17 +250,17 @@ interface SceneErrorBoundaryState {
 }
 
 class SceneErrorBoundary extends Component<SceneErrorBoundaryProps, SceneErrorBoundaryState> {
-  state: SceneErrorBoundaryState = { hasError: false };
+  override state: SceneErrorBoundaryState = { hasError: false };
 
   static getDerivedStateFromError(): SceneErrorBoundaryState {
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error) {
+  override componentDidCatch(error: Error) {
     console.error("3D preview failed", error);
   }
 
-  render() {
+  override render() {
     return this.state.hasError ? this.props.fallback : this.props.children;
   }
 }

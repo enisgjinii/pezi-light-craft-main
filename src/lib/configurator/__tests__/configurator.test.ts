@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import { normalizeText, wrapLines, layoutText } from "../textLayout";
 import { validateUpload, sanitizeFilename } from "../upload";
 import { buildCartPayload, buildConfigurationId, type CartInput } from "../cartPayload";
-import { SIZES, SIZE_ORDER, getSignDimensions } from "@/config/sizes";
+import { configurationSchema, isValidStackOrder } from "../schema";
+import { SIZES, SIZE_ORDER, allowedSizesForIndex, getSignDimensions } from "@/config/sizes";
 import { COUNTRY_THEMES, COUNTRY_ORDER } from "@/config/countryThemes";
+import { TEXT_LIMITS } from "@/config/product";
+import { resolveCatalogTarget } from "@/config/catalog";
 
 const base: CartInput = {
   country: "germany",
@@ -12,18 +15,29 @@ const base: CartInput = {
   customText: "PEZI",
   textSettings: { fontScale: 1 },
   uploadedArtwork: null,
+  panels: [
+    {
+      id: "panel-1",
+      country: "germany",
+      size: "s25",
+      customText: "PEZI",
+      fontScale: 1,
+      expanded: true,
+    },
+  ],
 };
 
 describe("text normalization", () => {
   it("preserves manual line breaks", () => {
     expect(normalizeText("Hello\nWorld")).toBe("Hello\nWorld");
   });
-  it("normalizes CRLF and caps lines", () => {
+  it("normalizes CRLF and does not drop extra lines", () => {
     expect(normalizeText("a\r\nb")).toBe("a\nb");
-    expect(normalizeText("a\nb\nc\nd\ne\nf\ng").split("\n")).toHaveLength(6);
+    expect(normalizeText("a\nb\nc\nd\ne\nf\ng").split("\n")).toHaveLength(7);
   });
-  it("enforces the character limit", () => {
-    expect(normalizeText("x".repeat(400)).length).toBe(120);
+  it("enforces only the technical character cap", () => {
+    expect(normalizeText("x".repeat(4000)).length).toBe(TEXT_LIMITS.maxCharacters);
+    expect(TEXT_LIMITS.maxCharacters).toBeGreaterThanOrEqual(400);
   });
 });
 
@@ -75,15 +89,53 @@ describe("upload validation", () => {
 });
 
 describe("cart payload", () => {
-  it("produces human readable rows", () => {
-    const rows = buildCartPayload(base).display.map((r) => r.label);
-    expect(rows).toEqual(["Design", "Size", "Power", "Custom text"]);
+  it("serializes every panel plus global power", () => {
+    const payload = buildCartPayload({
+      ...base,
+      panels: [
+        {
+          id: "a",
+          country: "germany",
+          size: "s25",
+          customText: "ONE",
+          fontScale: 1,
+          expanded: true,
+        },
+        {
+          id: "b",
+          country: "netherlands",
+          size: "s35",
+          customText: "TWO",
+          fontScale: 1.3,
+          expanded: false,
+        },
+      ],
+    });
+    expect(payload.panels).toHaveLength(2);
+    expect(payload.panels[1]?.customText).toBe("TWO");
+    expect(payload.display.map((row) => row.key)).toEqual(["power"]);
   });
   it("gives different personalisations different ids", () => {
     expect(buildConfigurationId(base)).not.toBe(
-      buildConfigurationId({ ...base, customText: "OTHER" }),
+      buildConfigurationId({
+        ...base,
+        customText: "OTHER",
+        panels: [{ ...base.panels![0]!, customText: "OTHER" }],
+      }),
     );
     expect(buildConfigurationId(base)).toBe(buildConfigurationId({ ...base }));
+  });
+  it("rejects inverted stacks and accepts a validated payload", () => {
+    expect(isValidStackOrder(["s120", "s25"])).toBe(false);
+    expect(isValidStackOrder(["s25", "s35", "s120"])).toBe(true);
+    const parsed = configurationSchema.parse({
+      powerType: "battery",
+      configurationId: "pezi-test",
+      panels: [
+        { id: "p1", country: "switzerland", size: "s35", customText: "HELLO\nTHERE", fontScale: 1 },
+      ],
+    });
+    expect(parsed.panels[0]?.customText).toContain("\n");
   });
 });
 
@@ -92,6 +144,33 @@ describe("catalogue mapping", () => {
     const keys = SIZE_ORDER.map((id) => SIZES[id].modelKey);
     expect(new Set(keys).size).toBe(3);
   });
+  it("resolves inspected store targets without inventing prices", () => {
+    const medium = resolveCatalogTarget("s25", "battery");
+    const grande = resolveCatalogTarget("s35", "plug");
+    const mega = resolveCatalogTarget("s120", "plug");
+    expect(medium.productId).toBe(11215);
+    expect(medium.variationId).toBe(11428);
+    expect(grande.productId).toBe(11528);
+    expect(grande.variationId).toBe(11530);
+    expect(mega.productId).toBe(11611);
+    expect(mega.variationId).toBeNull();
+  });
+  it("uses yellow/black for Germany", () => {
+    expect(COUNTRY_THEMES.germany.face.toLowerCase()).toBe("#f5c400");
+    expect(COUNTRY_THEMES.germany.lettering.toLowerCase()).toBe("#161616");
+    expect(COUNTRY_THEMES.germany.frame.toLowerCase()).toBe("#161616");
+  });
+  it("uses one day/night-stable palette per country", () => {
+    expect(COUNTRY_THEMES.netherlands.face.toLowerCase()).toBe("#1a4fd6");
+    expect(COUNTRY_THEMES.netherlands.lettering.toLowerCase()).toBe("#ffffff");
+    expect(COUNTRY_THEMES.switzerland.face.toLowerCase()).toBe("#111111");
+    expect(COUNTRY_THEMES.switzerland.lettering.toLowerCase()).toBe("#ffffff");
+    for (const id of COUNTRY_ORDER) {
+      const t = COUNTRY_THEMES[id];
+      expect(t).not.toHaveProperty("nightFace");
+      expect(t).not.toHaveProperty("dayFace");
+    }
+  });
   it("defines a full theme per country", () => {
     for (const id of COUNTRY_ORDER) {
       const t = COUNTRY_THEMES[id];
@@ -99,5 +178,9 @@ describe("catalogue mapping", () => {
         true,
       );
     }
+  });
+  it("constrains neighbouring sizes to the physical stack rule", () => {
+    expect(allowedSizesForIndex(["s25", "s35", "s120"], 1)).toEqual(["s25", "s35", "s120"]);
+    expect(allowedSizesForIndex(["s25", "s25"], 0)).toEqual(["s25"]);
   });
 });

@@ -53,7 +53,25 @@ export const SIZES: Record<SizeId, SizeOption> = {
   },
 };
 
+/**
+ * Top → bottom commercial sizes. Neighbouring sizes are constrained because a
+ * stacked column is physically supported from below: a lamp cannot sit on a
+ * smaller lamp. Equal sizes may be reordered; mixed sizes can only move within
+ * the band between their neighbours. Keep this rule — it is product logic, not
+ * an accidental UI limit.
+ */
 export const SIZE_ORDER: SizeId[] = ["s25", "s35", "s120"];
+
+export function allowedSizesForIndex(sizes: SizeId[], index: number): SizeId[] {
+  const lower = index > 0 ? SIZE_ORDER.indexOf(sizes[index - 1] ?? "s35") : 0;
+  const upper =
+    index < sizes.length - 1
+      ? SIZE_ORDER.indexOf(sizes[index + 1] ?? "s35")
+      : SIZE_ORDER.length - 1;
+  const from = Math.max(0, Math.min(lower, SIZE_ORDER.length - 1));
+  const to = Math.max(from, Math.min(upper, SIZE_ORDER.length - 1));
+  return SIZE_ORDER.slice(from, to + 1);
+}
 
 /** Scene units per centimetre — keeps all three variants proportional. */
 export const SCENE_UNITS_PER_CM = 0.02;

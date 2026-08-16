@@ -1,11 +1,13 @@
 import { UPLOAD_LIMITS } from "@/config/product";
 
 export type UploadKind = "image" | "pdf";
+export type UploadErrorCode = "unsupported" | "empty" | "tooLarge";
 
 export interface UploadValidation {
   ok: boolean;
   kind?: UploadKind;
   error?: string;
+  code?: UploadErrorCode;
 }
 
 /** Strips paths and unsafe characters; never allows an executable extension. */
@@ -37,11 +39,19 @@ export function validateUpload(file: {
   const mimeOk = (UPLOAD_LIMITS.acceptedMime as readonly string[]).includes(file.type);
 
   if (!extOk || !mimeOk) {
-    return { ok: false, error: "Unsupported file. Please upload a JPG, PNG or PDF." };
+    return {
+      ok: false,
+      code: "unsupported",
+      error: "Unsupported file. Please upload a JPG, PNG or PDF.",
+    };
   }
-  if (file.size === 0) return { ok: false, error: "That file appears to be empty." };
+  if (file.size === 0) return { ok: false, code: "empty", error: "That file appears to be empty." };
   if (file.size > UPLOAD_LIMITS.maxBytes) {
-    return { ok: false, error: `File is too large (max ${formatBytes(UPLOAD_LIMITS.maxBytes)}).` };
+    return {
+      ok: false,
+      code: "tooLarge",
+      error: `File is too large (max ${formatBytes(UPLOAD_LIMITS.maxBytes)}).`,
+    };
   }
   return { ok: true, kind: file.type === "application/pdf" ? "pdf" : "image" };
 }

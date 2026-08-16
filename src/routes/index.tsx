@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useArtwork } from "@/lib/configurator/useArtwork";
 import { SceneStage } from "@/components/configurator/Scene";
 import { ConfigPanel } from "@/components/configurator/ConfigPanel";
 import { I18nProvider } from "@/lib/i18n";
-import { useI18n } from "@/lib/i18n-context";
 import { m } from "framer-motion";
 
 export const Route = createFileRoute("/")({
@@ -44,7 +44,22 @@ function ConfiguratorPage() {
 
 function ConfiguratorPageContent() {
   const { artwork, image, accept, clear } = useArtwork();
-  const { t } = useI18n();
+
+  useEffect(() => {
+    if (typeof window === "undefined" || window.parent === window) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("embed") !== "1") return;
+    const report = () => {
+      window.parent.postMessage(
+        { type: "pezi-embed-height", height: document.documentElement.scrollHeight },
+        "*",
+      );
+    };
+    report();
+    const observer = new ResizeObserver(report);
+    observer.observe(document.documentElement);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <m.main
@@ -63,7 +78,6 @@ function ConfiguratorPageContent() {
           pezi
         </span>
         <SceneStage artwork={image} />
-        <p className="cfg-stage__tip">{t.stageTip}</p>
       </m.div>
       <m.aside
         className="cfg-sidebar"

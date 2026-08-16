@@ -25,8 +25,8 @@ function NotFoundComponent() {
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
-          <Button as={Link} to="/" variant="primary">
-            Go home
+          <Button variant="primary">
+            <Link to="/">Go home</Link>
           </Button>
         </div>
       </div>
@@ -60,8 +60,8 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
           >
             Try again
           </Button>
-          <Button as="a" href="/" variant="secondary">
-            Go home
+          <Button variant="secondary">
+            <a href="/">Go home</a>
           </Button>
         </div>
       </div>

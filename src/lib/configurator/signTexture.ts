@@ -8,8 +8,6 @@ export interface SignTextureOptions {
   fontScale: number;
   aspect: number;
   artwork: HTMLImageElement | null;
-  /** Renders the emissive mask instead of the visible face */
-  emissiveMask?: boolean;
 }
 
 const BASE_WIDTH = 1024;
@@ -17,11 +15,12 @@ const BASE_WIDTH = 1024;
 /**
  * Draws the sign face into a canvas: background, keyline, optional artwork
  * (aspect-preserving contain fit inside the printable area) and multiline text.
+ * Always uses the country theme palette — day/night never swap these colours.
  * Callers reuse and dispose the returned texture — this never runs per frame.
  */
 export function drawSignFace(
   canvas: HTMLCanvasElement,
-  { theme, text, fontScale, aspect, artwork, emissiveMask = false }: SignTextureOptions,
+  { theme, text, fontScale, aspect, artwork }: SignTextureOptions,
 ): void {
   const width = BASE_WIDTH;
   const height = Math.round(BASE_WIDTH / aspect);
@@ -32,12 +31,12 @@ export function drawSignFace(
   if (!ctx) return;
 
   ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = emissiveMask ? "#ffffff" : theme.face;
+  ctx.fillStyle = theme.face;
   ctx.fillRect(0, 0, width, height);
 
   const pad = width * 0.045;
   // Inner keyline accent
-  ctx.strokeStyle = emissiveMask ? "#070707" : theme.accent;
+  ctx.strokeStyle = theme.accent;
   ctx.lineWidth = width * 0.012;
   ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
 
@@ -50,9 +49,7 @@ export function drawSignFace(
     const scale = Math.min(areaW / artwork.width, areaH / artwork.height);
     const w = artwork.width * scale;
     const h = artwork.height * scale;
-    ctx.globalAlpha = emissiveMask ? 0.18 : 1;
     ctx.drawImage(artwork, areaX + (areaW - w) / 2, areaY + (areaH - h) / 2, w, h);
-    ctx.globalAlpha = 1;
   }
 
   const trimmed = text.trim();
@@ -70,7 +67,7 @@ export function drawSignFace(
   });
   if (!lines.length || fontSize <= 0) return;
 
-  ctx.fillStyle = emissiveMask ? "#000000" : theme.lettering;
+  ctx.fillStyle = theme.lettering;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = `600 ${fontSize}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
@@ -89,7 +86,7 @@ export function createSignTexture(options: SignTextureOptions): THREE.CanvasText
   drawSignFace(canvas, options);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   texture.needsUpdate = true;
   return texture;
 }
