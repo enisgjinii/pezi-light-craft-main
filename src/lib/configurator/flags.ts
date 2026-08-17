@@ -9,6 +9,7 @@ export const FLAG_SRC: Record<FlagCode, string> = {
 };
 
 export function countryFlag(id: string): FlagCode {
+  if (id === "france") return "fr";
   if (id === "germany") return "de";
   if (id === "netherlands") return "nl";
   return "ch";

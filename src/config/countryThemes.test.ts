@@ -6,12 +6,15 @@ import {
   SWISS_OFFICIAL_SIGN_VARIANTS,
   getCountryTheme,
 } from "./countryThemes";
+import { DEFAULTS } from "./product";
+import { SIZES } from "./sizes";
 import {
   RENDERER_OUTPUT_COLOR_SPACE,
   SIGN_FACE_ALBEDO_MULTIPLIER,
   SIGN_TEXTURE_COLOR_SPACE,
   applyConfiguratorColorManagement,
 } from "@/lib/configurator/colorPipeline";
+import { getSignFaceLayout } from "@/lib/configurator/signTexture";
 
 function parseHex(hex: string) {
   expect(hex).toMatch(/^#[0-9a-fA-F]{6}$/);
@@ -29,18 +32,46 @@ function luminance({ r, g, b }: { r: number; g: number; b: number }) {
 
 describe("country road-sign palettes", () => {
   it("exposes one complete theme per country in stable order", () => {
-    expect(COUNTRY_ORDER).toEqual(["germany", "netherlands", "switzerland"]);
+    expect(COUNTRY_ORDER).toEqual(["france", "germany", "netherlands", "switzerland"]);
     for (const id of COUNTRY_ORDER) {
       const theme = getCountryTheme(id);
       expect(theme.id).toBe(id);
       expect(theme).toBe(COUNTRY_THEMES[id]);
       const hexes = [theme.face, theme.frame, theme.lettering, theme.accent, theme.emissive];
       expect(hexes.every((color) => /^#[0-9a-fA-F]{6}$/.test(color))).toBe(true);
+      expect(theme.faceBorder === null || /^#[0-9a-fA-F]{6}$/.test(theme.faceBorder)).toBe(true);
       expect(theme.emissiveIntensity).toBeGreaterThan(0);
       expect(theme.emissiveIntensity).toBeLessThanOrEqual(1);
       expect(theme).not.toHaveProperty("nightFace");
       expect(theme).not.toHaveProperty("dayFace");
     }
+  });
+
+  it("uses cream/white + red border + black EB10 convention for France", () => {
+    const theme = COUNTRY_THEMES.france;
+    const face = parseHex(theme.face);
+    const border = parseHex(theme.faceBorder ?? "");
+    const ink = parseHex(theme.lettering);
+    expect(face.r).toBeGreaterThan(230);
+    expect(face.g).toBeGreaterThan(220);
+    expect(face.b).toBeGreaterThan(200);
+    expect(luminance(face)).toBeGreaterThan(220);
+    expect(border.r).toBeGreaterThan(border.g + 80);
+    expect(border.r).toBeGreaterThan(border.b + 80);
+    expect(luminance(ink)).toBeLessThan(40);
+    expect(theme.frame.toLowerCase()).toBe("#ffffff");
+    expect(theme.face.toLowerCase()).not.toBe("#ffffff");
+    expect(theme.roadSignReference.signName).toMatch(/EB10/);
+    expect(theme.roadSignReference.authenticity).toBe("official-inspired");
+    expect(theme.roadSignReference.paletteBasis.join(" ")).toMatch(/RAL 3020/);
+    expect(theme.roadSignReference.paletteBasis.join(" ")).toMatch(/RAL 9016/);
+    expect(theme.roadSignReference.paletteBasis.join(" ")).toMatch(/RAL 9017/);
+  });
+
+  it("does not paint an inset face band on Germany, Netherlands or Switzerland", () => {
+    expect(COUNTRY_THEMES.germany.faceBorder).toBeNull();
+    expect(COUNTRY_THEMES.netherlands.faceBorder).toBeNull();
+    expect(COUNTRY_THEMES.switzerland.faceBorder).toBeNull();
   });
 
   it("uses yellow/black Zeichen 310 convention for Germany", () => {
@@ -53,6 +84,7 @@ describe("country road-sign palettes", () => {
     expect(luminance(face)).toBeGreaterThan(luminance(ink) + 80);
     expect(theme.frame).toBe(theme.lettering);
     expect(theme.accent).toBe(theme.lettering);
+    expect(theme.faceBorder).toBeNull();
     expect(theme.roadSignReference.signName).toContain("Zeichen 310");
     expect(theme.roadSignReference.authenticity).toBe("official-inspired");
     expect(theme.roadSignReference.paletteBasis.join(" ")).toMatch(/RAL 1023/);
@@ -68,6 +100,7 @@ describe("country road-sign palettes", () => {
     expect(face.r).toBeLessThan(80);
     expect(luminance(lettering)).toBeGreaterThan(240);
     expect(theme.lettering).toBe(theme.frame);
+    expect(theme.faceBorder).toBeNull();
     expect(theme.face.toLowerCase()).not.toBe("#1a4fd6");
     expect(theme.roadSignReference.signName).toMatch(/H1/);
     expect(theme.roadSignReference.authenticity).toBe("official-inspired");
@@ -80,6 +113,7 @@ describe("country road-sign palettes", () => {
     expect(luminance(face)).toBeLessThan(40);
     expect(luminance(lettering)).toBeGreaterThan(240);
     expect(theme.lettering).toBe(theme.frame);
+    expect(theme.faceBorder).toBeNull();
     expect(theme.roadSignReference.authenticity).toBe("client-inspired");
     expect(theme.roadSignReference.signName.toLowerCase()).toMatch(/pezi|client/);
     expect(theme.roadSignReference.note?.toLowerCase()).toMatch(/not official/);
@@ -120,5 +154,37 @@ describe("configurator colour pipeline", () => {
     expect(gl.outputColorSpace).toBe(THREE.SRGBColorSpace);
     expect(gl.toneMapping).toBe(THREE.NeutralToneMapping);
     expect(gl.toneMappingExposure).toBe(1);
+  });
+});
+
+describe("France default and face-band layout", () => {
+  it("selects France as the configurator default country", () => {
+    expect(DEFAULTS.country).toBe("france");
+    expect(COUNTRY_ORDER[0]).toBe("france");
+  });
+
+  it("keeps a proportional inset red band at every commercial size", () => {
+    const baseWidth = 1024;
+    for (const size of Object.values(SIZES)) {
+      const width = baseWidth;
+      const height = Math.round(baseWidth / size.aspect);
+      const layout = getSignFaceLayout(width, height, COUNTRY_THEMES.france);
+      expect(layout.border).not.toBeNull();
+      const minDim = Math.min(width, height);
+      const strokeRatio = (layout.border?.strokeWidth ?? 0) / minDim;
+      expect(strokeRatio).toBeGreaterThan(0.08);
+      expect(strokeRatio).toBeLessThan(0.14);
+      const innerEdge = (layout.border?.inset ?? 0) + (layout.border?.strokeWidth ?? 0);
+      expect(layout.printable.x).toBeGreaterThanOrEqual(innerEdge);
+      expect(layout.printable.y).toBeGreaterThanOrEqual(innerEdge);
+      expect(layout.printable.x + layout.printable.w).toBeLessThanOrEqual(width - innerEdge);
+      expect(layout.printable.y + layout.printable.h).toBeLessThanOrEqual(height - innerEdge);
+    }
+  });
+
+  it("does not apply the EB10 band layout to other live themes", () => {
+    expect(getSignFaceLayout(1024, 256, COUNTRY_THEMES.germany).border).toBeNull();
+    expect(getSignFaceLayout(1024, 288, COUNTRY_THEMES.netherlands).border).toBeNull();
+    expect(getSignFaceLayout(1024, 461, COUNTRY_THEMES.switzerland).border).toBeNull();
   });
 });

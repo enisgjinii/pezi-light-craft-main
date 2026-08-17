@@ -4,7 +4,7 @@ import { SIZE_ORDER, type SizeId } from "@/config/sizes";
 
 export const CONFIGURATION_VERSION = 1 as const;
 
-export const countrySchema = z.enum(["germany", "netherlands", "switzerland"]);
+export const countrySchema = z.enum(["france", "germany", "netherlands", "switzerland"]);
 export const sizeSchema = z.enum(["s25", "s35", "s120"]);
 export const powerTypeSchema = z.enum(["battery", "plug"]);
 

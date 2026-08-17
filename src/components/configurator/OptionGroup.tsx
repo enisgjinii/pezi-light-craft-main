@@ -18,7 +18,7 @@ export interface OptionItem {
   hint?: string;
   /** ISO 3166-1 alpha-2 country code for the supplied flag asset. */
   flag?: string;
-  swatch?: { face: string; frame: string };
+  swatch?: { face: string; frame: string; faceBorder?: string | null };
 }
 
 interface Props {
@@ -74,6 +74,9 @@ export function OptionGroup({
                   style={{
                     backgroundColor: option.swatch.face,
                     borderColor: option.swatch.frame,
+                    boxShadow: option.swatch.faceBorder
+                      ? `inset 0 0 0 2px ${option.swatch.faceBorder}`
+                      : undefined,
                   }}
                 />
               )}

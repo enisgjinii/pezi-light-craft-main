@@ -321,6 +321,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
                             swatch: {
                               face: COUNTRY_THEMES[id].face,
                               frame: COUNTRY_THEMES[id].frame,
+                              faceBorder: COUNTRY_THEMES[id].faceBorder,
                             },
                           }))}
                         />

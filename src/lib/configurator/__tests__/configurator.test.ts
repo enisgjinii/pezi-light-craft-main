@@ -159,6 +159,15 @@ describe("catalogue mapping", () => {
     expect(mega.productId).toBe(11611);
     expect(mega.variationId).toBeNull();
   });
+  it("uses cream/red/black for France from the shared theme", () => {
+    expect(COUNTRY_THEMES.france.face.toLowerCase()).toBe("#f6eedc");
+    expect(COUNTRY_THEMES.france.faceBorder?.toLowerCase()).toBe("#c81018");
+    expect(COUNTRY_THEMES.france.lettering.toLowerCase()).toBe("#1a1a1a");
+    expect(COUNTRY_THEMES.france.frame.toLowerCase()).toBe("#ffffff");
+    expect(COUNTRY_THEMES.france.emissive.toLowerCase()).toBe("#ffe9bb");
+    expect(COUNTRY_THEMES.france.roadSignReference.signName).toContain("EB10");
+    expect(COUNTRY_THEMES.france.roadSignReference.authenticity).toBe("official-inspired");
+  });
   it("uses yellow/black for Germany from the shared theme", () => {
     expect(COUNTRY_THEMES.germany.face.toLowerCase()).toBe("#f6b800");
     expect(COUNTRY_THEMES.germany.lettering.toLowerCase()).toBe("#1a1a1a");
@@ -183,6 +192,7 @@ describe("catalogue mapping", () => {
       expect([t.face, t.frame, t.lettering, t.accent, t.emissive].every((c) => /^#/.test(c))).toBe(
         true,
       );
+      expect(t.faceBorder === null || /^#/.test(t.faceBorder)).toBe(true);
     }
   });
   it("constrains neighbouring sizes to the physical stack rule", () => {
@@ -201,6 +211,14 @@ describe("artwork references", () => {
 });
 
 describe("schema contract", () => {
+  it("accepts france as a panel country", () => {
+    const parsed = configurationSchema.parse({
+      powerType: "plug",
+      configurationId: "pezi-test",
+      panels: [{ id: "p1", country: "france", size: "s35", customText: "OK", fontScale: 1 }],
+    });
+    expect(parsed.panels[0]?.country).toBe("france");
+  });
   it("rejects unsupported configuration versions", () => {
     const parsed = configurationSchema.safeParse({
       version: 2,

@@ -152,7 +152,12 @@ const base: Messages = {
   previewUnavailable: "Aperçu 3D indisponible",
   previewUnavailableHelp:
     "Votre navigateur n’a pas pu démarrer WebGL. La configuration et la commande restent disponibles.",
-  countries: { germany: "Allemagne", netherlands: "Pays-Bas", switzerland: "Suisse" },
+  countries: {
+    france: "France",
+    germany: "Allemagne",
+    netherlands: "Pays-Bas",
+    switzerland: "Suisse",
+  },
   powerOptions: {
     battery: { label: "Batterie", hint: "Sans fil, aucun câble visible" },
     plug: { label: "Secteur", hint: "Câble secteur inclus" },
@@ -245,7 +250,12 @@ const translations: Record<Language, Messages> = {
     previewUnavailable: "3D preview unavailable",
     previewUnavailableHelp:
       "Your browser could not start WebGL. Configuration and ordering remain available.",
-    countries: { germany: "Germany", netherlands: "Netherlands", switzerland: "Switzerland" },
+    countries: {
+      france: "France",
+      germany: "Germany",
+      netherlands: "Netherlands",
+      switzerland: "Switzerland",
+    },
     powerOptions: {
       battery: { label: "Battery", hint: "Cordless, no visible cable" },
       plug: { label: "Plug-in", hint: "Mains cable included" },
@@ -334,7 +344,12 @@ const translations: Record<Language, Messages> = {
     previewUnavailable: "3D-Vorschau nicht verfügbar",
     previewUnavailableHelp:
       "Ihr Browser konnte WebGL nicht starten. Konfiguration und Bestellung bleiben verfügbar.",
-    countries: { germany: "Deutschland", netherlands: "Niederlande", switzerland: "Schweiz" },
+    countries: {
+      france: "Frankreich",
+      germany: "Deutschland",
+      netherlands: "Niederlande",
+      switzerland: "Schweiz",
+    },
     powerOptions: {
       battery: { label: "Batterie", hint: "Kabellos, kein sichtbares Kabel" },
       plug: { label: "Netzstecker", hint: "Netzkabel inklusive" },
@@ -425,7 +440,12 @@ const translations: Record<Language, Messages> = {
     previewUnavailable: "3D-voorbeeld niet beschikbaar",
     previewUnavailableHelp:
       "Je browser kon WebGL niet starten. Configureren en bestellen blijven beschikbaar.",
-    countries: { germany: "Duitsland", netherlands: "Nederland", switzerland: "Zwitserland" },
+    countries: {
+      france: "Frankrijk",
+      germany: "Duitsland",
+      netherlands: "Nederland",
+      switzerland: "Zwitserland",
+    },
     powerOptions: {
       battery: { label: "Batterij", hint: "Draadloos, geen zichtbare kabel" },
       plug: { label: "Stekker", hint: "Netsnoer inbegrepen" },

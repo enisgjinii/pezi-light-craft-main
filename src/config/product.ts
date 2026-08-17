@@ -41,7 +41,7 @@ export const UPLOAD_LIMITS = {
 };
 
 export const DEFAULTS = {
-  country: "germany" as CountryId,
+  country: "france" as CountryId,
   size: "s35" as SizeId,
   environmentMode: "day" as EnvironmentMode,
   lightEnabled: true,

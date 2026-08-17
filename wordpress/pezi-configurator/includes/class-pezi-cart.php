@@ -102,7 +102,7 @@ final class Pezi_Configurator_Cart
             return new WP_Error('pezi_schema', __('Unsupported configuration version.', 'pezi-configurator'), array('status' => 400));
         }
 
-        $countries = array('germany', 'netherlands', 'switzerland');
+        $countries = array('france', 'germany', 'netherlands', 'switzerland');
         $sizes     = array('s25', 's35', 's120');
         $power     = isset($payload['powerType']) ? sanitize_key($payload['powerType']) : '';
         if (! in_array($power, array('battery', 'plug'), true)) {
@@ -455,6 +455,7 @@ final class Pezi_Configurator_Cart
     private static function country_label($id)
     {
         $map = array(
+            'france'      => __('France', 'pezi-configurator'),
             'germany'     => __('Germany', 'pezi-configurator'),
             'netherlands' => __('Netherlands', 'pezi-configurator'),
             'switzerland' => __('Switzerland', 'pezi-configurator'),

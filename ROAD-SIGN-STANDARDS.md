@@ -2,11 +2,11 @@
 
 Decorative PEZI lightboxes are **not certified physical traffic signs**. This document records the **official conventions** used as design references, and the **digital sRGB approximations** used by the configurator. HEX values are **not** official legal conversions unless a standard itself publishes that sRGB value (none of the sources below do).
 
-Customer UI must not show DIN, NEN, TLP, SSV, or RAL strings. Those belong here and in `src/config/countryThemes.ts` metadata only.
+Customer UI must not show DIN, NEN, TLP, SSV, IISR, or RAL strings. Those belong here and in `src/config/countryThemes.ts` metadata only.
 
 Source of truth for live preview + swatches: `COUNTRY_THEMES` in `src/config/countryThemes.ts`. Do not copy HEX into components.
 
-Day/Night must never swap country identity colours. Environment lighting, Neutral tone-mapping exposure, lamp fill, and emissive **intensity** may change; `face` / `frame` / `lettering` must not.
+Day/Night must never swap country identity colours. Environment lighting, Neutral tone-mapping exposure, lamp fill, and emissive **intensity** may change; `face` / `frame` / `lettering` / `faceBorder` must not.
 
 ---
 
@@ -14,12 +14,44 @@ Day/Night must never swap country identity colours. Environment lighting, Neutra
 
 | Layer | What it is | What it is not |
 | --- | --- | --- |
-| **Official reference** | Legal sign identity (geometry, colour *roles*, named traffic palettes) from StVO, RVV, SSV, DIN EN 12899-1, TLP VZ, NEN 3381, ASTRA. | An sRGB HEX, a CSS colour, a Three.js material. |
+| **Official reference** | Legal sign identity (geometry, colour *roles*, named traffic palettes) from StVO, RVV, SSV, IISR, DIN EN 12899-1, TLP VZ, NEN 3381, ASTRA. | An sRGB HEX, a CSS colour, a Three.js material. |
 | **Digital approximation** | sRGB HEX chosen so a CanvasTexture + Three.js preview reads as that sign family on a typical display. | A certified RAL conversion, a retroreflective chromaticity, a production recipe. |
 
 DIN EN 12899-1 and NEN 3381 specify **CIE chromaticity / retroreflection classes** for sheeting, not 8-bit sRGB. RAL Classic names (Verkehrsgelb, Verkehrsblau, …) are **palette labels** used in production practice. RAL itself is a physical colour system; published HEX charts on the web are third-party estimates.
 
 Language used in this project: *digital/sRGB approximation, based on official conventions.*
+
+---
+
+## France (default)
+
+Default configurator country: **`france`**. Panel 1 and any newly added panel start on this theme.
+
+### Official reference
+
+- **Sign:** IISR **EB10 — Entrée d'agglomération** (start of a built-up area). Counterpart: EB20 sortie d'agglomération.
+- **Primary sources:** *Instruction interministérielle sur la signalisation routière* (IISR); **Arrêté du 24 novembre 1967** relatif à la signalisation des routes et des autoroutes. The decree and IISR identify the sign (white face, red border, black place-name); they do not publish sRGB.
+- **Appearance convention:** rectangular **white** face, **thick red** border with rounded corners, **black** lettering, name centred.
+- **Production/technical:** **EN 12899-1** as the European material class for fixed vertical road-traffic signs (chromaticity / retroreflection, not HEX).
+- **Named palettes (names only):** RAL 3020 Traffic Red (border), RAL 9016 Traffic White (face/housing), RAL 9017 Traffic Black (lettering). These names are **not** HEX values.
+
+The red band is part of the **printed face** (CanvasTexture), not the 3D housing. Germany / Netherlands / Switzerland do **not** receive this inset band (`faceBorder: null`).
+
+### Digital approximation (live theme)
+
+`COUNTRY_THEMES.france` — `authenticity: "official-inspired"`.
+
+| Token | HEX | Role |
+| --- | --- | --- |
+| face | `#f6eedc` | Warm cream sign field (lit PEZI acrylic, not optical white) |
+| faceBorder | `#c81018` | Inset rounded-rect red band on the CanvasTexture |
+| frame | `#ffffff` | White plastic housing (client product photo) |
+| lettering | `#1a1a1a` | Place name |
+| accent | `#c81018` | Same red family; thin keyline is skipped when `faceBorder` is set |
+| emissive | `#ffe9bb` | Warm lamp fill (same cream family, not a second identity) |
+| emissiveIntensity | `0.66` | Relative glow scale — high enough to glow, low enough not to wash red/black |
+
+`#f6eedc` and `#c81018` are **screen previews**. They are **not** “the official conversion of RAL 9016 / RAL 3020”. The cream is a product match to the illuminated PEZI lightbox rather than a stark official EB10 blank.
 
 ---
 
@@ -126,11 +158,12 @@ Do not silently switch the live Switzerland option to blue.
 
 Copied from `COUNTRY_THEMES` at the time this document was written. If code and this table diverge, **code wins**; update this file.
 
-| Country | authenticity | face | frame | lettering | accent | emissive | emissiveIntensity |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Germany | official-inspired | `#f6b800` | `#1a1a1a` | `#1a1a1a` | `#1a1a1a` | `#f0c014` | 0.88 |
-| Netherlands | official-inspired | `#125ea5` | `#ffffff` | `#ffffff` | `#ffffff` | `#2a76c4` | 0.78 |
-| Switzerland | **client-inspired** | `#111111` | `#ffffff` | `#ffffff` | `#ffffff` | `#dcdcdc` | 0.72 |
+| Country | authenticity | face | faceBorder | frame | lettering | accent | emissive | emissiveIntensity |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| France (default) | official-inspired | `#f6eedc` | `#c81018` | `#ffffff` | `#1a1a1a` | `#c81018` | `#ffe9bb` | 0.66 |
+| Germany | official-inspired | `#f6b800` | — | `#1a1a1a` | `#1a1a1a` | `#1a1a1a` | `#f0c014` | 0.88 |
+| Netherlands | official-inspired | `#125ea5` | — | `#ffffff` | `#ffffff` | `#ffffff` | `#2a76c4` | 0.78 |
+| Switzerland | **client-inspired** | `#111111` | — | `#ffffff` | `#ffffff` | `#ffffff` | `#dcdcdc` | 0.72 |
 
 ---
 
@@ -160,11 +193,15 @@ If a colour looks wrong in the preview, fix **colour space / tone mapping / ligh
 4. Netherlands: Uitvoeringsvoorschriften BABW — [wetten.overheid.nl/BWBR0009104](https://wetten.overheid.nl/BWBR0009104) (NEN 3381)
 5. Switzerland: SSV SR 741.21 Art. 50 and Art. 1 Abs. 4 — [Fedlex](https://www.fedlex.admin.ch/eli/cc/1979/2080_2080_2080/de)
 6. Switzerland: ASTRA signalling overview — [astra.admin.ch](https://www.astra.admin.ch/de/signale)
+7. France: Arrêté du 24 novembre 1967 relatif à la signalisation des routes et des autoroutes; IISR EB10 / EB20
+8. France / EU: EN 12899-1 (material class for fixed vertical signs — not an sRGB table)
 
 Paywalled texts (full DIN EN 12899-1, NEN 3381:2020 colour tables) were **not** reverse-engineered into HEX. This project uses them as **named technical references** only.
 
 ---
 
-## Client decision (optional)
+## Client decisions
 
-Keep live Switzerland as black/white **unless** the client asks to offer official SSV 4.27 (blue/white) and/or 4.29 (white/black) as additional catalog options. Those palettes are already documented in `SWISS_OFFICIAL_SIGN_VARIANTS` and must not replace the client theme silently.
+1. **Default design is France / EB10** (cream face, inset red band, black lettering, white housing), matching the supplied PEZI product photos. Germany / Netherlands / Switzerland stay available and were not replaced.
+2. Keep live Switzerland as black/white **unless** the client asks to offer official SSV 4.27 (blue/white) and/or 4.29 (white/black) as additional catalog options. Those palettes are already documented in `SWISS_OFFICIAL_SIGN_VARIANTS` and must not replace the client theme silently.
+3. France face is **warm cream** (`#f6eedc`) to match the illuminated PEZI acrylic, not optical-white official sheeting. If the client later wants a colder official-white face, change only `COUNTRY_THEMES.france.face` / `emissive`.

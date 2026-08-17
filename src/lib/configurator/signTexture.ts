@@ -13,9 +13,99 @@ export interface SignTextureOptions {
 
 const BASE_WIDTH = 1024;
 
+export interface SignFaceLayout {
+  printable: { x: number; y: number; w: number; h: number };
+  border: {
+    color: string;
+    inset: number;
+    strokeWidth: number;
+    radius: number;
+  } | null;
+}
+
 /**
- * Draws the sign face into a canvas: background, keyline, optional artwork
- * (aspect-preserving contain fit inside the printable area) and multiline text.
+ * Printable area and optional EB10-style inset band.
+ * Thickness is keyed to the shorter canvas edge so 25 / 35 / 120 cm stay proportional.
+ */
+export function getSignFaceLayout(
+  width: number,
+  height: number,
+  theme: Pick<CountryTheme, "faceBorder">,
+): SignFaceLayout {
+  if (theme.faceBorder) {
+    const minDim = Math.min(width, height);
+    const inset = minDim * 0.05;
+    const strokeWidth = minDim * 0.11;
+    const innerPad = minDim * 0.075;
+    const radius = minDim * 0.16;
+    const total = inset + strokeWidth + innerPad;
+    return {
+      printable: {
+        x: total,
+        y: total,
+        w: Math.max(1, width - total * 2),
+        h: Math.max(1, height - total * 2),
+      },
+      border: { color: theme.faceBorder, inset, strokeWidth, radius },
+    };
+  }
+  const pad = width * 0.045;
+  return {
+    printable: { x: pad * 2, y: pad * 2, w: width - pad * 4, h: height - pad * 4 },
+    border: null,
+  };
+}
+
+function strokeRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, radius);
+  } else {
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+  ctx.stroke();
+}
+
+function paintFaceBorder(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  border: NonNullable<SignFaceLayout["border"]>,
+): void {
+  const half = border.strokeWidth / 2;
+  ctx.save();
+  ctx.strokeStyle = border.color;
+  ctx.lineWidth = border.strokeWidth;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "butt";
+  strokeRoundRect(
+    ctx,
+    border.inset + half,
+    border.inset + half,
+    width - (border.inset + half) * 2,
+    height - (border.inset + half) * 2,
+    Math.max(0, border.radius - half),
+  );
+  ctx.restore();
+}
+
+/**
+ * Draws the sign face into a canvas: background, keyline or inset face band,
+ * optional artwork (aspect-preserving contain fit inside the printable area)
+ * and multiline text.
  * Always uses the country theme palette — day/night never swap these colours.
  * Callers reuse and dispose the returned texture — this never runs per frame.
  */
@@ -36,16 +126,17 @@ export function drawSignFace(
   ctx.fillStyle = theme.face;
   ctx.fillRect(0, 0, width, height);
 
-  const pad = width * 0.045;
-  // Inner keyline accent
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = width * 0.012;
-  ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+  const layout = getSignFaceLayout(width, height, theme);
+  const { x: areaX, y: areaY, w: areaW, h: areaH } = layout.printable;
 
-  const areaX = pad * 2;
-  const areaY = pad * 2;
-  const areaW = width - pad * 4;
-  const areaH = height - pad * 4;
+  if (layout.border) {
+    paintFaceBorder(ctx, width, height, layout.border);
+  } else {
+    const pad = width * 0.045;
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = width * 0.012;
+    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+  }
 
   if (artwork && artwork.width > 0) {
     const scale = Math.min(areaW / artwork.width, areaH / artwork.height);

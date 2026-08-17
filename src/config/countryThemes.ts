@@ -3,14 +3,14 @@
  *
  * UI swatches and the 3D CanvasTexture both read these sRGB values. Do not copy
  * hex literals into components. HEX is a digital preview approximation, not a
- * legal conversion of RAL, DIN, NEN, TLP VZ, or SSV chromaticity coordinates.
+ * legal conversion of RAL, DIN, NEN, TLP VZ, SSV, or IISR chromaticity coordinates.
  *
  * Day/Night never swaps these colours — only scene lighting, exposure, and
  * emissive intensity change. PEZI lightboxes are decorative/custom products,
  * not certified physical traffic signs.
  */
 
-export type CountryId = "germany" | "netherlands" | "switzerland";
+export type CountryId = "france" | "germany" | "netherlands" | "switzerland";
 
 export type RoadSignAuthenticity = "official-inspired" | "client-inspired";
 
@@ -30,12 +30,17 @@ export interface CountryTheme {
   label: string;
   /** Sign face / background colour (sRGB preview) */
   face: string;
-  /** Frame / border colour (sRGB preview) */
+  /** Frame / housing colour (sRGB preview) */
   frame: string;
   /** Lettering colour (sRGB preview) */
   lettering: string;
-  /** Secondary accent (inner keyline) */
+  /** Secondary accent (inner keyline for countries without a face band) */
   accent: string;
+  /**
+   * Inset rounded-rect painted on the CanvasTexture (EB10-style).
+   * Null: no distinctive inset band — DE/NL/CH keep their thin accent keyline.
+   */
+  faceBorder: string | null;
   /** Fill-light colour when the lamp is on — related to the face, not a third identity */
   emissive: string;
   /** Emissive strength multiplier (0..1 relative scale) */
@@ -55,10 +60,38 @@ export interface OfficialSignPalette {
 
 /** Digital near-black for traffic ink. Not a legal RAL 9017 conversion. */
 const DIGITAL_TRAFFIC_INK = "#1a1a1a";
-/** Digital white for traffic lettering. Not a legal RAL 9016 conversion. */
+/** Digital white for traffic lettering / housing. Not a legal RAL 9016 conversion. */
 const DIGITAL_TRAFFIC_WHITE = "#ffffff";
+/** Warm cream face for illuminated PEZI acrylic. Not optical-white official EB10 paint. */
+const DIGITAL_FACE_CREAM = "#f6eedc";
+/** Digital traffic red for the EB10 inset band. Not a legal RAL 3020 conversion. */
+const DIGITAL_TRAFFIC_RED = "#c81018";
 
 export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
+  france: {
+    id: "france",
+    label: "France",
+    // Warm cream matches the lit PEZI acrylic in the client photo more than #fff.
+    face: DIGITAL_FACE_CREAM,
+    frame: DIGITAL_TRAFFIC_WHITE,
+    lettering: DIGITAL_TRAFFIC_INK,
+    accent: DIGITAL_TRAFFIC_RED,
+    faceBorder: DIGITAL_TRAFFIC_RED,
+    emissive: "#ffe9bb",
+    emissiveIntensity: 0.66,
+    roadSignReference: {
+      signName: "EB10 — Entrée d'agglomération",
+      jurisdiction: "France",
+      standardReferences: [
+        "IISR / Instruction interministérielle sur la signalisation routière (EB10)",
+        "Arrêté du 24 novembre 1967 relatif à la signalisation des routes et des autoroutes",
+        "EN 12899-1 (fixed vertical road-traffic signs; material class, not sRGB)",
+      ],
+      paletteBasis: ["RAL 3020 Traffic Red", "RAL 9016 Traffic White", "RAL 9017 Traffic Black"],
+      authenticity: "official-inspired",
+      note: "White/cream face, thick red inset border, black lettering. HEX is an sRGB/Three.js preview, not an official RAL conversion. The live face is a warm cream to match the illuminated PEZI product, not optical-white sheeting.",
+    },
+  },
   germany: {
     id: "germany",
     label: "Germany",
@@ -68,6 +101,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     frame: DIGITAL_TRAFFIC_INK,
     lettering: DIGITAL_TRAFFIC_INK,
     accent: DIGITAL_TRAFFIC_INK,
+    faceBorder: null,
     emissive: "#f0c014",
     emissiveIntensity: 0.88,
     roadSignReference: {
@@ -92,6 +126,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     frame: DIGITAL_TRAFFIC_WHITE,
     lettering: DIGITAL_TRAFFIC_WHITE,
     accent: DIGITAL_TRAFFIC_WHITE,
+    faceBorder: null,
     emissive: "#2a76c4",
     emissiveIntensity: 0.78,
     roadSignReference: {
@@ -115,6 +150,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     frame: DIGITAL_TRAFFIC_WHITE,
     lettering: DIGITAL_TRAFFIC_WHITE,
     accent: DIGITAL_TRAFFIC_WHITE,
+    faceBorder: null,
     emissive: "#dcdcdc",
     emissiveIntensity: 0.72,
     roadSignReference: {
@@ -179,6 +215,6 @@ export const SWISS_OFFICIAL_SIGN_VARIANTS: {
   },
 };
 
-export const COUNTRY_ORDER: CountryId[] = ["germany", "netherlands", "switzerland"];
+export const COUNTRY_ORDER: CountryId[] = ["france", "germany", "netherlands", "switzerland"];
 
 export const getCountryTheme = (id: CountryId): CountryTheme => COUNTRY_THEMES[id];
