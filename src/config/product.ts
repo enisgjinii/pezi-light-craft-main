@@ -17,7 +17,7 @@ export type PowerType = "battery" | "plug";
 export type EnvironmentMode = "day" | "night";
 
 export const POWER_OPTIONS: { id: PowerType; label: string; hint: string }[] = [
-  { id: "battery", label: "Battery", hint: "Cordless, no visible cable" },
+  { id: "battery", label: "Portable", hint: "3 AA batteries included, no cable" },
   { id: "plug", label: "Plug-in", hint: "Mains cable included" },
 ];
 

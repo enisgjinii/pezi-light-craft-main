@@ -4,6 +4,7 @@ import { CONFIGURATION_VERSION } from "./schema";
 import type { ConfiguratorState, ConfiguratorPanel } from "@/store/configurator";
 import { normalizeText } from "./textLayout";
 import type { ConfigurationPayload } from "./schema";
+import { catalogPowerLabel } from "./powerSupply";
 
 export interface CartDisplayRow {
   key: "power" | "artwork";
@@ -63,9 +64,7 @@ export function buildCartPayload(state: CartInput): CartPayload {
     fontScale,
   }));
 
-  const display: CartDisplayRow[] = [
-    { key: "power", value: state.powerType === "plug" ? "plug" : "battery" },
-  ];
+  const display: CartDisplayRow[] = [{ key: "power", value: catalogPowerLabel(state.powerType) }];
   if (state.uploadedArtwork?.filename) {
     display.push({ key: "artwork", value: state.uploadedArtwork.filename });
   }

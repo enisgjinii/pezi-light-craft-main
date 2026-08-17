@@ -15,6 +15,8 @@ import { createSignMaps } from "@/lib/configurator/signTexture";
 import type { PowerType } from "@/config/product";
 import type { ConfiguratorPanel } from "@/store/configurator";
 import { getStackLayout } from "./lightboxLayout";
+import { BasePowerSupply } from "./PowerSupply";
+import { stackBasePowerIndex } from "@/lib/configurator/powerSupply";
 
 interface Props {
   panels: ConfiguratorPanel[];
@@ -368,7 +370,7 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
           panelDims.width / sourceBoundsMm.height,
           panelDims.depth / sourceBoundsMm.depth,
         ];
-        const isBase = index === models.length - 1;
+        const isBase = index === stackBasePowerIndex(models.length);
         return (
           <group
             key={panelId}
@@ -420,33 +422,13 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
               distance={Math.max(panelDims.width, panelDims.height) * 1.15}
               decay={2}
             />
-            {isBase && powerType === "plug" ? <PowerCable dims={panelDims} /> : null}
+            {isBase ? (
+              <BasePowerSupply key={powerType} dims={panelDims} powerType={powerType} />
+            ) : null}
           </group>
         );
       })}
     </group>
-  );
-}
-
-/** Single logical cable for the stack — parented to the base lamp so it travels with it. */
-function PowerCable({ dims }: { dims: ReturnType<typeof getSignDimensions> }) {
-  const geometry = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, -dims.height * 0.12, -dims.depth * 0.48),
-      new THREE.Vector3(dims.width * 0.04, -dims.height * 0.38, -dims.depth * 0.55),
-      new THREE.Vector3(dims.width * 0.18, -dims.height * 0.52, -dims.depth * 0.35),
-      new THREE.Vector3(dims.width * 0.42, -dims.height * 0.56, dims.depth * 0.4),
-      new THREE.Vector3(dims.width * 0.85, -dims.height * 0.57, dims.depth * 1.15),
-    ]);
-    return new THREE.TubeGeometry(curve, 48, Math.max(0.012, dims.depth * 0.045), 8, false);
-  }, [dims.depth, dims.height, dims.width]);
-
-  useEffect(() => () => geometry.dispose(), [geometry]);
-
-  return (
-    <mesh geometry={geometry} castShadow={false}>
-      <meshStandardMaterial color="#1a1a1a" roughness={0.88} metalness={0.05} />
-    </mesh>
   );
 }
 

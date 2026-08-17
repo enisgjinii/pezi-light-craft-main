@@ -6,7 +6,7 @@ import { configurationSchema, isValidStackOrder } from "../schema";
 import { SIZES, SIZE_ORDER, allowedSizesForIndex, getSignDimensions } from "@/config/sizes";
 import { COUNTRY_THEMES, COUNTRY_ORDER } from "@/config/countryThemes";
 import { TEXT_LIMITS } from "@/config/product";
-import { resolveCatalogTarget } from "@/config/catalog";
+import { purchasableCatalogId, resolveCatalogTarget } from "@/config/catalog";
 import { parseArtworkReference } from "../artworkRef";
 import { evaluateCheckout } from "../checkout";
 import { isTrustedNavigateUrl } from "../embed";
@@ -120,7 +120,17 @@ describe("cart payload", () => {
     });
     expect(payload.panels).toHaveLength(2);
     expect(payload.panels[1]?.customText).toBe("TWO");
-    expect(payload.display.map((row) => row.key)).toEqual(["power"]);
+    expect(payload.powerType).toBe("plug");
+    expect(payload.display).toEqual([{ key: "power", value: "À brancher" }]);
+  });
+  it("hashes battery and plug as distinct personalisations", () => {
+    const plug = buildCartPayload(base);
+    const battery = buildCartPayload({ ...base, powerType: "battery" });
+    expect(plug.powerType).toBe("plug");
+    expect(battery.powerType).toBe("battery");
+    expect(plug.configurationId).not.toBe(battery.configurationId);
+    expect(battery.display[0]?.value).toBe("Portable");
+    expect(buildConfigurationId(base)).toBe(buildConfigurationId({ ...base }));
   });
   it("gives different personalisations different ids", () => {
     expect(buildConfigurationId(base)).not.toBe(
@@ -161,6 +171,9 @@ describe("catalogue mapping", () => {
     expect(grande.variationId).toBe(11530);
     expect(mega.productId).toBe(11611);
     expect(mega.variationId).toBeNull();
+    expect(purchasableCatalogId("s120", "battery")).toBe(11611);
+    expect(purchasableCatalogId("s120", "plug")).toBe(11611);
+    expect(resolveCatalogTarget("s120", "battery").variationId).toBeNull();
   });
   it("uses cream/red/black for France from the shared theme", () => {
     expect(COUNTRY_THEMES.france.face.toLowerCase()).toBe("#f6eedc");
@@ -286,6 +299,19 @@ describe("checkout validity", () => {
     });
     expect(result.isValidForCheckout).toBe(true);
     expect(result.errors).toEqual([]);
+  });
+
+  it("allows a mixed 35 cm + Mega 120 stack without inventing a Mega power SKU", () => {
+    const result = evaluateCheckout({
+      panels: [panel, { ...panel, id: "panel-2", size: "s120" }],
+      powerType: "plug",
+      artwork: null,
+      pricingAvailable: true,
+      cartIntegrationAvailable: true,
+    });
+    expect(result.errors.some((error) => error.code === "store_mapping")).toBe(false);
+    expect(result.isValidForCheckout).toBe(true);
+    expect(purchasableCatalogId("s120", "plug")).toBe(11611);
   });
 
   it("blocks overflow, upload in progress, and missing integration separately", () => {

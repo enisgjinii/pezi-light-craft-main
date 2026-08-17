@@ -377,6 +377,28 @@
 .cfg-choice--swatch {
   min-height: 4.05rem;
 }
+.cfg-choice--featured {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 3.5rem;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+}
+.cfg-option__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+}
+.cfg-choice--featured .cfg-option__copy {
+  align-items: flex-start;
+}
+.cfg-choice--featured .cfg-choice__icon {
+  flex-shrink: 0;
+}
 .cfg-choice__icon {
   display: grid;
   width: 1.55rem;

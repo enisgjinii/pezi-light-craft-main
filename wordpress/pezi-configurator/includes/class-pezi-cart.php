@@ -267,7 +267,7 @@ final class Pezi_Configurator_Cart
                 'pezi_font_scale'        => $panel['fontScale'],
                 'pezi_artwork_ref'       => $data['artworkReference'],
                 'pezi_artwork_name'      => $data['artworkFilename'],
-                'unique_key'             => $stack_id . '|' . $panel['index'] . '|' . $data['configurationId'],
+                'unique_key'             => $stack_id . '|' . $panel['index'] . '|' . $data['configurationId'] . '|' . $data['powerType'],
             );
 
             $variation_attrs = array();
@@ -332,9 +332,7 @@ final class Pezi_Configurator_Cart
             ),
             'pezi_power' => array(
                 'label' => __('Power', 'pezi-configurator'),
-                'value' => (isset($cart_item['pezi_power']) && $cart_item['pezi_power'] === 'plug')
-                    ? __('Plug-in (cable)', 'pezi-configurator')
-                    : __('Battery', 'pezi-configurator'),
+                'value' => self::power_label(isset($cart_item['pezi_power']) ? $cart_item['pezi_power'] : ''),
             ),
             'pezi_text' => array(
                 'label' => __('Custom text', 'pezi-configurator'),
@@ -417,7 +415,7 @@ final class Pezi_Configurator_Cart
             return esc_html(self::size_label((string) $meta->value));
         }
         if ($meta->key === 'pezi_power') {
-            return esc_html($meta->value === 'plug' ? __('Plug-in (cable)', 'pezi-configurator') : __('Battery', 'pezi-configurator'));
+            return esc_html(self::power_label((string) $meta->value));
         }
         if ($meta->key === 'pezi_text') {
             return nl2br(esc_html((string) $meta->value));
@@ -461,6 +459,13 @@ final class Pezi_Configurator_Cart
             'switzerland' => __('Switzerland', 'pezi-configurator'),
         );
         return isset($map[$id]) ? $map[$id] : $id;
+    }
+
+    private static function power_label($id)
+    {
+        return $id === 'plug'
+            ? __('Plug-in / À brancher', 'pezi-configurator')
+            : __('Portable / Battery', 'pezi-configurator');
     }
 
     private static function size_label($id)

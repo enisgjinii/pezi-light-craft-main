@@ -1,4 +1,4 @@
-import { getStoreBaseUrl, resolveCatalogTarget } from "@/config/catalog";
+import { getStoreBaseUrl, purchasableCatalogId } from "@/config/catalog";
 import { parseArtworkReference } from "./configurator/artworkRef";
 import { sanitizeLog } from "./configurator/log";
 import { sanitizeFilename, validateUpload } from "./configurator/upload";
@@ -78,8 +78,7 @@ export async function resolvePricing(
   try {
     const lines = await Promise.all(
       data.sizes.map(async (size) => {
-        const target = resolveCatalogTarget(size, data.powerType);
-        const id = target.variationId ?? target.productId;
+        const id = purchasableCatalogId(size, data.powerType);
         if (!id) {
           return { amount: null as number | null, currency: "EUR" };
         }

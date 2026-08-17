@@ -1,6 +1,6 @@
 import { TEXT_LIMITS } from "@/config/product";
 import { SIZES, getSignDimensions, type SizeId } from "@/config/sizes";
-import { resolveCatalogTarget } from "@/config/catalog";
+import { purchasableCatalogId } from "@/config/catalog";
 import { isValidStackOrder } from "./schema";
 import { layoutText } from "./textLayout";
 import { parseArtworkReference } from "./artworkRef";
@@ -51,8 +51,9 @@ export function panelTextFits(
   return !layout.overflow;
 }
 
+/** A size can check out when Woo has a purchasable id — variation or simple product. */
 export function hasCatalogMapping(size: SizeId, powerType: PowerType): boolean {
-  return resolveCatalogTarget(size, powerType).productId != null;
+  return purchasableCatalogId(size, powerType) != null;
 }
 
 export function evaluateCheckout(input: CheckoutInput): CheckoutValidity {

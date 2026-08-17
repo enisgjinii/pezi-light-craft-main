@@ -6,7 +6,7 @@ import {
   Lamp,
   Lightbulb,
   Moon,
-  PlugZap,
+  Plug,
   Ruler,
   Sun,
   type LucideIcon,
@@ -28,7 +28,7 @@ interface Props {
   onChange: (id: string) => void;
   columns?: 2 | 3;
   /** Compact image-led choice tiles used by the Inspiration section. */
-  presentation?: "default" | "swatch";
+  presentation?: "default" | "swatch" | "featured";
 }
 
 export function OptionGroup({
@@ -62,7 +62,11 @@ export function OptionGroup({
               aria-checked={selected}
               className={cn(
                 "cfg-choice",
-                presentation === "swatch" ? "cfg-choice--swatch" : "cfg-choice--default",
+                presentation === "swatch"
+                  ? "cfg-choice--swatch"
+                  : presentation === "featured"
+                    ? "cfg-choice--featured"
+                    : "cfg-choice--default",
                 selected && "is-selected",
               )}
               onClick={() => onChange(option.id)}
@@ -94,8 +98,10 @@ export function OptionGroup({
                   alt=""
                 />
               )}
-              <span className="cfg-option__label">{option.label}</span>
-              {option.hint && <span className="cfg-option__hint">{option.hint}</span>}
+              <span className="cfg-option__copy">
+                <span className="cfg-option__label">{option.label}</span>
+                {option.hint && <span className="cfg-option__hint">{option.hint}</span>}
+              </span>
             </button>
           );
         })}
@@ -112,7 +118,7 @@ function getOptionIcon(id: string, presentation: Props["presentation"]): LucideI
     s35: Ruler,
     s120: Ruler,
     battery: Battery,
-    plug: PlugZap,
+    plug: Plug,
     day: Sun,
     night: Moon,
     on: Lightbulb,

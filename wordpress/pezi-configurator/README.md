@@ -37,7 +37,7 @@ Optional: `[pezi_lightbox_configurator height="860"]`. The iframe is lazy-loaded
 4. The plugin returns a one-time restore URL on pezi.fr (`?pezi_add=TOKEN`, 15 minutes, 32-char CSPRNG, consumed atomically).
 5. The parent page receives `pezi-navigate` from the iframe (origin + source + type + store-host checks) and assigns `window.location`.
 6. Restore validates **every** lamp (product exists, purchasable, variation belongs to parent, in stock), then adds. If any add fails, **all** cart keys from that request are removed.
-7. Each lamp is a separate cart line. Merge key is `stackInstanceId|panelIndex|configurationId`. `configurationId` is the content hash; `stackInstanceId` is generated per add (`pezi-stack-<csprng>`).
+7. Each lamp is a separate cart line. Merge key is `stackInstanceId|panelIndex|configurationId|powerType`. `configurationId` already hashes power; `powerType` is also stored as `pezi_power` metadata on every line. `stackInstanceId` is generated per add (`pezi-stack-<csprng>`).
 8. On order, shop managers download original artwork via a capability-checked admin link. Files attached to orders are never deleted by the plugin. Pending unused uploads are purged after 48 hours.
 
 ## Endpoints

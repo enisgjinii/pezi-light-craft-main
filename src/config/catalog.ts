@@ -112,6 +112,23 @@ export function resolveCatalogTarget(size: SizeId, powerType: PowerType): Catalo
   return { productId, variationId };
 }
 
+/** True when the live catalogue defines an Alimentation variation for this size. */
+export function catalogHasPowerVariation(size: SizeId): boolean {
+  return (
+    resolveCatalogTarget(size, "battery").variationId != null ||
+    resolveCatalogTarget(size, "plug").variationId != null
+  );
+}
+
+/**
+ * Id the cart / price request should buy: Portable/À brancher variation when
+ * it exists, otherwise the simple product (Mega 120 has no power SKU).
+ */
+export function purchasableCatalogId(size: SizeId, powerType: PowerType): number | null {
+  const target = resolveCatalogTarget(size, powerType);
+  return target.variationId ?? target.productId;
+}
+
 export function getDefaultProductId(): number | null {
   return readPositiveInteger("WOO_PRODUCT_ID") ?? INSPECTED.s35.productId;
 }

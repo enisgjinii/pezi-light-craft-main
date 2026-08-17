@@ -28,6 +28,7 @@ import { buildCartPayload, toConfigurationPayload } from "@/lib/configurator/car
 import { FLAG_SRC, countryFlag } from "@/lib/configurator/flags";
 import { layoutText } from "@/lib/configurator/textLayout";
 import { evaluateCheckout, firstCheckoutError } from "@/lib/configurator/checkout";
+import { stackHasSimplePowerProduct } from "@/lib/configurator/powerSupply";
 import { requestParentNavigate } from "@/lib/configurator/embed";
 import { OptionGroup } from "./OptionGroup";
 import { UploadField } from "./UploadField";
@@ -84,6 +85,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
     [artwork, cartIntegrationAvailable, pricingAvailable, state.panels, state.powerType],
   );
   const checkoutBlock = firstCheckoutError(checkout);
+  const megaPowerNote = stackHasSimplePowerProduct(state.panels.map((panel) => panel.size));
 
   // Catalogue total from Woo Store API, never computed in the browser.
   // A revision + cancelled flag prevents a slower older request from overwriting a newer size.
@@ -407,6 +409,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
         <OptionGroup
           legend={t.power}
           columns={2}
+          presentation="featured"
           value={state.powerType}
           onChange={(id) => state.setPowerType(id as never)}
           options={POWER_OPTIONS.map((o) => ({
@@ -415,6 +418,8 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
             hint: t.powerOptions[o.id]?.hint ?? o.hint,
           }))}
         />
+        <p className="cfg-hint">{t.powerSharedHint}</p>
+        {megaPowerNote ? <p className="cfg-hint">{t.powerMegaNote}</p> : null}
 
         <div className="cfg-lighting__grid">
           <OptionGroup

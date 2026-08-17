@@ -71,6 +71,8 @@ export type Messages = {
   previewUnavailableHelp: string;
   countries: Record<string, string>;
   powerOptions: Record<string, { label: string; hint: string }>;
+  powerSharedHint: string;
+  powerMegaNote: string;
   textOverflow: string;
   cartBlockedOverflow: string;
   cartBlockedUpload: string;
@@ -159,9 +161,12 @@ const base: Messages = {
     switzerland: "Suisse",
   },
   powerOptions: {
-    battery: { label: "Batterie", hint: "Sans fil, aucun câble visible" },
-    plug: { label: "Secteur", hint: "Câble secteur inclus" },
+    battery: { label: "Portable", hint: "3 piles AA incluses, sans câble" },
+    plug: { label: "À brancher", hint: "Version secteur, prise murale" },
   },
+  powerSharedHint: "Une alimentation unique pour toute la composition.",
+  powerMegaNote:
+    "Le 120 cm Mega est un produit simple en boutique : le choix d’alimentation est enregistré, le tarif reste celui du produit Mega.",
   textOverflow:
     "Ce texte ne tient pas sur le panneau. Raccourcissez-le pour que l’aperçu et la commande soient identiques.",
   cartBlockedOverflow: "Raccourcissez le texte pour qu’il tienne sur le panneau.",
@@ -257,9 +262,12 @@ const translations: Record<Language, Messages> = {
       switzerland: "Switzerland",
     },
     powerOptions: {
-      battery: { label: "Battery", hint: "Cordless, no visible cable" },
-      plug: { label: "Plug-in", hint: "Mains cable included" },
+      battery: { label: "Portable", hint: "3 AA batteries included, no cable" },
+      plug: { label: "Plug-in", hint: "Mains wall-plug version" },
     },
+    powerSharedHint: "One power choice for the whole stack.",
+    powerMegaNote:
+      "The 120 cm Mega is a simple shop product: power is saved with the order, the Mega price stays unchanged.",
     textOverflow:
       "This text does not fit on the sign. Shorten it so the preview and the order stay identical.",
     cartBlockedOverflow: "Shorten the text so it fits on the sign.",
@@ -351,9 +359,12 @@ const translations: Record<Language, Messages> = {
       switzerland: "Schweiz",
     },
     powerOptions: {
-      battery: { label: "Batterie", hint: "Kabellos, kein sichtbares Kabel" },
-      plug: { label: "Netzstecker", hint: "Netzkabel inklusive" },
+      battery: { label: "Tragbar", hint: "3 AA-Batterien inklusive, ohne Kabel" },
+      plug: { label: "Netzbetrieb", hint: "Mit Netzkabel und Stecker" },
     },
+    powerSharedHint: "Eine Stromversorgung für die ganze Komposition.",
+    powerMegaNote:
+      "Das 120-cm-Mega ist ein einfaches Shop-Produkt: Die Stromwahl wird gespeichert, der Mega-Preis bleibt gleich.",
     textOverflow:
       "Dieser Text passt nicht auf das Schild. Kürzen Sie ihn, damit Vorschau und Bestellung identisch bleiben.",
     cartBlockedOverflow: "Kürzen Sie den Text, bis er auf das Schild passt.",
@@ -447,9 +458,12 @@ const translations: Record<Language, Messages> = {
       switzerland: "Zwitserland",
     },
     powerOptions: {
-      battery: { label: "Batterij", hint: "Draadloos, geen zichtbare kabel" },
-      plug: { label: "Stekker", hint: "Netsnoer inbegrepen" },
+      battery: { label: "Draagbaar", hint: "3 AA-batterijen inbegrepen, zonder snoer" },
+      plug: { label: "Stekker", hint: "Netsnoerversie voor het stopcontact" },
     },
+    powerSharedHint: "Eén voeding voor de hele compositie.",
+    powerMegaNote:
+      "De 120 cm Mega is een eenvoudig winkelproduct: de voedingskeuze wordt bewaard, de Mega-prijs blijft gelijk.",
     textOverflow:
       "Deze tekst past niet op het bord. Kort hem in zodat voorbeeld en bestelling identiek blijven.",
     cartBlockedOverflow: "Kort de tekst in tot hij op het bord past.",
@@ -463,6 +477,8 @@ const translations: Record<Language, Messages> = {
       "Catalogustotaal incl. btw. Eventuele hoeveelheidskortingen worden in de WooCommerce-winkelmand toegepast.",
   },
 };
+
+export const I18N_MESSAGES = translations;
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   // Begin with the SSR language. Reading local storage in the initial browser
