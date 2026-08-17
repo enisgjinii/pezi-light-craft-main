@@ -482,7 +482,8 @@
 .cfg-flag {
   width: 1.25rem;
   height: 0.94rem;
-  object-fit: cover;
+  object-fit: fill;
+  flex-shrink: 0;
   border-radius: 2px;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
 }
@@ -492,7 +493,8 @@
 .cfg-language__option .cfg-flag {
   width: 1.25rem;
   height: 0.94rem;
-  object-fit: cover;
+  object-fit: fill;
+  flex-shrink: 0;
 }
 
 @media (max-width: 899px) {

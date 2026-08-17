@@ -3,6 +3,7 @@ import * as THREE from "three";
 import {
   COUNTRY_ORDER,
   COUNTRY_THEMES,
+  FRANCE_FACE_BORDER_LAYOUT,
   SWISS_OFFICIAL_SIGN_VARIANTS,
   getCountryTheme,
 } from "./countryThemes";
@@ -165,6 +166,8 @@ describe("France default and face-band layout", () => {
 
   it("keeps a proportional inset red band at every commercial size", () => {
     const baseWidth = 1024;
+    expect(FRANCE_FACE_BORDER_LAYOUT.strokeWidth).toBeLessThan(0.07);
+    expect(FRANCE_FACE_BORDER_LAYOUT.inset).toBeGreaterThan(0.07);
     for (const size of Object.values(SIZES)) {
       const width = baseWidth;
       const height = Math.round(baseWidth / size.aspect);
@@ -172,8 +175,7 @@ describe("France default and face-band layout", () => {
       expect(layout.border).not.toBeNull();
       const minDim = Math.min(width, height);
       const strokeRatio = (layout.border?.strokeWidth ?? 0) / minDim;
-      expect(strokeRatio).toBeGreaterThan(0.08);
-      expect(strokeRatio).toBeLessThan(0.14);
+      expect(strokeRatio).toBeCloseTo(FRANCE_FACE_BORDER_LAYOUT.strokeWidth);
       const innerEdge = (layout.border?.inset ?? 0) + (layout.border?.strokeWidth ?? 0);
       expect(layout.printable.x).toBeGreaterThanOrEqual(innerEdge);
       expect(layout.printable.y).toBeGreaterThanOrEqual(innerEdge);

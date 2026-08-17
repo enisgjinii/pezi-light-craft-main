@@ -25,6 +25,33 @@ export interface RoadSignReference {
   note?: string;
 }
 
+/**
+ * Proportional EB10-style band on the CanvasTexture.
+ * Fractions of the shorter canvas edge so 25 / 35 / 120 cm stay related.
+ * Digital preview only — not an official EB10 millimetre specification.
+ */
+export interface FaceBorderLayout {
+  /** Cream gutter outside the red (fraction of the shorter canvas edge). */
+  inset: number;
+  /** Red stroke thickness (fraction of the shorter canvas edge). */
+  strokeWidth: number;
+  /** Gap between the inner red edge and printable text. */
+  innerPad: number;
+  /** Rounded-rect corner radius (fraction of the shorter canvas edge). */
+  radius: number;
+}
+
+/**
+ * France / PEZI framed look: thin red, inset so cream reads around the 3D housing.
+ * Previous preview used inset 0.05 / stroke 0.11 — too flush and too chunky at 25 cm.
+ */
+export const FRANCE_FACE_BORDER_LAYOUT: FaceBorderLayout = {
+  inset: 0.09,
+  strokeWidth: 0.044,
+  innerPad: 0.07,
+  radius: 0.1,
+};
+
 export interface CountryTheme {
   id: CountryId;
   label: string;
@@ -41,6 +68,8 @@ export interface CountryTheme {
    * Null: no distinctive inset band — DE/NL/CH keep their thin accent keyline.
    */
   faceBorder: string | null;
+  /** Band proportions. Null wherever `faceBorder` is null. */
+  faceBorderLayout: FaceBorderLayout | null;
   /** Fill-light colour when the lamp is on — related to the face, not a third identity */
   emissive: string;
   /** Emissive strength multiplier (0..1 relative scale) */
@@ -77,6 +106,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     lettering: DIGITAL_TRAFFIC_INK,
     accent: DIGITAL_TRAFFIC_RED,
     faceBorder: DIGITAL_TRAFFIC_RED,
+    faceBorderLayout: FRANCE_FACE_BORDER_LAYOUT,
     emissive: "#ffe9bb",
     emissiveIntensity: 0.66,
     roadSignReference: {
@@ -89,7 +119,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
       ],
       paletteBasis: ["RAL 3020 Traffic Red", "RAL 9016 Traffic White", "RAL 9017 Traffic Black"],
       authenticity: "official-inspired",
-      note: "White/cream face, thick red inset border, black lettering. HEX is an sRGB/Three.js preview, not an official RAL conversion. The live face is a warm cream to match the illuminated PEZI product, not optical-white sheeting.",
+      note: "Cream face with a thin red inset border framed inside the white housing, black lettering. HEX is an sRGB/Three.js preview, not an official RAL conversion. The live face is a warm cream to match the illuminated PEZI product, not optical-white sheeting. Border proportions are a digital approximation, not official EB10 stroke millimetres.",
     },
   },
   germany: {
@@ -102,6 +132,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     lettering: DIGITAL_TRAFFIC_INK,
     accent: DIGITAL_TRAFFIC_INK,
     faceBorder: null,
+    faceBorderLayout: null,
     emissive: "#f0c014",
     emissiveIntensity: 0.88,
     roadSignReference: {
@@ -127,6 +158,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     lettering: DIGITAL_TRAFFIC_WHITE,
     accent: DIGITAL_TRAFFIC_WHITE,
     faceBorder: null,
+    faceBorderLayout: null,
     emissive: "#2a76c4",
     emissiveIntensity: 0.78,
     roadSignReference: {
@@ -151,6 +183,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     lettering: DIGITAL_TRAFFIC_WHITE,
     accent: DIGITAL_TRAFFIC_WHITE,
     faceBorder: null,
+    faceBorderLayout: null,
     emissive: "#dcdcdc",
     emissiveIntensity: 0.72,
     roadSignReference: {

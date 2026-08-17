@@ -10,11 +10,18 @@ import {
 } from "react";
 import { createElement } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, ContactShadows } from "@react-three/drei";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { applyConfiguratorColorManagement } from "@/lib/configurator/colorPipeline";
+import {
+  contactShadowOpacity,
+  roomHemisphere,
+  roomKeyLight,
+  roomRimLight,
+  stageSurface,
+} from "@/lib/configurator/lampLighting";
 import { LightboxModel } from "./LightboxModel";
 import { getStackLayout } from "./lightboxLayout";
 import { useConfigurator } from "@/store/configurator";
@@ -65,7 +72,10 @@ export function ConfiguratorScene({
 
   const mobile = useIsMobile();
   const night = environmentMode === "night";
-  const stageColor = night ? "#0c0a09" : "#f4ede3";
+  const stage = stageSurface(night);
+  const hemisphere = roomHemisphere(night);
+  const key = roomKeyLight(night);
+  const rim = roomRimLight(night);
   const panelDims = panels.map((panel) => getSignDimensions(SIZES[panel.size]));
   const {
     totalHeight: stackHeight,
@@ -81,24 +91,32 @@ export function ConfiguratorScene({
 
   return (
     <SceneCanvas mobile={mobile}>
-      <color attach="background" args={[stageColor]} />
-      <fog attach="fog" args={[stageColor, radius * 3.6, radius * 11]} />
+      <color attach="background" args={[stage.background]} />
+      <fog attach="fog" args={[stage.background, radius * (night ? 4.4 : 3.8), radius * 13]} />
       <CanvasContextGuard onContextLost={onContextLost} />
 
       <CameraRig radius={radius} centerX={centerX} mobile={mobile} />
 
-      <ambientLight intensity={night ? 0.12 : 0.42} />
-      <directionalLight
-        castShadow={!mobile}
-        position={[radius * 1.9, radius * 2.8, radius * 2.35]}
-        intensity={night ? 0.22 : 1.18}
-        shadow-mapSize={[2048, 2048]}
-        shadow-bias={-0.0001}
+      {/* Hemisphere fill instead of studio IBL so day is a bright room, not a CAD HDR. */}
+      <hemisphereLight
+        color={hemisphere.color}
+        groundColor={hemisphere.groundColor}
+        intensity={hemisphere.intensity}
       />
       <directionalLight
-        position={[-radius * 1.8, radius * 1.05, -radius * 1.1]}
-        intensity={night ? 0.06 : 0.32}
-        color={night ? "#b7b0a8" : "#f2dcc2"}
+        castShadow={!mobile}
+        position={[radius * 1.35, radius * 2.15, radius * 1.7]}
+        intensity={key.intensity}
+        color={key.color}
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.00018}
+        shadow-normalBias={0.03}
+        shadow-intensity={key.shadowIntensity}
+      />
+      <directionalLight
+        position={[-radius * 2.1, radius * 0.85, radius * 0.35]}
+        intensity={rim.intensity}
+        color={rim.color}
       />
 
       <Suspense fallback={null}>
@@ -109,17 +127,25 @@ export function ConfiguratorScene({
           powerType={powerType}
           artwork={artwork}
           animationRevision={animationRevision}
+          advancedLighting={!mobile}
         />
       </Suspense>
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow>
         <circleGeometry args={[radius * 5.5, 96]} />
-        <meshStandardMaterial
-          color={night ? "#171310" : "#e7ddd0"}
-          roughness={0.96}
-          metalness={0.02}
-        />
+        <meshStandardMaterial color={stage.ground} roughness={0.96} metalness={0} />
       </mesh>
+      {!mobile ? (
+        <ContactShadows
+          position={[centerX, 0.001, 0]}
+          opacity={contactShadowOpacity(night, lightEnabled)}
+          scale={Math.max(stackWidth * 2.4, 2.2)}
+          blur={2.8}
+          far={0.65}
+          resolution={512}
+          color="#1a1410"
+        />
+      ) : null}
       {!mobile && night && lightEnabled && <LampBloom />}
 
       <OrbitControls
@@ -188,9 +214,9 @@ function LampBloom() {
     EffectComposer as never,
     { multisampling: 4, enableNormalPass: false },
     createElement(Bloom, {
-      intensity: 0.08,
-      luminanceThreshold: 0.92,
-      luminanceSmoothing: 0.18,
+      intensity: 0.045,
+      luminanceThreshold: 0.97,
+      luminanceSmoothing: 0.28,
       mipmapBlur: true,
     }),
   );

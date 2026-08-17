@@ -11,6 +11,9 @@ import { parseArtworkReference } from "../artworkRef";
 import { evaluateCheckout } from "../checkout";
 import { isTrustedNavigateUrl } from "../embed";
 import { sanitizeLog } from "../log";
+import { FLAG_SRC, countryFlag } from "../flags";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const base: CartInput = {
   country: "germany",
@@ -218,6 +221,19 @@ describe("schema contract", () => {
       panels: [{ id: "p1", country: "france", size: "s35", customText: "OK", fontScale: 1 }],
     });
     expect(parsed.panels[0]?.country).toBe("france");
+  });
+  it("maps France to a local vertical blue-white-red flag, not CH or a CDN", () => {
+    expect(countryFlag("france")).toBe("fr");
+    expect(FLAG_SRC.fr).toBe("/flags/fr.svg");
+    expect(FLAG_SRC.fr).not.toMatch(/flagcdn|wikipedia|emoji/i);
+
+    const svg = readFileSync(resolve(process.cwd(), "public/flags/fr.svg"), "utf8");
+    expect(svg).toContain('viewBox="0 0 3 2"');
+    expect(svg).toMatch(/x="0"[^>]*fill="#002395"/);
+    expect(svg).toMatch(/x="1"[^>]*fill="#FFFFFF"/);
+    expect(svg).toMatch(/x="2"[^>]*fill="#ED2939"/);
+    expect(svg).not.toMatch(/\by="10"/);
+    expect(svg).not.toMatch(/currentColor|flagcdn|wikipedia/i);
   });
   it("rejects unsupported configuration versions", () => {
     const parsed = configurationSchema.safeParse({

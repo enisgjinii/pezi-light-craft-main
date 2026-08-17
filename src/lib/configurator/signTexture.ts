@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import type { CountryTheme } from "@/config/countryThemes";
+import { FRANCE_FACE_BORDER_LAYOUT, type CountryTheme } from "@/config/countryThemes";
 import { SIGN_TEXTURE_COLOR_SPACE } from "./colorPipeline";
+import { EMISSIVE_MASK_COLORS, hexLuminance } from "./lampLighting";
 import { layoutText } from "./textLayout";
 
 export interface SignTextureOptions {
@@ -26,18 +27,20 @@ export interface SignFaceLayout {
 /**
  * Printable area and optional EB10-style inset band.
  * Thickness is keyed to the shorter canvas edge so 25 / 35 / 120 cm stay proportional.
+ * France proportions live on the theme (`faceBorderLayout`); DE/NL/CH omit the band.
  */
 export function getSignFaceLayout(
   width: number,
   height: number,
-  theme: Pick<CountryTheme, "faceBorder">,
+  theme: Pick<CountryTheme, "faceBorder" | "faceBorderLayout">,
 ): SignFaceLayout {
   if (theme.faceBorder) {
     const minDim = Math.min(width, height);
-    const inset = minDim * 0.05;
-    const strokeWidth = minDim * 0.11;
-    const innerPad = minDim * 0.075;
-    const radius = minDim * 0.16;
+    const proportions = theme.faceBorderLayout ?? FRANCE_FACE_BORDER_LAYOUT;
+    const inset = minDim * proportions.inset;
+    const strokeWidth = minDim * proportions.strokeWidth;
+    const innerPad = minDim * proportions.innerPad;
+    const radius = minDim * proportions.radius;
     const total = inset + strokeWidth + innerPad;
     return {
       printable: {
@@ -174,12 +177,52 @@ export function drawSignFace(
   }
 }
 
-export function createSignTexture(options: SignTextureOptions): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  drawSignFace(canvas, options);
+/** White diffuser glow; lettering / red band stay opaque on the emissive map. */
+export function toEmissiveMaskTheme(theme: CountryTheme): CountryTheme {
+  const lightLettering = hexLuminance(theme.lettering) > 140;
+  return {
+    ...theme,
+    face: EMISSIVE_MASK_COLORS.glow,
+    lettering: lightLettering
+      ? EMISSIVE_MASK_COLORS.lightLettering
+      : EMISSIVE_MASK_COLORS.opaqueInk,
+    accent: EMISSIVE_MASK_COLORS.opaqueInk,
+    faceBorder: theme.faceBorder ? EMISSIVE_MASK_COLORS.borderBlock : null,
+    emissive: EMISSIVE_MASK_COLORS.glow,
+  };
+}
+
+function textureFromCanvas(canvas: HTMLCanvasElement): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = SIGN_TEXTURE_COLOR_SPACE;
   texture.anisotropy = 8;
   texture.needsUpdate = true;
   return texture;
+}
+
+export function createSignTexture(options: SignTextureOptions): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  drawSignFace(canvas, options);
+  return textureFromCanvas(canvas);
+}
+
+export interface SignFaceMaps {
+  albedo: THREE.CanvasTexture;
+  emissiveMask: THREE.CanvasTexture;
+}
+
+/** Albedo graphics plus a luminance mask so only the diffuser glows. */
+export function createSignMaps(options: SignTextureOptions): SignFaceMaps {
+  const albedoCanvas = document.createElement("canvas");
+  drawSignFace(albedoCanvas, options);
+  const maskCanvas = document.createElement("canvas");
+  drawSignFace(maskCanvas, {
+    ...options,
+    theme: toEmissiveMaskTheme(options.theme),
+    artwork: null,
+  });
+  return {
+    albedo: textureFromCanvas(albedoCanvas),
+    emissiveMask: textureFromCanvas(maskCanvas),
+  };
 }

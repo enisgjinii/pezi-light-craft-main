@@ -4,8 +4,14 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { getCountryTheme } from "@/config/countryThemes";
 import { NO_EMISSIVE_COLOR, SIGN_FACE_ALBEDO_MULTIPLIER } from "@/lib/configurator/colorPipeline";
+import {
+  LAMP_MATERIAL,
+  faceEmissiveIntensity,
+  housingLightLeak,
+  lampFillIntensity,
+} from "@/lib/configurator/lampLighting";
 import { SIZES, getSignDimensions, type SizeId } from "@/config/sizes";
-import { createSignTexture } from "@/lib/configurator/signTexture";
+import { createSignMaps } from "@/lib/configurator/signTexture";
 import type { PowerType } from "@/config/product";
 import type { ConfiguratorPanel } from "@/store/configurator";
 import { getStackLayout } from "./lightboxLayout";
@@ -17,6 +23,8 @@ interface Props {
   powerType: PowerType;
   artwork: HTMLImageElement | null;
   animationRevision: number;
+  /** Desktop keeps physical materials + rect-area fill; mobile stays readable with emissive only. */
+  advancedLighting: boolean;
 }
 
 const MODEL_URLS = Object.values(SIZES).map((size) => size.modelUrl);
@@ -27,17 +35,49 @@ if (typeof window !== "undefined") {
   }
 }
 
-/** Face emission only; day/night never changes theme colours. */
-function faceEmissiveIntensity(lightEnabled: boolean, night: boolean, themeIntensity: number) {
-  if (!lightEnabled) return 0;
-  // Night lifts the existing palette; it must not bleach yellow or neon the Dutch blue.
-  return (night ? 0.34 : 0.11) * themeIntensity;
+function createHousingMaterial(advancedLighting: boolean): THREE.MeshStandardMaterial {
+  if (advancedLighting) {
+    return new THREE.MeshPhysicalMaterial({
+      color: SIGN_FACE_ALBEDO_MULTIPLIER,
+      roughness: LAMP_MATERIAL.housingRoughness,
+      metalness: LAMP_MATERIAL.housingMetalness,
+      specularIntensity: LAMP_MATERIAL.housingSpecular,
+    });
+  }
+  return new THREE.MeshStandardMaterial({
+    color: SIGN_FACE_ALBEDO_MULTIPLIER,
+    roughness: LAMP_MATERIAL.housingRoughness,
+    metalness: LAMP_MATERIAL.housingMetalness,
+  });
 }
 
-function lampFillIntensity(lightEnabled: boolean, night: boolean, kind: "area" | "point") {
-  if (!lightEnabled) return 0;
-  if (kind === "area") return night ? 0.28 : 0.1;
-  return night ? 0.05 : 0.018;
+function createFaceMaterial(advancedLighting: boolean): THREE.MeshStandardMaterial {
+  if (advancedLighting) {
+    return new THREE.MeshPhysicalMaterial({
+      color: SIGN_FACE_ALBEDO_MULTIPLIER,
+      roughness: LAMP_MATERIAL.faceRoughness,
+      metalness: LAMP_MATERIAL.faceMetalness,
+      clearcoat: LAMP_MATERIAL.faceClearcoat,
+      clearcoatRoughness: LAMP_MATERIAL.faceClearcoatRoughness,
+      ior: LAMP_MATERIAL.faceIor,
+      specularIntensity: 0.35,
+    });
+  }
+  return new THREE.MeshStandardMaterial({
+    color: SIGN_FACE_ALBEDO_MULTIPLIER,
+    roughness: LAMP_MATERIAL.faceRoughness,
+    metalness: LAMP_MATERIAL.faceMetalness,
+  });
+}
+
+function interiorFillIntensity(
+  lightEnabled: boolean,
+  night: boolean,
+  themeIntensity: number,
+  advancedLighting: boolean,
+): number {
+  const intensity = lampFillIntensity(lightEnabled, night, "interior", themeIntensity);
+  return advancedLighting ? intensity : intensity * 2.1;
 }
 
 /**
@@ -51,6 +91,7 @@ export function LightboxModel({
   powerType,
   artwork,
   animationRevision,
+  advancedLighting,
 }: Props) {
   const textureSignature = panels
     .map(
@@ -68,7 +109,7 @@ export function LightboxModel({
           option,
           dims: getSignDimensions(option),
           theme,
-          texture: createSignTexture({
+          maps: createSignMaps({
             theme,
             text: panel.customText,
             fontScale: panel.fontScale,
@@ -84,8 +125,9 @@ export function LightboxModel({
 
   useEffect(
     () => () => {
-      textures.forEach(({ texture }) => {
-        texture.dispose();
+      textures.forEach(({ maps }) => {
+        maps.albedo.dispose();
+        maps.emissiveMask.dispose();
       });
     },
     [textures],
@@ -98,6 +140,7 @@ export function LightboxModel({
       lightEnabled={lightEnabled}
       night={night}
       powerType={powerType}
+      advancedLighting={advancedLighting}
     />
   );
 }
@@ -107,7 +150,7 @@ interface ModelEntry {
   option: (typeof SIZES)[SizeId];
   dims: ReturnType<typeof getSignDimensions>;
   theme: ReturnType<typeof getCountryTheme>;
-  texture: THREE.Texture;
+  maps: { albedo: THREE.Texture; emissiveMask: THREE.Texture };
 }
 
 interface AssetProps {
@@ -115,6 +158,7 @@ interface AssetProps {
   lightEnabled: boolean;
   night: boolean;
   powerType: PowerType;
+  advancedLighting: boolean;
 }
 
 const getSkyDropY = (totalHeight: number) => totalHeight + Math.max(totalHeight * 0.75, 1.4);
@@ -133,7 +177,7 @@ type PositionAnimation = {
   startAt: number;
 };
 
-function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
+function AssetLightbox({ models, lightEnabled, night, powerType, advancedLighting }: AssetProps) {
   const cloneKey = models.map(({ panel }) => `${panel.id}:${panel.size}`).join("|");
   const urls = useMemo(
     () => models.map(({ option }) => option.modelUrl),
@@ -159,24 +203,16 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
           object.castShadow = true;
           object.receiveShadow = true;
           object.material = [
-            new THREE.MeshStandardMaterial({
-              color: SIGN_FACE_ALBEDO_MULTIPLIER,
-              roughness: 0.68,
-              metalness: 0.08,
-            }),
-            new THREE.MeshStandardMaterial({
-              color: SIGN_FACE_ALBEDO_MULTIPLIER,
-              roughness: 0.55,
-              metalness: 0.02,
-            }),
+            createHousingMaterial(advancedLighting),
+            createFaceMaterial(advancedLighting),
           ];
         }
       });
       return { clone, dims };
     });
-    // Size/identity only — text and colour updates patch materials below.
+    // Size/identity/quality only — text and colour updates patch materials below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cloneKey, sceneRevision]);
+  }, [advancedLighting, cloneKey, sceneRevision]);
 
   useEffect(() => {
     clones.forEach(({ clone }, index) => {
@@ -188,15 +224,15 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
         const face = object.material[1];
         if (body instanceof THREE.MeshStandardMaterial) {
           body.color.set(entry.theme.frame);
-          body.emissive.set(NO_EMISSIVE_COLOR);
-          body.emissiveIntensity = 0;
+          body.emissive.set(lightEnabled ? entry.theme.emissive : NO_EMISSIVE_COLOR);
+          body.emissiveIntensity = housingLightLeak(lightEnabled, night);
         }
         if (face instanceof THREE.MeshStandardMaterial) {
-          // White albedo/emissive multipliers: country colour lives only in the sRGB texture.
-          face.map = entry.texture;
-          face.emissiveMap = entry.texture;
+          // Albedo carries country graphics; emissive mask is white diffuser + opaque print.
+          face.map = entry.maps.albedo;
+          face.emissiveMap = entry.maps.emissiveMask;
           face.color.set(SIGN_FACE_ALBEDO_MULTIPLIER);
-          face.emissive.set(SIGN_FACE_ALBEDO_MULTIPLIER);
+          face.emissive.set(entry.theme.emissive);
           face.emissiveIntensity = faceEmissiveIntensity(
             lightEnabled,
             night,
@@ -357,19 +393,31 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
             <group rotation={[0, 0, -Math.PI / 2]} scale={panelScaleVector}>
               <primitive object={clone} />
             </group>
-            <rectAreaLight
-              position={[0, 0, panelDims.depth * 0.62]}
-              rotation={[0, Math.PI, 0]}
-              width={panelDims.width * 0.9}
-              height={panelDims.height * 0.72}
-              color={entry.theme.emissive}
-              intensity={lampFillIntensity(lightEnabled, night, "area")}
-            />
+            {advancedLighting ? (
+              <rectAreaLight
+                position={[0, 0, panelDims.depth * 0.51]}
+                rotation={[0, Math.PI, 0]}
+                width={panelDims.width * 0.92}
+                height={panelDims.height * 0.78}
+                color={entry.theme.emissive}
+                intensity={lampFillIntensity(
+                  lightEnabled,
+                  night,
+                  "area",
+                  entry.theme.emissiveIntensity,
+                )}
+              />
+            ) : null}
             <pointLight
-              position={[0, 0, panelDims.depth * 0.2]}
+              position={[0, 0, -panelDims.depth * 0.08]}
               color={entry.theme.emissive}
-              intensity={lampFillIntensity(lightEnabled, night, "point")}
-              distance={panelDims.width * 2.1}
+              intensity={interiorFillIntensity(
+                lightEnabled,
+                night,
+                entry.theme.emissiveIntensity,
+                advancedLighting,
+              )}
+              distance={Math.max(panelDims.width, panelDims.height) * 1.15}
               decay={2}
             />
             {isBase && powerType === "plug" ? <PowerCable dims={panelDims} /> : null}

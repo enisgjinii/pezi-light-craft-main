@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 30">
-  <rect width="13.34" height="30" x="0" fill="#002395"/>
-  <rect width="13.34" height="30" x="13.33" fill="#fff"/>
-  <rect width="13.34" height="30" x="26.66" fill="#ED2939"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2" width="40" height="30" preserveAspectRatio="none">
+  <rect width="1" height="2" x="0" fill="#002395"/>
+  <rect width="1" height="2" x="1" fill="#FFFFFF"/>
+  <rect width="1" height="2" x="2" fill="#ED2939"/>
 </svg>
