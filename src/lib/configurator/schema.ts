@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TEXT_LIMITS } from "@/config/product";
 import { SIZE_ORDER, type SizeId } from "@/config/sizes";
+import { panelTextFitsPreview } from "./signFace";
 
 export const CONFIGURATION_VERSION = 1 as const;
 
@@ -44,6 +45,16 @@ export const configurationSchema = z
         path: ["panels"],
       });
     }
+    const hasArtwork = Boolean(value.artworkReference);
+    value.panels.forEach((panel, index) => {
+      if (!panelTextFitsPreview(panel, hasArtwork)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Custom text does not fit the printable area.",
+          path: ["panels", index, "customText"],
+        });
+      }
+    });
   });
 
 export type ConfigurationPayload = z.infer<typeof configurationSchema>;

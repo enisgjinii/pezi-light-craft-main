@@ -25,6 +25,9 @@ final class Pezi_Configurator_Artwork
         add_action('admin_post_pezi_artwork', array(__CLASS__, 'download'));
         add_action('woocommerce_before_delete_order', array(__CLASS__, 'protect_order_files'), 10, 1);
         add_action('before_delete_post', array(__CLASS__, 'protect_order_files_post'), 10, 1);
+        if (! wp_next_scheduled(self::CRON_HOOK)) {
+            wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', self::CRON_HOOK);
+        }
     }
 
     public static function allowed_mimes()
@@ -217,6 +220,95 @@ final class Pezi_Configurator_Artwork
             }
             wp_delete_attachment((int) $attach_id, true);
         }
+    }
+
+    /**
+     * Accurate pending / on-order counts for admin. Never invent numbers.
+     *
+     * @return array{pending:int,on_order:int}
+     */
+    public static function counts()
+    {
+        return array(
+            'pending'  => self::count_meta(self::META_PENDING, '1'),
+            'on_order' => self::count_meta(self::META_ON_ORDER, '1'),
+        );
+    }
+
+    private static function count_meta($key, $value)
+    {
+        $query = new WP_Query(
+            array(
+                'post_type'              => 'attachment',
+                'post_status'            => array('pending', 'private', 'inherit', 'draft'),
+                'posts_per_page'         => 1,
+                'fields'                 => 'ids',
+                'no_found_rows'          => false,
+                'update_post_meta_cache' => false,
+                'update_post_term_cache' => false,
+                'meta_query'             => array(
+                    'relation' => 'AND',
+                    array(
+                        'key'   => self::META_FLAG,
+                        'value' => '1',
+                    ),
+                    array(
+                        'key'   => $key,
+                        'value' => $value,
+                    ),
+                ),
+            )
+        );
+        return (int) $query->found_posts;
+    }
+
+    /**
+     * Explicit admin action only: delete pending PEZI artwork, never order files.
+     *
+     * @return int Number of attachments deleted.
+     */
+    public static function clear_pending()
+    {
+        $deleted = 0;
+        for ($pass = 0; $pass < 10; $pass++) {
+            $batch = 0;
+            $query = new WP_Query(
+                array(
+                    'post_type'              => 'attachment',
+                    'post_status'            => array('pending', 'private', 'inherit', 'draft'),
+                    'posts_per_page'         => 100,
+                    'fields'                 => 'ids',
+                    'no_found_rows'          => true,
+                    'update_post_meta_cache' => true,
+                    'update_post_term_cache' => false,
+                    'meta_query'             => array(
+                        'relation' => 'AND',
+                        array(
+                            'key'   => self::META_FLAG,
+                            'value' => '1',
+                        ),
+                        array(
+                            'key'   => self::META_PENDING,
+                            'value' => '1',
+                        ),
+                    ),
+                )
+            );
+            foreach ($query->posts as $attach_id) {
+                $attach_id = (int) $attach_id;
+                if (get_post_meta($attach_id, self::META_ON_ORDER, true) === '1') {
+                    continue;
+                }
+                if (wp_delete_attachment($attach_id, true)) {
+                    $deleted++;
+                    $batch++;
+                }
+            }
+            if ($batch < 1) {
+                break;
+            }
+        }
+        return $deleted;
     }
 
     public static function can_download()

@@ -1,9 +1,8 @@
-import { TEXT_LIMITS } from "@/config/product";
-import { SIZES, getSignDimensions, type SizeId } from "@/config/sizes";
+import type { SizeId } from "@/config/sizes";
 import { purchasableCatalogId } from "@/config/catalog";
 import { isValidStackOrder } from "./schema";
-import { layoutText } from "./textLayout";
 import { parseArtworkReference } from "./artworkRef";
+import { panelTextFitsPreview } from "./signFace";
 import type { PowerType } from "@/config/product";
 import type { ConfiguratorPanel, UploadedArtwork } from "@/store/configurator";
 
@@ -35,20 +34,18 @@ export interface CheckoutInput {
   cartIntegrationAvailable: boolean;
 }
 
+export function hasActiveArtwork(artwork: UploadedArtwork | null): boolean {
+  return Boolean(
+    artwork &&
+    (artwork.status === "ready" || artwork.status === "uploading" || artwork.status === "reading"),
+  );
+}
+
 export function panelTextFits(
-  panel: Pick<ConfiguratorPanel, "customText" | "fontScale" | "size">,
+  panel: Pick<ConfiguratorPanel, "customText" | "fontScale" | "size" | "country">,
+  hasArtwork = false,
 ): boolean {
-  const rawLines = panel.customText.split("\n").length;
-  if (panel.customText.length > TEXT_LIMITS.maxCharacters) return false;
-  if (rawLines > TEXT_LIMITS.maxLines) return false;
-  const dims = getSignDimensions(SIZES[panel.size]);
-  const layout = layoutText({
-    text: panel.customText,
-    boxWidth: dims.width,
-    boxHeight: dims.height * 0.8,
-    fontScale: panel.fontScale,
-  });
-  return !layout.overflow;
+  return panelTextFitsPreview(panel, hasArtwork);
 }
 
 /** A size can check out when Woo has a purchasable id — variation or simple product. */
@@ -64,7 +61,7 @@ export function evaluateCheckout(input: CheckoutInput): CheckoutValidity {
   }
 
   for (const panel of input.panels) {
-    if (!panelTextFits(panel)) {
+    if (!panelTextFits(panel, hasActiveArtwork(input.artwork))) {
       errors.push({ code: "text_overflow", panelId: panel.id });
     }
     if (!hasCatalogMapping(panel.size, input.powerType)) {

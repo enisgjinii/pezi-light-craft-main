@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { useArtwork } from "@/lib/configurator/useArtwork";
-import { SceneStage } from "@/components/configurator/Scene";
 import { ConfigPanel } from "@/components/configurator/ConfigPanel";
 import { I18nProvider } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n-context";
 import { reportEmbedHeight } from "@/lib/configurator/embed";
 import { m } from "framer-motion";
+
+const SceneStage = lazy(async () => {
+  const mod = await import("@/components/configurator/Scene");
+  return { default: mod.SceneStage };
+});
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,6 +39,15 @@ export const Route = createFileRoute("/")({
   }),
   component: ConfiguratorPage,
 });
+
+function SceneFallback() {
+  const { t } = useI18n();
+  return (
+    <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+      {t.preparingPreview}
+    </div>
+  );
+}
 
 function ConfiguratorPage() {
   return (
@@ -75,7 +89,9 @@ function ConfiguratorPageContent() {
         <span className="cfg-stage__brand" aria-hidden="true">
           pezi
         </span>
-        <SceneStage artwork={image} />
+        <Suspense fallback={<SceneFallback />}>
+          <SceneStage artwork={image} />
+        </Suspense>
       </m.div>
       <m.aside
         className="cfg-sidebar"

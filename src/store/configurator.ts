@@ -143,7 +143,9 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
   patchArtwork: (patch) => {
     const current = get().uploadedArtwork;
     if (!current) return;
-    set({ uploadedArtwork: { ...current, ...patch } });
+    const next = { ...current, ...patch };
+    if (current.previewUrl && current.previewUrl !== next.previewUrl) revoke(current);
+    set({ uploadedArtwork: next });
   },
   setPrice: (price) => set({ price }),
   updatePanel: (id, patch) =>

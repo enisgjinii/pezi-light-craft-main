@@ -9,6 +9,7 @@
  * Requires PHP: 7.4
  * WC requires at least: 8.0
  * WC tested up to: 9.9
+ * Requires Plugins: woocommerce
  * Text Domain: pezi-configurator
  *
  * @package Pezi_Configurator
@@ -25,6 +26,8 @@ define('PEZI_CONFIGURATOR_URL', plugin_dir_url(__FILE__));
 
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-settings.php';
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-artwork.php';
+require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-diagnostics.php';
+require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-admin.php';
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-rest.php';
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-cart.php';
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-embed.php';
@@ -48,6 +51,7 @@ add_action(
         Pezi_Configurator_REST::init();
         Pezi_Configurator_Cart::init();
         Pezi_Configurator_Embed::init();
+        Pezi_Configurator_Admin::init();
     }
 );
 

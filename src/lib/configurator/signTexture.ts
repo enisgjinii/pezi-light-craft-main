@@ -1,8 +1,17 @@
 import * as THREE from "three";
-import { FRANCE_FACE_BORDER_LAYOUT, type CountryTheme } from "@/config/countryThemes";
+import type { CountryTheme } from "@/config/countryThemes";
 import { SIGN_TEXTURE_COLOR_SPACE } from "./colorPipeline";
 import { EMISSIVE_MASK_COLORS, hexLuminance } from "./lampLighting";
 import { layoutText } from "./textLayout";
+import {
+  ARTWORK_TEXT_HEIGHT_RATIO,
+  SIGN_FACE_TEXTURE_WIDTH,
+  getSignFaceLayout,
+  type SignFaceLayout,
+} from "./signFace";
+
+export { ARTWORK_TEXT_HEIGHT_RATIO, SIGN_FACE_TEXTURE_WIDTH, getSignFaceLayout };
+export type { SignFaceLayout };
 
 export interface SignTextureOptions {
   theme: CountryTheme;
@@ -10,53 +19,6 @@ export interface SignTextureOptions {
   fontScale: number;
   aspect: number;
   artwork: HTMLImageElement | null;
-}
-
-const BASE_WIDTH = 1024;
-
-export interface SignFaceLayout {
-  printable: { x: number; y: number; w: number; h: number };
-  border: {
-    color: string;
-    inset: number;
-    strokeWidth: number;
-    radius: number;
-  } | null;
-}
-
-/**
- * Printable area and optional EB10-style inset band.
- * Thickness is keyed to the shorter canvas edge so 25 / 35 / 120 cm stay proportional.
- * France proportions live on the theme (`faceBorderLayout`); DE/NL/CH omit the band.
- */
-export function getSignFaceLayout(
-  width: number,
-  height: number,
-  theme: Pick<CountryTheme, "faceBorder" | "faceBorderLayout">,
-): SignFaceLayout {
-  if (theme.faceBorder) {
-    const minDim = Math.min(width, height);
-    const proportions = theme.faceBorderLayout ?? FRANCE_FACE_BORDER_LAYOUT;
-    const inset = minDim * proportions.inset;
-    const strokeWidth = minDim * proportions.strokeWidth;
-    const innerPad = minDim * proportions.innerPad;
-    const radius = minDim * proportions.radius;
-    const total = inset + strokeWidth + innerPad;
-    return {
-      printable: {
-        x: total,
-        y: total,
-        w: Math.max(1, width - total * 2),
-        h: Math.max(1, height - total * 2),
-      },
-      border: { color: theme.faceBorder, inset, strokeWidth, radius },
-    };
-  }
-  const pad = width * 0.045;
-  return {
-    printable: { x: pad * 2, y: pad * 2, w: width - pad * 4, h: height - pad * 4 },
-    border: null,
-  };
 }
 
 function strokeRoundRect(
@@ -116,8 +78,8 @@ export function drawSignFace(
   canvas: HTMLCanvasElement,
   { theme, text, fontScale, aspect, artwork }: SignTextureOptions,
 ): void {
-  const width = BASE_WIDTH;
-  const height = Math.round(BASE_WIDTH / aspect);
+  const width = SIGN_FACE_TEXTURE_WIDTH;
+  const height = Math.round(SIGN_FACE_TEXTURE_WIDTH / aspect);
   canvas.width = width;
   canvas.height = height;
 
@@ -152,7 +114,7 @@ export function drawSignFace(
   if (!trimmed) return;
 
   // Text occupies the lower portion when artwork is present, otherwise the box.
-  const textBoxH = artwork ? areaH * 0.3 : areaH;
+  const textBoxH = artwork ? areaH * ARTWORK_TEXT_HEIGHT_RATIO : areaH;
   const textBoxY = artwork ? areaY + areaH - textBoxH : areaY;
 
   const { lines, fontSize } = layoutText({

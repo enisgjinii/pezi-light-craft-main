@@ -9,6 +9,21 @@ export function parentOriginFromReferrer(): string | null {
   }
 }
 
+export function trustedParentOrigin(
+  allowedHosts = STORE_HOSTS,
+  referrerOrigin = parentOriginFromReferrer(),
+): string | null {
+  if (!referrerOrigin) return null;
+  try {
+    const parsed = new URL(referrerOrigin);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (!allowedHosts.has(parsed.hostname)) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 export function isTrustedNavigateUrl(url: string, allowedHosts = STORE_HOSTS): boolean {
   try {
     const parsed = new URL(
@@ -24,8 +39,10 @@ export function isTrustedNavigateUrl(url: string, allowedHosts = STORE_HOSTS): b
 
 export function requestParentNavigate(url: string): void {
   if (typeof window === "undefined") return;
+  if (!isTrustedNavigateUrl(url)) return;
   if (window.parent && window.parent !== window) {
-    const origin = parentOriginFromReferrer() ?? "*";
+    const origin = trustedParentOrigin();
+    if (!origin) return;
     window.parent.postMessage({ type: "pezi-navigate", url }, origin);
     return;
   }
@@ -35,7 +52,8 @@ export function requestParentNavigate(url: string): void {
 export function reportEmbedHeight(height: number): void {
   if (typeof window === "undefined") return;
   if (!window.parent || window.parent === window) return;
-  const origin = parentOriginFromReferrer() ?? "*";
+  const origin = trustedParentOrigin();
+  if (!origin) return;
   window.parent.postMessage({ type: "pezi-embed-height", height }, origin);
 }
 

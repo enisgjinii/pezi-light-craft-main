@@ -106,13 +106,24 @@ export function useArtwork() {
       try {
         const previewUrl =
           kind === "pdf" ? await renderPdfFirstPage(file) : URL.createObjectURL(file);
-        const element = await loadImageElement(previewUrl);
-        if (generation !== generationRef.current) {
+        try {
+          const element = await loadImageElement(previewUrl);
+          if (generation !== generationRef.current) {
+            if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+            return;
+          }
+          setImage(element);
+          patchArtwork({ previewUrl, status: "uploading" });
+        } catch (error) {
           if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+          if (generation !== generationRef.current) return;
+          console.error(error);
+          patchArtwork({
+            status: "error",
+            error: "preview",
+          });
           return;
         }
-        setImage(element);
-        patchArtwork({ previewUrl, status: "uploading" });
       } catch (error) {
         if (generation !== generationRef.current) return;
         console.error(error);

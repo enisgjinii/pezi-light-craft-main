@@ -9,7 +9,8 @@ import { TEXT_LIMITS } from "@/config/product";
 import { purchasableCatalogId, resolveCatalogTarget } from "@/config/catalog";
 import { parseArtworkReference } from "../artworkRef";
 import { evaluateCheckout } from "../checkout";
-import { isTrustedNavigateUrl } from "../embed";
+import { isTrustedNavigateUrl, trustedParentOrigin } from "../embed";
+import { getSignFaceLayout, panelTextFitsPreview, printableTextBox } from "../signFace";
 import { sanitizeLog } from "../log";
 import { FLAG_SRC, countryFlag } from "../flags";
 import { readFileSync } from "node:fs";
@@ -73,6 +74,31 @@ describe("layout fitting", () => {
   });
   it("handles empty text", () => {
     expect(layoutText({ text: "  ", boxWidth: 1, boxHeight: 1, fontScale: 1 }).lines).toEqual([]);
+  });
+  it("uses the 3D printable box, not the full housing, for checkout fit", () => {
+    const canvasWidth = 1024;
+    const canvasHeight = Math.round(canvasWidth / SIZES.s25.aspect);
+    const franceLayout = getSignFaceLayout(canvasWidth, canvasHeight, COUNTRY_THEMES.france);
+    const france = printableTextBox("s25", "france", false);
+    expect(france.boxWidth).toBe(franceLayout.printable.w);
+    expect(france.boxHeight).toBe(franceLayout.printable.h);
+    expect(france.boxWidth * france.boxHeight).toBeLessThan(canvasWidth * canvasHeight);
+
+    const germanyS35 = printableTextBox("s35", "germany", false);
+    const artworkBox = printableTextBox("s35", "germany", true);
+    expect(artworkBox.boxHeight).toBeCloseTo(germanyS35.boxHeight * 0.3, 5);
+
+    const scene = getSignDimensions(SIZES.s25);
+    expect(france.boxWidth / france.boxHeight).not.toBeCloseTo(
+      scene.width / (scene.height * 0.8),
+      1,
+    );
+    expect(
+      panelTextFitsPreview(
+        { customText: "PEZI", fontScale: 1, size: "s25", country: "france" },
+        false,
+      ),
+    ).toBe(true);
   });
 });
 
@@ -362,6 +388,12 @@ describe("embed and logs", () => {
     expect(isTrustedNavigateUrl("https://pezi.fr/cart/?pezi_add=abc")).toBe(true);
     expect(isTrustedNavigateUrl("https://evil.example/?next=https://pezi.fr")).toBe(false);
     expect(isTrustedNavigateUrl("javascript:alert(1)")).toBe(false);
+  });
+  it("never uses a wildcard parent origin for iframe messages", () => {
+    expect(trustedParentOrigin(undefined, null)).toBeNull();
+    expect(trustedParentOrigin(undefined, "https://evil.example")).toBeNull();
+    expect(trustedParentOrigin(undefined, "https://pezi.fr")).toBe("https://pezi.fr");
+    expect(trustedParentOrigin(undefined, "https://www.pezi.fr")).toBe("https://www.pezi.fr");
   });
   it("redacts secrets and restore tokens from logs", () => {
     expect(sanitizeLog("Authorization: Bearer super-secret pezi_add=tok123")).not.toMatch(

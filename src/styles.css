@@ -555,7 +555,8 @@
     gap: 0;
   }
   .cfg-icon-button {
-    min-width: 2.4rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
   .cfg-panel-card__body {
     padding-inline: 0.7rem;

@@ -21,13 +21,17 @@ import {
   ToggleButtonGroup,
 } from "@heroui/react";
 import { COUNTRY_ORDER, COUNTRY_THEMES } from "@/config/countryThemes";
-import { SIZES, allowedSizesForIndex, getSignDimensions } from "@/config/sizes";
+import { allowedSizesForIndex, SIZES } from "@/config/sizes";
 import { POWER_OPTIONS, TEXT_LIMITS } from "@/config/product";
 import { useConfigurator } from "@/store/configurator";
 import { buildCartPayload, toConfigurationPayload } from "@/lib/configurator/cartPayload";
 import { FLAG_SRC, countryFlag } from "@/lib/configurator/flags";
-import { layoutText } from "@/lib/configurator/textLayout";
-import { evaluateCheckout, firstCheckoutError } from "@/lib/configurator/checkout";
+import { panelPreviewTextLayout } from "@/lib/configurator/signFace";
+import {
+  evaluateCheckout,
+  firstCheckoutError,
+  hasActiveArtwork,
+} from "@/lib/configurator/checkout";
 import { stackHasSimplePowerProduct } from "@/lib/configurator/powerSupply";
 import { requestParentNavigate } from "@/lib/configurator/embed";
 import { OptionGroup } from "./OptionGroup";
@@ -229,13 +233,7 @@ function ConfigPanelContent({ artwork, onFile, onClearFile }: Props) {
         <div className="cfg-stack__list">
           <AnimatePresence initial={false}>
             {state.panels.map((panel, index) => {
-              const panelDims = getSignDimensions(SIZES[panel.size]);
-              const panelFit = layoutText({
-                text: panel.customText,
-                boxWidth: panelDims.width,
-                boxHeight: panelDims.height * 0.8,
-                fontScale: panel.fontScale,
-              });
+              const panelFit = panelPreviewTextLayout(panel, hasActiveArtwork(artwork));
               return (
                 <m.article
                   key={panel.id}

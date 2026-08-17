@@ -16,27 +16,66 @@ final class Pezi_Configurator_Settings
 
     public static function init()
     {
-        add_action('admin_menu', array(__CLASS__, 'menu'));
         add_action('admin_init', array(__CLASS__, 'register'));
+        add_filter('option_page_capability_pezi_configurator', array(__CLASS__, 'capability'));
+        add_filter('allowed_options', array(__CLASS__, 'allowed_options'));
+    }
+
+    /**
+     * Store managers when WooCommerce is present; otherwise administrators.
+     * Editors and authors are never granted this.
+     */
+    public static function capability()
+    {
+        if (class_exists('WooCommerce')) {
+            return 'manage_woocommerce';
+        }
+        return 'manage_options';
+    }
+
+    public static function user_can_manage()
+    {
+        return current_user_can(self::capability()) || current_user_can('manage_options');
+    }
+
+    /**
+     * Ensure the Settings API option group is writable with our capability.
+     *
+     * @param array $allowed Allowed options.
+     * @return array
+     */
+    public static function allowed_options($allowed)
+    {
+        if (! is_array($allowed)) {
+            return $allowed;
+        }
+        if (! isset($allowed['pezi_configurator']) || ! is_array($allowed['pezi_configurator'])) {
+            $allowed['pezi_configurator'] = array();
+        }
+        if (! in_array(self::OPTION, $allowed['pezi_configurator'], true)) {
+            $allowed['pezi_configurator'][] = self::OPTION;
+        }
+        return $allowed;
     }
 
     public static function defaults()
     {
         return array(
-            'configurator_url'  => 'https://pezi-light-craft-main.vercel.app',
-            'plugin_secret'     => '',
-            'allowed_origins'   => "https://pezi.fr\nhttps://www.pezi.fr\nhttps://pezi-light-craft-main.vercel.app",
-            'embed_on_products' => 0,
-            'hide_native_cart'  => 0,
-            'product_s25'       => 11215,
-            'product_s35'       => 11528,
-            'product_s120'      => 11611,
-            'var_s25_battery'   => 11428,
-            'var_s25_plug'      => 11429,
-            'var_s35_battery'   => 11529,
-            'var_s35_plug'      => 11530,
-            'var_s120_battery'  => 0,
-            'var_s120_plug'     => 0,
+            'configurator_url'      => 'https://pezi-light-craft-main.vercel.app',
+            'plugin_secret'         => '',
+            'allowed_origins'       => "https://pezi.fr\nhttps://www.pezi.fr\nhttps://pezi-light-craft-main.vercel.app",
+            'embed_on_products'     => 0,
+            'hide_native_cart'      => 0,
+            'product_s25'           => 11215,
+            'product_s35'           => 11528,
+            'product_s120'          => 11611,
+            'var_s25_battery'       => 11428,
+            'var_s25_plug'          => 11429,
+            'var_s35_battery'       => 11529,
+            'var_s35_plug'          => 11530,
+            'var_s120_battery'      => 0,
+            'var_s120_plug'         => 0,
+            's120_simple_confirmed' => 0,
         );
     }
 
@@ -75,6 +114,26 @@ final class Pezi_Configurator_Settings
     public static function secret_configured()
     {
         return self::plugin_secret() !== '';
+    }
+
+    /**
+     * Where the active secret comes from. Never includes the value.
+     *
+     * @return string wp-config|environment|settings|missing
+     */
+    public static function secret_source()
+    {
+        if (defined('PEZI_PLUGIN_SECRET') && is_string(PEZI_PLUGIN_SECRET) && PEZI_PLUGIN_SECRET !== '') {
+            return 'wp-config';
+        }
+        $from_env = getenv('PEZI_PLUGIN_SECRET');
+        if (is_string($from_env) && $from_env !== '') {
+            return 'environment';
+        }
+        if (trim((string) self::get('plugin_secret', '')) !== '') {
+            return 'settings';
+        }
+        return 'missing';
     }
 
     public static function catalog_target($size, $power)
@@ -133,17 +192,6 @@ final class Pezi_Configurator_Settings
         return $origin;
     }
 
-    public static function menu()
-    {
-        add_options_page(
-            __('PEZI Configurator', 'pezi-configurator'),
-            __('PEZI Configurator', 'pezi-configurator'),
-            'manage_options',
-            'pezi-configurator',
-            array(__CLASS__, 'render')
-        );
-    }
-
     public static function register()
     {
         register_setting(
@@ -158,112 +206,184 @@ final class Pezi_Configurator_Settings
 
     public static function sanitize($input)
     {
+        if (! is_array($input)) {
+            $input = array();
+        }
         $defaults = self::defaults();
-        $out = array();
-        $existing = (array) get_option(self::OPTION, array());
+        $existing = wp_parse_args((array) get_option(self::OPTION, array()), $defaults);
+        $out      = $existing;
+        $issues   = 0;
+
         foreach ($defaults as $key => $default) {
             if ($key === 'plugin_secret') {
-                $incoming = isset($input[$key]) ? sanitize_text_field($input[$key]) : '';
-                $previous = isset($existing[$key]) ? (string) $existing[$key] : '';
-                $out[$key] = $incoming !== '' ? $incoming : $previous;
                 continue;
             }
             if (! isset($input[$key])) {
-                $out[$key] = is_int($default) ? 0 : '';
+                continue;
+            }
+            if ($key === 'embed_on_products' || $key === 'hide_native_cart' || $key === 's120_simple_confirmed') {
                 continue;
             }
             if (is_int($default)) {
                 $out[$key] = absint($input[$key]);
             } elseif ($key === 'allowed_origins') {
-                $out[$key] = sanitize_textarea_field($input[$key]);
+                $out[$key] = self::sanitize_origins($input[$key], $issues);
             } elseif ($key === 'configurator_url') {
-                $out[$key] = esc_url_raw($input[$key]);
+                $out[$key] = self::sanitize_configurator_url($input[$key], $issues);
             } else {
                 $out[$key] = sanitize_text_field($input[$key]);
             }
         }
-        $out['embed_on_products'] = ! empty($input['embed_on_products']) ? 1 : 0;
-        $out['hide_native_cart']  = ! empty($input['hide_native_cart']) ? 1 : 0;
-        return $out;
-    }
 
-    public static function render()
-    {
-        if (! current_user_can('manage_options')) {
-            return;
+        if (isset($input['_pezi_flags'])) {
+            $out['embed_on_products'] = ! empty($input['embed_on_products']) ? 1 : 0;
+            $out['hide_native_cart']  = ! empty($input['hide_native_cart']) ? 1 : 0;
         }
-        $o = wp_parse_args((array) get_option(self::OPTION, array()), self::defaults());
-        echo '<div class="wrap"><h1>' . esc_html__('PEZI Lightbox Configurator', 'pezi-configurator') . '</h1>';
-        self::render_health($o);
-        echo '<form method="post" action="options.php">';
-        settings_fields('pezi_configurator');
-        echo '<table class="form-table" role="presentation">';
-        self::row_text('configurator_url', __('Configurator URL', 'pezi-configurator'), $o['configurator_url']);
-        echo '<tr><th><label for="pezi-plugin_secret">' . esc_html__('Shared secret (server-only)', 'pezi-configurator') . '</label></th><td>';
-        echo '<input id="pezi-plugin_secret" class="regular-text" type="password" autocomplete="new-password" name="' . esc_attr(self::OPTION) . '[plugin_secret]" value="" placeholder="' . esc_attr(self::secret_configured() ? __('Leave blank to keep the current secret', 'pezi-configurator') : '') . '" />';
-        echo '<p class="description">' . esc_html__('Must match PEZI_PLUGIN_SECRET on the configurator host. Never a VITE_ variable. wp-config.php constant PEZI_PLUGIN_SECRET overrides this field.', 'pezi-configurator') . '</p>';
-        echo '</td></tr>';
-        echo '<tr><th>' . esc_html__('Allowed origins', 'pezi-configurator') . '</th><td>';
-        echo '<textarea name="' . esc_attr(self::OPTION) . '[allowed_origins]" rows="6" class="large-text code">' . esc_textarea($o['allowed_origins']) . '</textarea>';
-        echo '<p class="description">' . esc_html__('One origin per line. CORS applies only to PEZI REST routes. Do not use *.', 'pezi-configurator') . '</p>';
-        echo '</td></tr>';
-        self::row_checkbox('embed_on_products', __('Embed on mapped product pages', 'pezi-configurator'), $o['embed_on_products']);
-        self::row_checkbox('hide_native_cart', __('Hide native Add to cart on mapped products (enable LAST)', 'pezi-configurator'), $o['hide_native_cart']);
-        foreach (array('s25' => '25 cm', 's35' => '35 cm', 's120' => '120 cm') as $size => $label) {
-            self::row_text('product_' . $size, sprintf(__('Product ID (%s)', 'pezi-configurator'), $label), $o['product_' . $size]);
-            self::row_text('var_' . $size . '_battery', sprintf(__('Portable variation (%s)', 'pezi-configurator'), $label), $o['var_' . $size . '_battery']);
-            self::row_text('var_' . $size . '_plug', sprintf(__('Plug-in variation (%s)', 'pezi-configurator'), $label), $o['var_' . $size . '_plug']);
+        if (isset($input['_pezi_products_flags'])) {
+            $out['s120_simple_confirmed'] = ! empty($input['s120_simple_confirmed']) ? 1 : 0;
         }
-        echo '</table>';
-        submit_button();
-        echo '</form></div>';
-    }
 
-    private static function render_health($o)
-    {
-        echo '<div class="notice notice-info"><h2>' . esc_html__('Diagnostics', 'pezi-configurator') . '</h2><ul>';
-        $wc = class_exists('WooCommerce');
-        echo '<li>' . esc_html__('WooCommerce:', 'pezi-configurator') . ' ' . ($wc ? esc_html__('active', 'pezi-configurator') : esc_html__('missing', 'pezi-configurator')) . '</li>';
-        echo '<li>' . esc_html__('Configurator URL:', 'pezi-configurator') . ' ' . esc_html($o['configurator_url'] ? $o['configurator_url'] : __('not set', 'pezi-configurator')) . '</li>';
-        echo '<li>' . esc_html__('Shared secret:', 'pezi-configurator') . ' ' . (self::secret_configured() ? esc_html__('configured', 'pezi-configurator') : esc_html__('missing — mutations fail closed', 'pezi-configurator')) . '</li>';
-        echo '<li>' . esc_html__('Embed on products:', 'pezi-configurator') . ' ' . ((int) $o['embed_on_products'] ? esc_html__('on', 'pezi-configurator') : esc_html__('off (safe default)', 'pezi-configurator')) . '</li>';
-        echo '<li>' . esc_html__('Hide native cart:', 'pezi-configurator') . ' ' . ((int) $o['hide_native_cart'] ? esc_html__('on', 'pezi-configurator') : esc_html__('off (safe default)', 'pezi-configurator')) . '</li>';
-        if ($wc && function_exists('wc_get_product')) {
-            foreach (array('s25' => '25 cm', 's35' => '35 cm', 's120' => '120 cm') as $size => $label) {
-                $pid = absint($o['product_' . $size]);
-                $product = $pid ? wc_get_product($pid) : false;
-                $status = $product ? sprintf('%s (#%d, %s)', $product->get_name(), $pid, $product->get_type()) : __('missing product', 'pezi-configurator');
-                echo '<li>' . esc_html($label) . ': ' . esc_html($status) . '</li>';
-                foreach (array('battery' => 'Portable', 'plug' => 'À brancher') as $power => $attr) {
-                    $vid = absint($o['var_' . $size . '_' . $power]);
-                    if (! $vid) {
-                        echo '<li> — ' . esc_html($attr) . ': ' . esc_html__('no variation (simple product OK for Mega)', 'pezi-configurator') . '</li>';
-                        continue;
-                    }
-                    $variation = wc_get_product($vid);
-                    if (! $variation) {
-                        echo '<li> — ' . esc_html($attr) . ': ' . esc_html__('variation missing', 'pezi-configurator') . '</li>';
-                        continue;
-                    }
-                    $parent_ok = $product && (int) $variation->get_parent_id() === $pid;
-                    echo '<li> — ' . esc_html($attr) . ': #' . (int) $vid . ($parent_ok ? '' : ' ' . esc_html__('(parent mismatch)', 'pezi-configurator')) . '</li>';
+        if (array_key_exists('plugin_secret', $input)) {
+            $incoming = sanitize_text_field((string) $input['plugin_secret']);
+            if ($incoming !== '') {
+                if (strlen($incoming) < 16) {
+                    add_settings_error(
+                        'pezi_configurator',
+                        'pezi_secret_short',
+                        __('The new secret was not saved: use at least 16 characters, or generate a secure secret.', 'pezi-configurator'),
+                        'error'
+                    );
+                    $issues++;
+                } else {
+                    $out['plugin_secret'] = $incoming;
                 }
             }
         }
-        echo '</ul></div>';
+
+        $incomplete = self::count_outstanding($out);
+        if ($incomplete > 0) {
+            add_settings_error(
+                'pezi_configurator',
+                'pezi_saved_attention',
+                sprintf(
+                    /* translators: %d: remaining setup items */
+                    _n(
+                        'Settings saved. %d integration item still requires attention.',
+                        'Settings saved. %d integration items still require attention.',
+                        $incomplete,
+                        'pezi-configurator'
+                    ),
+                    $incomplete
+                ),
+                'warning'
+            );
+        }
+
+        if (! empty($out['hide_native_cart']) && class_exists('Pezi_Configurator_Diagnostics')) {
+            $live = Pezi_Configurator_Diagnostics::live_tests();
+            if (! Pezi_Configurator_Diagnostics::test_ok($live['checkout'])) {
+                add_settings_error(
+                    'pezi_configurator',
+                    'pezi_hide_cart_warn',
+                    __('Native Add to Cart is now hidden. This is safer only after a real Add to Cart → Checkout test has been verified on Diagnostics.', 'pezi-configurator'),
+                    'warning'
+                );
+            }
+        }
+
+        unset($issues);
+        return $out;
     }
 
-    private static function row_text($key, $label, $value)
+    private static function sanitize_configurator_url($value, &$issues)
     {
-        echo '<tr><th><label for="pezi-' . esc_attr($key) . '">' . esc_html($label) . '</label></th><td>';
-        echo '<input id="pezi-' . esc_attr($key) . '" class="regular-text" type="text" name="' . esc_attr(self::OPTION) . '[' . esc_attr($key) . ']" value="' . esc_attr((string) $value) . '" />';
-        echo '</td></tr>';
+        $raw = trim((string) $value);
+        if ($raw === '') {
+            $issues++;
+            return '';
+        }
+        $url = esc_url_raw($raw);
+        $parts = wp_parse_url($url);
+        if (empty($parts['scheme']) || empty($parts['host']) || ! in_array($parts['scheme'], array('http', 'https'), true)) {
+            add_settings_error(
+                'pezi_configurator',
+                'pezi_bad_url',
+                __('Configurator URL was not saved: enter a full http(s) URL.', 'pezi-configurator'),
+                'error'
+            );
+            $issues++;
+            return (string) self::get('configurator_url', '');
+        }
+        if ($parts['scheme'] !== 'https') {
+            add_settings_error(
+                'pezi_configurator',
+                'pezi_http_url',
+                __('Configurator URL saved, but HTTPS is recommended for production.', 'pezi-configurator'),
+                'warning'
+            );
+        }
+        return $url;
     }
 
-    private static function row_checkbox($key, $label, $value)
+    private static function sanitize_origins($value, &$issues)
     {
-        echo '<tr><th>' . esc_html($label) . '</th><td>';
-        echo '<label><input type="checkbox" name="' . esc_attr(self::OPTION) . '[' . esc_attr($key) . ']" value="1" ' . checked(1, (int) $value, false) . ' /> ' . esc_html($label) . '</label>';
-        echo '</td></tr>';
+        $raw   = sanitize_textarea_field((string) $value);
+        $lines = preg_split('/\r\n|\r|\n/', $raw);
+        $keep  = array();
+        $star  = false;
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            if ($line === '*' || $line === 'null') {
+                $star = true;
+                continue;
+            }
+            $url = untrailingslashit(esc_url_raw($line));
+            if ($url) {
+                $keep[] = $url;
+            }
+        }
+        if ($star) {
+            add_settings_error(
+                'pezi_configurator',
+                'pezi_star_origin',
+                __('Wildcard origins (*) are not allowed and were removed.', 'pezi-configurator'),
+                'error'
+            );
+            $issues++;
+        }
+        return implode("\n", array_values(array_unique($keep)));
+    }
+
+    public static function count_outstanding($options = null)
+    {
+        if (! is_array($options)) {
+            $options = wp_parse_args((array) get_option(self::OPTION, array()), self::defaults());
+        } else {
+            $options = wp_parse_args($options, self::defaults());
+        }
+        $n = 0;
+        $url = isset($options['configurator_url']) ? trim((string) $options['configurator_url']) : '';
+        $parts = $url !== '' ? wp_parse_url(esc_url_raw($url)) : array();
+        if (empty($parts['host'])) {
+            $n++;
+        }
+        $secret_ok = (defined('PEZI_PLUGIN_SECRET') && is_string(PEZI_PLUGIN_SECRET) && PEZI_PLUGIN_SECRET !== '')
+            || (is_string(getenv('PEZI_PLUGIN_SECRET')) && getenv('PEZI_PLUGIN_SECRET') !== '')
+            || (isset($options['plugin_secret']) && trim((string) $options['plugin_secret']) !== '');
+        if (! $secret_ok) {
+            $n++;
+        }
+        foreach (array('product_s25', 'product_s35', 'product_s120') as $key) {
+            if (absint($options[$key]) < 1) {
+                $n++;
+            }
+        }
+        if (! class_exists('WooCommerce')) {
+            $n++;
+        }
+        return $n;
     }
 }

@@ -77,7 +77,7 @@ final class Pezi_Configurator_Embed
     {
         $src = untrailingslashit((string) Pezi_Configurator_Settings::get('configurator_url'));
         if ($src === '') {
-            return '<p>' . esc_html__('Set the configurator URL in Settings → PEZI Configurator.', 'pezi-configurator') . '</p>';
+            return '<p>' . esc_html__('Set the configurator URL in PEZI Configurator → Configuration.', 'pezi-configurator') . '</p>';
         }
         $src = add_query_arg('embed', '1', $src);
         $height = max(560, min(1400, (int) $height));
