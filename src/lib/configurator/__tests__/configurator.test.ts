@@ -159,16 +159,18 @@ describe("catalogue mapping", () => {
     expect(mega.productId).toBe(11611);
     expect(mega.variationId).toBeNull();
   });
-  it("uses yellow/black for Germany", () => {
-    expect(COUNTRY_THEMES.germany.face.toLowerCase()).toBe("#f5c400");
-    expect(COUNTRY_THEMES.germany.lettering.toLowerCase()).toBe("#161616");
-    expect(COUNTRY_THEMES.germany.frame.toLowerCase()).toBe("#161616");
+  it("uses yellow/black for Germany from the shared theme", () => {
+    expect(COUNTRY_THEMES.germany.face.toLowerCase()).toBe("#f6b800");
+    expect(COUNTRY_THEMES.germany.lettering.toLowerCase()).toBe("#1a1a1a");
+    expect(COUNTRY_THEMES.germany.frame.toLowerCase()).toBe("#1a1a1a");
+    expect(COUNTRY_THEMES.germany.roadSignReference.signName).toContain("Zeichen 310");
   });
   it("uses one day/night-stable palette per country", () => {
-    expect(COUNTRY_THEMES.netherlands.face.toLowerCase()).toBe("#1a4fd6");
+    expect(COUNTRY_THEMES.netherlands.face.toLowerCase()).toBe("#125ea5");
     expect(COUNTRY_THEMES.netherlands.lettering.toLowerCase()).toBe("#ffffff");
     expect(COUNTRY_THEMES.switzerland.face.toLowerCase()).toBe("#111111");
     expect(COUNTRY_THEMES.switzerland.lettering.toLowerCase()).toBe("#ffffff");
+    expect(COUNTRY_THEMES.switzerland.roadSignReference.authenticity).toBe("client-inspired");
     for (const id of COUNTRY_ORDER) {
       const t = COUNTRY_THEMES[id];
       expect(t).not.toHaveProperty("nightFace");

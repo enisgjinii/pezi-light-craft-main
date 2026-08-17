@@ -14,6 +14,7 @@ import { OrbitControls } from "@react-three/drei";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
+import { applyConfiguratorColorManagement } from "@/lib/configurator/colorPipeline";
 import { LightboxModel } from "./LightboxModel";
 import { getStackLayout } from "./lightboxLayout";
 import { useConfigurator } from "@/store/configurator";
@@ -86,17 +87,17 @@ export function ConfiguratorScene({
 
       <CameraRig radius={radius} centerX={centerX} mobile={mobile} />
 
-      <ambientLight intensity={night ? 0.1 : 0.48} />
+      <ambientLight intensity={night ? 0.12 : 0.42} />
       <directionalLight
         castShadow={!mobile}
         position={[radius * 1.9, radius * 2.8, radius * 2.35]}
-        intensity={night ? 0.28 : 1.42}
+        intensity={night ? 0.22 : 1.18}
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0001}
       />
       <directionalLight
         position={[-radius * 1.8, radius * 1.05, -radius * 1.1]}
-        intensity={night ? 0.08 : 0.4}
+        intensity={night ? 0.06 : 0.32}
         color={night ? "#b7b0a8" : "#f2dcc2"}
       />
 
@@ -155,9 +156,7 @@ function SceneCanvas({ mobile, children }: { mobile: boolean; children: ReactNod
       style: { display: "block", width: "100%", height: "100%" },
       onCreated: ({ gl }: { gl: THREE.WebGLRenderer }) => {
         RectAreaLightUniformsLib.init();
-        gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.outputColorSpace = THREE.SRGBColorSpace;
-        gl.toneMappingExposure = 1;
+        applyConfiguratorColorManagement(gl);
         gl.shadowMap.enabled = !mobile;
         gl.shadowMap.type = THREE.PCFSoftShadowMap;
       },
@@ -189,9 +188,9 @@ function LampBloom() {
     EffectComposer as never,
     { multisampling: 4, enableNormalPass: false },
     createElement(Bloom, {
-      intensity: 0.12,
-      luminanceThreshold: 0.86,
-      luminanceSmoothing: 0.22,
+      intensity: 0.08,
+      luminanceThreshold: 0.92,
+      luminanceSmoothing: 0.18,
       mipmapBlur: true,
     }),
   );

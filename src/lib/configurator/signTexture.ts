@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { CountryTheme } from "@/config/countryThemes";
+import { SIGN_TEXTURE_COLOR_SPACE } from "./colorPipeline";
 import { layoutText } from "./textLayout";
 
 export interface SignTextureOptions {
@@ -31,6 +32,7 @@ export function drawSignFace(
   if (!ctx) return;
 
   ctx.clearRect(0, 0, width, height);
+  // Canvas 2D hex is sRGB. Matching texture.colorSpace must stay sRGB.
   ctx.fillStyle = theme.face;
   ctx.fillRect(0, 0, width, height);
 
@@ -85,7 +87,7 @@ export function createSignTexture(options: SignTextureOptions): THREE.CanvasText
   const canvas = document.createElement("canvas");
   drawSignFace(canvas, options);
   const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.colorSpace = SIGN_TEXTURE_COLOR_SPACE;
   texture.anisotropy = 8;
   texture.needsUpdate = true;
   return texture;

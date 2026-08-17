@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { getCountryTheme } from "@/config/countryThemes";
+import { NO_EMISSIVE_COLOR, SIGN_FACE_ALBEDO_MULTIPLIER } from "@/lib/configurator/colorPipeline";
 import { SIZES, getSignDimensions, type SizeId } from "@/config/sizes";
 import { createSignTexture } from "@/lib/configurator/signTexture";
 import type { PowerType } from "@/config/product";
@@ -29,13 +30,14 @@ if (typeof window !== "undefined") {
 /** Face emission only; day/night never changes theme colours. */
 function faceEmissiveIntensity(lightEnabled: boolean, night: boolean, themeIntensity: number) {
   if (!lightEnabled) return 0;
-  return (night ? 0.52 : 0.18) * themeIntensity;
+  // Night lifts the existing palette; it must not bleach yellow or neon the Dutch blue.
+  return (night ? 0.34 : 0.11) * themeIntensity;
 }
 
 function lampFillIntensity(lightEnabled: boolean, night: boolean, kind: "area" | "point") {
   if (!lightEnabled) return 0;
-  if (kind === "area") return night ? 0.42 : 0.14;
-  return night ? 0.08 : 0.025;
+  if (kind === "area") return night ? 0.28 : 0.1;
+  return night ? 0.05 : 0.018;
 }
 
 /**
@@ -158,12 +160,12 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
           object.receiveShadow = true;
           object.material = [
             new THREE.MeshStandardMaterial({
-              color: "#161616",
+              color: SIGN_FACE_ALBEDO_MULTIPLIER,
               roughness: 0.68,
               metalness: 0.08,
             }),
             new THREE.MeshStandardMaterial({
-              color: "#ffffff",
+              color: SIGN_FACE_ALBEDO_MULTIPLIER,
               roughness: 0.55,
               metalness: 0.02,
             }),
@@ -186,15 +188,15 @@ function AssetLightbox({ models, lightEnabled, night, powerType }: AssetProps) {
         const face = object.material[1];
         if (body instanceof THREE.MeshStandardMaterial) {
           body.color.set(entry.theme.frame);
-          body.emissive.set("#000000");
+          body.emissive.set(NO_EMISSIVE_COLOR);
           body.emissiveIntensity = 0;
         }
         if (face instanceof THREE.MeshStandardMaterial) {
-          // Same design texture for albedo and glow so Day/Night never invert the face.
+          // White albedo/emissive multipliers: country colour lives only in the sRGB texture.
           face.map = entry.texture;
           face.emissiveMap = entry.texture;
-          face.color.set("#ffffff");
-          face.emissive.set("#ffffff");
+          face.color.set(SIGN_FACE_ALBEDO_MULTIPLIER);
+          face.emissive.set(SIGN_FACE_ALBEDO_MULTIPLIER);
           face.emissiveIntensity = faceEmissiveIntensity(
             lightEnabled,
             night,

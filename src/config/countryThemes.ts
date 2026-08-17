@@ -1,59 +1,181 @@
 /**
  * Central country / sign design system.
- * Every colour used by the 3D scene and the UI swatches comes from here so the
- * client can adjust the palettes after review without touching components.
- * Day/Night ambience never swaps these colours — it only changes scene lighting.
+ *
+ * UI swatches and the 3D CanvasTexture both read these sRGB values. Do not copy
+ * hex literals into components. HEX is a digital preview approximation, not a
+ * legal conversion of RAL, DIN, NEN, TLP VZ, or SSV chromaticity coordinates.
+ *
+ * Day/Night never swaps these colours — only scene lighting, exposure, and
+ * emissive intensity change. PEZI lightboxes are decorative/custom products,
+ * not certified physical traffic signs.
  */
+
 export type CountryId = "germany" | "netherlands" | "switzerland";
+
+export type RoadSignAuthenticity = "official-inspired" | "client-inspired";
+
+export interface RoadSignReference {
+  /** Official or client-facing sign name. Not shown in customer UI. */
+  signName: string;
+  jurisdiction: string;
+  standardReferences: readonly string[];
+  /** Named production palettes only (e.g. RAL 1023). Never a claimed HEX conversion. */
+  paletteBasis: readonly string[];
+  authenticity: RoadSignAuthenticity;
+  note?: string;
+}
 
 export interface CountryTheme {
   id: CountryId;
   label: string;
-  /** Sign face / background colour */
+  /** Sign face / background colour (sRGB preview) */
   face: string;
-  /** Frame / border colour */
+  /** Frame / border colour (sRGB preview) */
   frame: string;
-  /** Lettering colour */
+  /** Lettering colour (sRGB preview) */
   lettering: string;
   /** Secondary accent (inner keyline) */
   accent: string;
-  /** Colour the panel emits when the light is switched on */
+  /** Fill-light colour when the lamp is on — related to the face, not a third identity */
   emissive: string;
   /** Emissive strength multiplier (0..1 relative scale) */
   emissiveIntensity: number;
+  roadSignReference: RoadSignReference;
 }
+
+/** Documented official Swiss palettes — not the live PEZI Switzerland theme. */
+export interface OfficialSignPalette {
+  face: string;
+  frame: string;
+  lettering: string;
+  accent: string;
+  emissive: string;
+  roadSignReference: RoadSignReference;
+}
+
+/** Digital near-black for traffic ink. Not a legal RAL 9017 conversion. */
+const DIGITAL_TRAFFIC_INK = "#1a1a1a";
+/** Digital white for traffic lettering. Not a legal RAL 9016 conversion. */
+const DIGITAL_TRAFFIC_WHITE = "#ffffff";
 
 export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
   germany: {
     id: "germany",
     label: "Germany",
-    // Client brief: yellow / black. Previous cream + clay tokens were UI leftovers.
-    face: "#f5c400",
-    frame: "#161616",
-    lettering: "#161616",
-    accent: "#161616",
-    emissive: "#ffe566",
-    emissiveIntensity: 1,
+    // Chromatic Verkehrsgelb-family yellow for Zeichen 310 — more orange than a
+    // generic gold so it stays yellow under Neutral tone-mapping + lamp fill.
+    face: "#f6b800",
+    frame: DIGITAL_TRAFFIC_INK,
+    lettering: DIGITAL_TRAFFIC_INK,
+    accent: DIGITAL_TRAFFIC_INK,
+    emissive: "#f0c014",
+    emissiveIntensity: 0.88,
+    roadSignReference: {
+      signName: "Zeichen 310 — Ortstafel Vorderseite",
+      jurisdiction: "Germany",
+      standardReferences: [
+        "StVO Anlage 3 Abschnitt 2 (Zeichen 310 / 311)",
+        "DIN EN 12899-1 (fixed vertical road-traffic signs; chromaticity, not sRGB)",
+        "TLP VZ / ZTV VZ (German implementation of EN 12899-1)",
+      ],
+      paletteBasis: ["RAL 1023 Verkehrsgelb", "RAL 9017 Verkehrsschwarz"],
+      authenticity: "official-inspired",
+      note: "Yellow face, black lettering, black border. HEX is an sRGB/Three.js preview, not an official RAL conversion.",
+    },
   },
   netherlands: {
     id: "netherlands",
     label: "Netherlands",
-    face: "#1a4fd6",
-    frame: "#ffffff",
-    lettering: "#ffffff",
-    accent: "#ffffff",
-    emissive: "#5b8bff",
-    emissiveIntensity: 0.95,
+    // Traffic-blue family for RVV H1. Previous #1a4fd6 was too royal/saturated
+    // versus NEN/EN 12899 blue boards (slightly cyan, medium-deep).
+    face: "#125ea5",
+    frame: DIGITAL_TRAFFIC_WHITE,
+    lettering: DIGITAL_TRAFFIC_WHITE,
+    accent: DIGITAL_TRAFFIC_WHITE,
+    emissive: "#2a76c4",
+    emissiveIntensity: 0.78,
+    roadSignReference: {
+      signName: "Bord H1 — Bebouwde kom",
+      jurisdiction: "Netherlands",
+      standardReferences: [
+        "RVV 1990 Bijlage 1 Hoofdstuk H (H1 / H2)",
+        "Uitvoeringsvoorschriften BABW inzake verkeerstekens (NEN 3381)",
+        "NEN 3381 / NEN-EN 12899-1 (colour and retroreflection; not sRGB)",
+      ],
+      paletteBasis: ["RAL 5017 Verkehrsblau", "RAL 9016 Verkehrsweiß"],
+      authenticity: "official-inspired",
+      note: "Blue face, white lettering. HEX approximates H1 board appearance on screen; it is not a legal RAL 5017 conversion.",
+    },
   },
   switzerland: {
     id: "switzerland",
     label: "Switzerland",
+    // PEZI / client interpretation. Official SSV town-entry is not black/white.
     face: "#111111",
-    frame: "#ffffff",
-    lettering: "#ffffff",
-    accent: "#ffffff",
-    emissive: "#e8e8e8",
-    emissiveIntensity: 0.85,
+    frame: DIGITAL_TRAFFIC_WHITE,
+    lettering: DIGITAL_TRAFFIC_WHITE,
+    accent: DIGITAL_TRAFFIC_WHITE,
+    emissive: "#dcdcdc",
+    emissiveIntensity: 0.72,
+    roadSignReference: {
+      signName: "PEZI Switzerland town-entry lightbox (client interpretation)",
+      jurisdiction: "Switzerland (PEZI interpretation — not SSV 4.27 / 4.29)",
+      standardReferences: [
+        "SSV (SR 741.21) Art. 50 Ortschaftstafeln — official comparison only",
+        "ASTRA signalling practice — official comparison only",
+      ],
+      paletteBasis: ["PEZI client black / white"],
+      authenticity: "client-inspired",
+      note: "Black face with white lettering is a PEZI/client look, not official Swiss town-entry. Official Hauptstrasse is white on blue (4.27); Nebenstrasse is black on white (4.29). See SWISS_OFFICIAL_SIGN_VARIANTS.",
+    },
+  },
+};
+
+/**
+ * Official Swiss SSV palettes for documentation and review. Not used by the
+ * customer UI or 3D preview — Switzerland remains the client-inspired theme.
+ */
+export const SWISS_OFFICIAL_SIGN_VARIANTS: {
+  mainRoad: OfficialSignPalette;
+  secondary: OfficialSignPalette;
+} = {
+  mainRoad: {
+    face: "#10508e",
+    frame: DIGITAL_TRAFFIC_WHITE,
+    lettering: DIGITAL_TRAFFIC_WHITE,
+    accent: DIGITAL_TRAFFIC_WHITE,
+    emissive: "#2a6cb0",
+    roadSignReference: {
+      signName: "4.27 Ortsbeginn auf Hauptstrassen",
+      jurisdiction: "Switzerland",
+      standardReferences: [
+        "SSV (SR 741.21) Art. 50 Abs. 1 — weisse Schrift auf blauem Grund",
+        "SSV Anhang 2 Signale 4.27 / 4.28",
+        "ASTRA Signalisationspraxis",
+      ],
+      paletteBasis: ["RAL 5017 Verkehrsblau (name only)", "RAL 9016 Verkehrsweiß (name only)"],
+      authenticity: "official-inspired",
+      note: "Main-road town-entry: white lettering on blue. Not the live PEZI Switzerland theme.",
+    },
+  },
+  secondary: {
+    face: "#f5f5f0",
+    frame: DIGITAL_TRAFFIC_INK,
+    lettering: DIGITAL_TRAFFIC_INK,
+    accent: DIGITAL_TRAFFIC_INK,
+    emissive: "#ecece8",
+    roadSignReference: {
+      signName: "4.29 Ortsbeginn auf Nebenstrassen",
+      jurisdiction: "Switzerland",
+      standardReferences: [
+        "SSV (SR 741.21) Art. 50 Abs. 1 — schwarze Schrift auf weissem Grund",
+        "SSV Anhang 2 Signale 4.29 / 4.30",
+        "ASTRA Signalisationspraxis",
+      ],
+      paletteBasis: ["RAL 9016 Verkehrsweiß (name only)", "RAL 9017 Verkehrsschwarz (name only)"],
+      authenticity: "official-inspired",
+      note: "Secondary-road town-entry: black lettering on white. Not the live PEZI Switzerland theme.",
+    },
   },
 };
 
