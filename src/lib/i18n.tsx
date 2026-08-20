@@ -81,6 +81,9 @@ export type Messages = {
   cartBlockedIntegration: string;
   retryPreview: string;
   catalogPriceNote: string;
+  steps: { panels: string; lighting: string; artwork: string; review: string };
+  stepNext: string;
+  stepBack: string;
 };
 
 const base: Messages = {
@@ -178,6 +181,9 @@ const base: Messages = {
   retryPreview: "Réessayer l’aperçu 3D",
   catalogPriceNote:
     "Total catalogue TTC. D’éventuelles remises quantité s’appliquent dans le panier WooCommerce.",
+  steps: { panels: "Lampes", lighting: "Éclairage", artwork: "Motif", review: "Récap" },
+  stepNext: "Suivant",
+  stepBack: "Retour",
 };
 
 const translations: Record<Language, Messages> = {
@@ -279,6 +285,9 @@ const translations: Record<Language, Messages> = {
     retryPreview: "Retry 3D preview",
     catalogPriceNote:
       "Catalogue total incl. VAT. Any quantity discounts are applied in the WooCommerce cart.",
+    steps: { panels: "Lamps", lighting: "Lighting", artwork: "Artwork", review: "Review" },
+    stepNext: "Next",
+    stepBack: "Back",
   },
   de: {
     ...base,
@@ -377,6 +386,9 @@ const translations: Record<Language, Messages> = {
     retryPreview: "3D-Vorschau erneut versuchen",
     catalogPriceNote:
       "Katalogsumme inkl. MwSt. Mengenrabatte werden im WooCommerce-Warenkorb angewendet.",
+    steps: { panels: "Lampen", lighting: "Licht", artwork: "Motiv", review: "Überblick" },
+    stepNext: "Weiter",
+    stepBack: "Zurück",
   },
   nl: {
     ...base,
@@ -475,6 +487,9 @@ const translations: Record<Language, Messages> = {
     retryPreview: "3D-voorbeeld opnieuw proberen",
     catalogPriceNote:
       "Catalogustotaal incl. btw. Eventuele hoeveelheidskortingen worden in de WooCommerce-winkelmand toegepast.",
+    steps: { panels: "Lampen", lighting: "Licht", artwork: "Afbeelding", review: "Overzicht" },
+    stepNext: "Volgende",
+    stepBack: "Terug",
   },
 };
 

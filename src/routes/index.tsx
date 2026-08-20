@@ -5,6 +5,8 @@ import { ConfigPanel } from "@/components/configurator/ConfigPanel";
 import { I18nProvider } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n-context";
 import { reportEmbedHeight } from "@/lib/configurator/embed";
+import { useConfigurator } from "@/store/configurator";
+import { cn } from "@/lib/utils";
 import { m } from "framer-motion";
 
 const SceneStage = lazy(async () => {
@@ -59,6 +61,8 @@ function ConfiguratorPage() {
 
 function ConfiguratorPageContent() {
   const { artwork, image, accept, clear } = useArtwork();
+  const environmentMode = useConfigurator((s) => s.environmentMode);
+  const isNight = environmentMode === "night";
 
   useEffect(() => {
     if (typeof window === "undefined" || window.parent === window) return;
@@ -75,26 +79,26 @@ function ConfiguratorPageContent() {
 
   return (
     <m.main
-      className="pezi-configurator"
+      className="grid min-h-dvh grid-cols-1 gap-3 bg-muted/30 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_28rem]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
     >
       <m.div
-        className="cfg-stage"
+        className={cn(
+          "relative h-[28dvh] min-h-36 w-full overflow-hidden rounded-xl min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)] min-[900px]:min-h-0",
+          isNight ? "bg-zinc-900" : "bg-[#fcf9f5]",
+        )}
         initial={{ opacity: 0, scale: 0.985 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
       >
-        <span className="cfg-stage__brand" aria-hidden="true">
-          pezi
-        </span>
         <Suspense fallback={<SceneFallback />}>
           <SceneStage artwork={image} />
         </Suspense>
       </m.div>
       <m.aside
-        className="cfg-sidebar"
+        className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-background min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)]"
         initial={{ opacity: 0, x: 18 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}

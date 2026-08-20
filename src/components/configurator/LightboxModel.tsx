@@ -202,8 +202,8 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
         if (object instanceof THREE.Mesh) {
           // Clone UVs locally. Never dispose the useGLTF-cached source geometry.
           object.geometry = withProjectedFaceUvsAndGroups(object.geometry, sourceBoundsMm);
-          object.castShadow = true;
-          object.receiveShadow = true;
+          object.castShadow = advancedLighting && night;
+          object.receiveShadow = advancedLighting && night;
           object.material = [
             createHousingMaterial(advancedLighting),
             createFaceMaterial(advancedLighting),
@@ -222,6 +222,8 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
       if (!entry) return;
       clone.traverse((object) => {
         if (!(object instanceof THREE.Mesh) || !Array.isArray(object.material)) return;
+        object.castShadow = advancedLighting && night;
+        object.receiveShadow = advancedLighting && night;
         const body = object.material[0];
         const face = object.material[1];
         if (body instanceof THREE.MeshStandardMaterial) {
@@ -244,7 +246,7 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
         }
       });
     });
-  }, [clones, lightEnabled, models, night]);
+  }, [advancedLighting, clones, lightEnabled, models, night]);
 
   const animatedPositions = useRef(new Map<string, PositionAnimation>());
   const reducedMotion = useRef(

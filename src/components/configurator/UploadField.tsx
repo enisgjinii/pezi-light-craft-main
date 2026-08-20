@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { Loader2, Upload, X, FileText, ImageIcon } from "lucide-react";
-import { Button, Card } from "@heroui/react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { UPLOAD_LIMITS } from "@/config/product";
 import { formatBytes } from "@/lib/configurator/upload";
@@ -20,14 +21,11 @@ export function UploadField({ artwork, onFile, onClear }: Props) {
   const busy = artwork?.status === "reading" || artwork?.status === "uploading";
 
   return (
-    <fieldset className="cfg-field">
-      <legend className="cfg-legend">{t.artwork}</legend>
+    <div className="space-y-2">
+      <Label>{t.artwork}</Label>
 
-      <Card.Root
-        className={cn(
-          "border border-dashed border-field-border bg-surface-secondary transition-colors",
-          dragging && "border-accent bg-accent-soft",
-        )}
+      <Card
+        className={cn("border-dashed shadow-none", dragging && "border-primary bg-muted")}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -55,52 +53,36 @@ export function UploadField({ artwork, onFile, onClear }: Props) {
         />
 
         {!artwork ? (
-          <Card.Content className="flex min-h-32 flex-col items-center justify-center gap-2 p-4 text-center">
-            <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent">
-              <Upload aria-hidden className="size-4" />
-            </span>
-            <div className="space-y-0.5">
+          <CardContent className="flex min-h-32 flex-col items-center justify-center gap-3 p-4 text-center">
+            <div className="space-y-1">
               <p className="text-sm font-medium">{t.dragFile}</p>
               <p className="text-xs text-muted-foreground">
                 {t.formatsHint} · {t.max} {formatBytes(UPLOAD_LIMITS.maxBytes)}
               </p>
             </div>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onPress={() => inputRef.current?.click()}
-            >
+            <Button type="button" size="sm" onClick={() => inputRef.current?.click()}>
               {t.choose}
             </Button>
-          </Card.Content>
+          </CardContent>
         ) : (
-          <Card.Content className="flex w-full items-center gap-3 p-3 text-left">
+          <CardContent className="flex w-full items-center gap-3 p-3 text-left">
             {artwork.previewUrl ? (
               <img
                 src={artwork.previewUrl}
                 alt={t.previewOf.replace("{filename}", artwork.filename)}
-                className="size-12 shrink-0 rounded-md border border-border object-contain"
+                className="size-12 shrink-0 rounded-md border object-contain"
               />
             ) : (
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border">
-                {artwork.kind === "pdf" ? (
-                  <FileText className="size-5" />
-                ) : (
-                  <ImageIcon className="size-5" />
-                )}
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-md border bg-muted text-xs font-medium text-muted-foreground">
+                {artwork.kind === "pdf" ? "PDF" : "IMG"}
               </span>
             )}
 
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{artwork.filename}</p>
               <p className="text-xs text-muted-foreground">
-                {busy && (
-                  <span className="inline-flex items-center gap-1">
-                    <Loader2 aria-hidden className="size-3 animate-spin" />
-                    {artwork.status === "reading" ? t.preview : t.uploading}
-                  </span>
-                )}
+                {busy &&
+                  (artwork.status === "reading" ? t.preview : t.uploading)}
                 {artwork.status === "ready" && `${formatBytes(artwork.size)} · ${t.saved}`}
                 {artwork.status === "error" && (
                   <span role="alert" className="text-destructive">
@@ -125,26 +107,24 @@ export function UploadField({ artwork, onFile, onClear }: Props) {
                 type="button"
                 variant="secondary"
                 size="sm"
-                onPress={() => inputRef.current?.click()}
-                isDisabled={busy}
+                onClick={() => inputRef.current?.click()}
+                disabled={busy}
               >
                 {t.replace}
               </Button>
               <Button
                 type="button"
                 variant="secondary"
-                isIconOnly
                 size="sm"
-                onPress={onClear}
-                isDisabled={busy}
-                aria-label={t.remove}
+                onClick={onClear}
+                disabled={busy}
               >
-                <X aria-hidden className="size-4" />
+                {t.remove}
               </Button>
             </div>
-          </Card.Content>
+          </CardContent>
         )}
-      </Card.Root>
-    </fieldset>
+      </Card>
+    </div>
   );
 }

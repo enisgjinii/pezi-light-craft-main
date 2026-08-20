@@ -8,7 +8,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { Button } from "@heroui/react";
+import { Button } from "@/components/ui/button";
 import { LazyMotion, MotionConfig, domAnimation } from "framer-motion";
 
 import appCss from "../styles.css?url";
@@ -25,7 +25,7 @@ function NotFoundComponent() {
           The page you're looking for doesn't exist or has been moved.
         </p>
         <div className="mt-6">
-          <Button variant="primary">
+          <Button asChild>
             <Link to="/">Go home</Link>
           </Button>
         </div>
@@ -52,15 +52,14 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button
-            variant="primary"
-            onPress={() => {
+            onClick={() => {
               router.invalidate();
               reset();
             }}
           >
             Try again
           </Button>
-          <Button variant="secondary">
+          <Button variant="secondary" asChild>
             <a href="/">Go home</a>
           </Button>
         </div>

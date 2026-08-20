@@ -54,41 +54,43 @@ export function stackPowerChoiceAffectsPrice(sizes: SizeId[]): boolean {
 }
 
 export function plugCableRadius(dims: SignDimensions): number {
-  return Math.min(Math.max(dims.depth * 0.045, 0.0075), 0.014);
+  return Math.min(Math.max(dims.depth * 0.052, 0.0085), 0.016);
 }
 
 /**
  * Local lamp-group space: origin at the geometric centre, +Y up, +Z toward
- * the viewer. Every point stays above the ground plane at y = −height/2 so
- * the cable cannot clip through the floor or float under it.
+ * the viewer. Cable exits the back-left of the housing and rests on the table.
  */
 export function plugCableCurve(dims: SignDimensions): Vec3[] {
   const radius = plugCableRadius(dims);
   const halfH = dims.height * 0.5;
   const halfD = dims.depth * 0.5;
-  const groundY = -halfH + radius * 1.8;
-  const exitX = dims.width * 0.07;
-  const exitY = -halfH + Math.max(dims.height * 0.16, radius * 4);
-  const exitZ = -halfD - radius * 0.35;
+  const groundY = -halfH + radius * 2.1;
+  const exitX = -dims.width * 0.22;
+  const exitY = -halfH + Math.max(dims.height * 0.18, radius * 4.5);
+  const exitZ = -halfD - radius * 0.15;
 
   return [
     [exitX, exitY, exitZ],
-    [exitX + dims.width * 0.015, (exitY * 2 + groundY) / 3, exitZ - dims.depth * 0.28],
-    [exitX + dims.width * 0.11, groundY + radius * 2.4, -halfD - dims.depth * 0.85],
-    [exitX + dims.width * 0.28, groundY, dims.depth * 0.2],
-    [exitX + dims.width * 0.5, groundY, dims.depth * 1.05],
+    [exitX - dims.width * 0.04, exitY - dims.height * 0.04, exitZ - dims.depth * 0.22],
+    [exitX - dims.width * 0.08, groundY + radius * 2.8, -halfD - dims.depth * 0.55],
+    [exitX - dims.width * 0.02, groundY + radius * 0.6, dims.depth * 0.05],
+    [exitX + dims.width * 0.18, groundY, dims.depth * 0.55],
+    [exitX + dims.width * 0.42, groundY, dims.depth * 0.95],
   ];
 }
 
 export function plugGrommetPose(dims: SignDimensions): { position: Vec3; radius: number } {
   const [x, y, z] = plugCableCurve(dims)[0] ?? [0, 0, 0];
-  return { position: [x, y, z], radius: plugCableRadius(dims) * 1.55 };
+  return { position: [x, y, z], radius: plugCableRadius(dims) * 1.85 };
 }
 
 export function plugHeadPose(dims: SignDimensions): {
   position: Vec3;
   tangent: Vec3;
   body: Vec3;
+  pinRadius: number;
+  pinSpan: number;
 } {
   const curve = plugCableCurve(dims);
   const last = curve[curve.length - 1] ?? [0, 0, 0];
@@ -101,7 +103,9 @@ export function plugHeadPose(dims: SignDimensions): {
   return {
     position: last,
     tangent: [dx / length, dy / length, dz / length],
-    body: [radius * 3.4, radius * 2.2, radius * 5.6],
+    body: [radius * 4.8, radius * 3.1, radius * 7.2],
+    pinRadius: radius * 0.72,
+    pinSpan: radius * 1.65,
   };
 }
 
@@ -111,14 +115,16 @@ export function batteryCompartmentPose(dims: SignDimensions): {
   size: Vec3;
   cellRadius: number;
   cellLength: number;
+  doorInset: number;
 } {
-  const packW = dims.width * 0.18;
-  const packH = dims.height * 0.14;
-  const packD = Math.max(dims.depth * 0.045, 0.008);
+  const packW = dims.width * 0.22;
+  const packH = dims.height * 0.16;
+  const packD = Math.max(dims.depth * 0.055, 0.01);
   return {
-    position: [0, -dims.height * 0.18, -dims.depth * 0.5 - packD * 0.35],
+    position: [0, -dims.height * 0.14, -dims.depth * 0.5 - packD * 0.42],
     size: [packW, packH, packD],
-    cellRadius: packW * 0.09,
-    cellLength: packH * 0.72,
+    cellRadius: packW * 0.095,
+    cellLength: packH * 0.78,
+    doorInset: packD * 0.18,
   };
 }

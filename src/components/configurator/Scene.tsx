@@ -42,9 +42,9 @@ function CameraRig({
   const target = useMemo(
     () =>
       new THREE.Vector3(
-        centerX + radius * 0.82,
-        radius * (mobile ? 0.54 : 0.58),
-        radius * (mobile ? 2.42 : 2.16),
+        centerX + radius * (mobile ? 0.42 : 0.28),
+        radius * (mobile ? 0.46 : 0.44),
+        radius * (mobile ? 1.52 : 1.28),
       ),
     [centerX, radius, mobile],
   );
@@ -86,25 +86,28 @@ export function ConfiguratorScene({
     panels.map((_, index) => panelDims[index] ?? { width: 0, height: 0, depth: 0 }),
   );
   // Layout bounds include every real panel width and the contact-to-contact stack height.
-  const radius = Math.max(stackWidth, stackHeight, 0.5) * 1.28;
+  const radius = Math.max(stackWidth, stackHeight, 0.5) * 0.98;
   const controls = useRef<React.ComponentRef<typeof OrbitControls>>(null);
+  const useShadows = !mobile && night;
 
   return (
-    <SceneCanvas mobile={mobile}>
+    <SceneCanvas mobile={mobile} night={night}>
       <color attach="background" args={[stage.background]} />
-      <fog attach="fog" args={[stage.background, radius * (night ? 4.4 : 3.8), radius * 13]} />
+      {night ? (
+        <fog attach="fog" args={[stage.background, radius * 3.2, radius * 9.5]} />
+      ) : null}
       <CanvasContextGuard onContextLost={onContextLost} />
 
       <CameraRig radius={radius} centerX={centerX} mobile={mobile} />
 
-      {/* Hemisphere fill instead of studio IBL so day is a bright room, not a CAD HDR. */}
+      {!night ? <ambientLight color="#ffffff" intensity={0.62} /> : null}
       <hemisphereLight
         color={hemisphere.color}
         groundColor={hemisphere.groundColor}
         intensity={hemisphere.intensity}
       />
       <directionalLight
-        castShadow={!mobile}
+        castShadow={useShadows}
         position={[radius * 1.35, radius * 2.15, radius * 1.7]}
         intensity={key.intensity}
         color={key.color}
@@ -118,6 +121,13 @@ export function ConfiguratorScene({
         intensity={rim.intensity}
         color={rim.color}
       />
+      {!night ? (
+        <directionalLight
+          position={[radius * 0.4, radius * 1.1, radius * 2.4]}
+          intensity={0.14}
+          color="#fffefb"
+        />
+      ) : null}
 
       <Suspense fallback={null}>
         <LightboxModel
@@ -131,11 +141,13 @@ export function ConfiguratorScene({
         />
       </Suspense>
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow>
-        <circleGeometry args={[radius * 5.5, 96]} />
-        <meshStandardMaterial color={stage.ground} roughness={0.96} metalness={0} />
-      </mesh>
-      {!mobile ? (
+      {night ? (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow={useShadows}>
+          <circleGeometry args={[radius * 5.5, 96]} />
+          <meshStandardMaterial color={stage.ground} roughness={0.96} metalness={0} />
+        </mesh>
+      ) : null}
+      {useShadows ? (
         <ContactShadows
           position={[centerX, 0.001, 0]}
           opacity={contactShadowOpacity(night, lightEnabled)}
@@ -155,21 +167,30 @@ export function ConfiguratorScene({
         enableDamping
         dampingFactor={0.08}
         target={[centerX, centerY, 0]}
-        minDistance={radius * 1.14}
-        maxDistance={radius * 3.3}
-        minPolarAngle={Math.PI * 0.18}
-        maxPolarAngle={Math.PI * 0.48}
+        minDistance={radius * 0.72}
+        maxDistance={radius * 2.05}
+        minPolarAngle={Math.PI * 0.2}
+        maxPolarAngle={Math.PI * 0.46}
       />
     </SceneCanvas>
   );
 }
 
 /** Keep editor instrumentation and unknown DOM attributes away from R3F's root. */
-function SceneCanvas({ mobile, children }: { mobile: boolean; children: ReactNode }) {
+function SceneCanvas({
+  mobile,
+  night,
+  children,
+}: {
+  mobile: boolean;
+  night: boolean;
+  children: ReactNode;
+}) {
+  const useShadows = !mobile && night;
   return createElement(
     Canvas,
     {
-      shadows: !mobile,
+      shadows: useShadows,
       dpr: mobile ? [1, 1.5] : [1.25, 2],
       gl: {
         antialias: true,
@@ -178,12 +199,12 @@ function SceneCanvas({ mobile, children }: { mobile: boolean; children: ReactNod
         powerPreference: "high-performance",
         preserveDrawingBuffer: false,
       },
-      camera: { fov: mobile ? 42 : 35, near: 0.05, far: 100 },
+      camera: { fov: mobile ? 44 : 40, near: 0.05, far: 100 },
       style: { display: "block", width: "100%", height: "100%" },
       onCreated: ({ gl }: { gl: THREE.WebGLRenderer }) => {
         RectAreaLightUniformsLib.init();
         applyConfiguratorColorManagement(gl);
-        gl.shadowMap.enabled = !mobile;
+        gl.shadowMap.enabled = useShadows;
         gl.shadowMap.type = THREE.PCFSoftShadowMap;
       },
     },

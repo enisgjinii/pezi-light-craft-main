@@ -98,7 +98,7 @@ const initial = () => {
     animationRevision: 0,
     country: first.country,
     size: first.size,
-    environmentMode: "night" as EnvironmentMode,
+    environmentMode: DEFAULTS.environmentMode,
     lightEnabled: DEFAULTS.lightEnabled,
     powerType: DEFAULTS.powerType,
     customText: first.customText,

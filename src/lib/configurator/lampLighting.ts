@@ -70,30 +70,30 @@ export function lampFillIntensity(
 export function roomHemisphere(night: boolean) {
   return night
     ? { color: "#4a5568", groundColor: "#1e1914", intensity: 0.24 }
-    : { color: "#fff6ea", groundColor: "#d2c6b4", intensity: 0.68 };
+    : { color: "#ffffff", groundColor: "#fcf9f5", intensity: 1.08 };
 }
 
 export function roomKeyLight(night: boolean) {
   return night
     ? { color: "#c5d0e0", intensity: 0.09, shadowIntensity: 0.2 }
-    : { color: "#fff3e2", intensity: 0.34, shadowIntensity: 0.32 };
+    : { color: "#fffdfb", intensity: 0.18, shadowIntensity: 0 };
 }
 
 export function roomRimLight(night: boolean) {
-  return night ? { color: "#8fa0b8", intensity: 0.045 } : { color: "#ffe4c4", intensity: 0.12 };
+  return night ? { color: "#8fa0b8", intensity: 0.045 } : { color: "#ffffff", intensity: 0.42 };
 }
 
 export function stageSurface(night: boolean) {
   return {
-    background: night ? "#101014" : "#f3ece3",
-    ground: night ? "#2b2621" : "#e6dccf",
+    background: night ? "#101014" : "#fcf9f5",
+    ground: night ? "#2b2621" : "#fcf9f5",
   };
 }
 
 export function contactShadowOpacity(night: boolean, lightEnabled: boolean): number {
-  if (night && lightEnabled) return 0.18;
-  if (night) return 0.4;
-  return 0.2;
+  if (!night) return 0;
+  if (lightEnabled) return 0.18;
+  return 0.4;
 }
 
 export function hexLuminance(hex: string): number {
