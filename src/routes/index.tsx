@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect } from "react";
 import { useArtwork } from "@/lib/configurator/useArtwork";
 import { ConfigPanel } from "@/components/configurator/ConfigPanel";
+import { LanguageSelect } from "@/components/configurator/LanguageSelect";
 import { I18nProvider } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n-context";
 import { reportEmbedHeight } from "@/lib/configurator/embed";
@@ -93,6 +94,14 @@ function ConfiguratorPageContent() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
       >
+        <div className="pointer-events-none absolute inset-0 z-[2]">
+          <div className="pointer-events-auto absolute right-2 top-2 min-[900px]:right-3 min-[900px]:top-3">
+            <LanguageSelect
+              compact
+              className="bg-background/90 backdrop-blur-sm"
+            />
+          </div>
+        </div>
         <Suspense fallback={<SceneFallback />}>
           <SceneStage artwork={image} />
         </Suspense>

@@ -10,7 +10,6 @@ import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useConfiguratorCommerce } from "@/hooks/useConfiguratorCommerce";
 import { useI18n } from "@/lib/i18n-context";
 import { ConfigurationSummary } from "./ConfigurationSummary";
-import { LanguageSelect } from "./LanguageSelect";
 import { OptionGroup } from "./OptionGroup";
 import { PanelEditorFields } from "./PanelEditorFields";
 import { UploadField } from "./UploadField";
@@ -70,9 +69,6 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 justify-end border-b px-3 py-2">
-        <LanguageSelect compact />
-      </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 pb-2">
       <Card>
         <CardHeader className="pb-2">

@@ -18,7 +18,6 @@ import { OptionGroup } from "./OptionGroup";
 import { UploadField } from "./UploadField";
 import { ConfigurationSummary } from "./ConfigurationSummary";
 import { MobileConfigPanel } from "./MobileConfigPanel";
-import { LanguageSelect } from "./LanguageSelect";
 import { PanelEditorFields } from "./PanelEditorFields";
 import type { UploadedArtwork } from "@/store/configurator";
 import { useI18n } from "@/lib/i18n-context";
@@ -73,9 +72,6 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 justify-end border-b px-3 py-2 sm:px-4">
-        <LanguageSelect />
-      </div>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 pb-4 sm:p-4">
       <Card>
         <CardHeader className="gap-2 pb-2">
