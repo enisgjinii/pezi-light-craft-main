@@ -52,6 +52,9 @@ export const FRANCE_FACE_BORDER_LAYOUT: FaceBorderLayout = {
   radius: 0.1,
 };
 
+/** Shared inset band geometry — each country supplies its own `faceBorder` colour. */
+export const INSET_FACE_BORDER_LAYOUT: FaceBorderLayout = FRANCE_FACE_BORDER_LAYOUT;
+
 export interface CountryTheme {
   id: CountryId;
   label: string;
@@ -131,8 +134,8 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     frame: DIGITAL_TRAFFIC_INK,
     lettering: DIGITAL_TRAFFIC_INK,
     accent: DIGITAL_TRAFFIC_INK,
-    faceBorder: null,
-    faceBorderLayout: null,
+    faceBorder: DIGITAL_TRAFFIC_INK,
+    faceBorderLayout: INSET_FACE_BORDER_LAYOUT,
     emissive: "#f0c014",
     emissiveIntensity: 0.88,
     roadSignReference: {
@@ -157,8 +160,8 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     frame: DIGITAL_TRAFFIC_WHITE,
     lettering: DIGITAL_TRAFFIC_WHITE,
     accent: DIGITAL_TRAFFIC_WHITE,
-    faceBorder: null,
-    faceBorderLayout: null,
+    faceBorder: DIGITAL_TRAFFIC_WHITE,
+    faceBorderLayout: INSET_FACE_BORDER_LAYOUT,
     emissive: "#2a76c4",
     emissiveIntensity: 0.78,
     roadSignReference: {
@@ -182,8 +185,8 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     frame: DIGITAL_TRAFFIC_WHITE,
     lettering: DIGITAL_TRAFFIC_WHITE,
     accent: DIGITAL_TRAFFIC_WHITE,
-    faceBorder: null,
-    faceBorderLayout: null,
+    faceBorder: DIGITAL_TRAFFIC_WHITE,
+    faceBorderLayout: INSET_FACE_BORDER_LAYOUT,
     emissive: "#dcdcdc",
     emissiveIntensity: 0.72,
     roadSignReference: {

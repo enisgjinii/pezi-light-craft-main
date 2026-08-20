@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { CountryTheme } from "@/config/countryThemes";
 import { SIGN_TEXTURE_COLOR_SPACE } from "./colorPipeline";
 import { EMISSIVE_MASK_COLORS, hexLuminance } from "./lampLighting";
-import { layoutText } from "./textLayout";
+import { layoutText, signTextFont } from "./textLayout";
 import {
   ARTWORK_TEXT_HEIGHT_RATIO,
   SIGN_FACE_TEXTURE_WIDTH,
@@ -128,7 +128,7 @@ export function drawSignFace(
   ctx.fillStyle = theme.lettering;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `600 ${fontSize}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  ctx.font = signTextFont(fontSize);
 
   const lineHeight = fontSize * 1.22;
   const blockHeight = lines.length * lineHeight;

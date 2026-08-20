@@ -10,13 +10,12 @@ import {
 } from "react";
 import { createElement } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls, ContactShadows } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { applyConfiguratorColorManagement } from "@/lib/configurator/colorPipeline";
 import {
-  contactShadowOpacity,
   roomHemisphere,
   roomKeyLight,
   roomRimLight,
@@ -88,46 +87,36 @@ export function ConfiguratorScene({
   // Layout bounds include every real panel width and the contact-to-contact stack height.
   const radius = Math.max(stackWidth, stackHeight, 0.5) * 0.98;
   const controls = useRef<React.ComponentRef<typeof OrbitControls>>(null);
-  const useShadows = !mobile && night;
 
   return (
-    <SceneCanvas mobile={mobile} night={night}>
+    <SceneCanvas mobile={mobile}>
       <color attach="background" args={[stage.background]} />
-      {night ? (
-        <fog attach="fog" args={[stage.background, radius * 3.2, radius * 9.5]} />
-      ) : null}
       <CanvasContextGuard onContextLost={onContextLost} />
 
       <CameraRig radius={radius} centerX={centerX} mobile={mobile} />
 
-      {!night ? <ambientLight color="#ffffff" intensity={0.62} /> : null}
+      <ambientLight color="#ffffff" intensity={0.62} />
       <hemisphereLight
         color={hemisphere.color}
         groundColor={hemisphere.groundColor}
         intensity={hemisphere.intensity}
       />
       <directionalLight
-        castShadow={useShadows}
+        castShadow={false}
         position={[radius * 1.35, radius * 2.15, radius * 1.7]}
         intensity={key.intensity}
         color={key.color}
-        shadow-mapSize={[1024, 1024]}
-        shadow-bias={-0.00018}
-        shadow-normalBias={0.03}
-        shadow-intensity={key.shadowIntensity}
       />
       <directionalLight
         position={[-radius * 2.1, radius * 0.85, radius * 0.35]}
         intensity={rim.intensity}
         color={rim.color}
       />
-      {!night ? (
-        <directionalLight
-          position={[radius * 0.4, radius * 1.1, radius * 2.4]}
-          intensity={0.14}
-          color="#fffefb"
-        />
-      ) : null}
+      <directionalLight
+        position={[radius * 0.4, radius * 1.1, radius * 2.4]}
+        intensity={0.14}
+        color="#fffefb"
+      />
 
       <Suspense fallback={null}>
         <LightboxModel
@@ -141,23 +130,6 @@ export function ConfiguratorScene({
         />
       </Suspense>
 
-      {night ? (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} receiveShadow={useShadows}>
-          <circleGeometry args={[radius * 5.5, 96]} />
-          <meshStandardMaterial color={stage.ground} roughness={0.96} metalness={0} />
-        </mesh>
-      ) : null}
-      {useShadows ? (
-        <ContactShadows
-          position={[centerX, 0.001, 0]}
-          opacity={contactShadowOpacity(night, lightEnabled)}
-          scale={Math.max(stackWidth * 2.4, 2.2)}
-          blur={2.8}
-          far={0.65}
-          resolution={512}
-          color="#1a1410"
-        />
-      ) : null}
       {!mobile && night && lightEnabled && <LampBloom />}
 
       <OrbitControls
@@ -177,20 +149,11 @@ export function ConfiguratorScene({
 }
 
 /** Keep editor instrumentation and unknown DOM attributes away from R3F's root. */
-function SceneCanvas({
-  mobile,
-  night,
-  children,
-}: {
-  mobile: boolean;
-  night: boolean;
-  children: ReactNode;
-}) {
-  const useShadows = !mobile && night;
+function SceneCanvas({ mobile, children }: { mobile: boolean; children: ReactNode }) {
   return createElement(
     Canvas,
     {
-      shadows: useShadows,
+      shadows: false,
       dpr: mobile ? [1, 1.5] : [1.25, 2],
       gl: {
         antialias: true,
@@ -204,8 +167,7 @@ function SceneCanvas({
       onCreated: ({ gl }: { gl: THREE.WebGLRenderer }) => {
         RectAreaLightUniformsLib.init();
         applyConfiguratorColorManagement(gl);
-        gl.shadowMap.enabled = useShadows;
-        gl.shadowMap.type = THREE.PCFSoftShadowMap;
+        gl.shadowMap.enabled = false;
       },
     },
     children,

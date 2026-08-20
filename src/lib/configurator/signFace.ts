@@ -30,7 +30,7 @@ export interface SignFaceLayout {
 /**
  * Printable area and optional EB10-style inset band.
  * Thickness is keyed to the shorter canvas edge so 25 / 35 / 120 cm stay proportional.
- * France proportions live on the theme (`faceBorderLayout`); DE/NL/CH omit the band.
+ * France proportions live on the theme (`faceBorderLayout`); all countries use inset bands.
  */
 export function getSignFaceLayout(
   width: number,

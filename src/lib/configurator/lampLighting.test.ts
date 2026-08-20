@@ -42,6 +42,7 @@ describe("lightbox illumination", () => {
   });
 
   it("keeps ON glow modest so cream/yellow/blue do not blow out", () => {
+    const franceDay = faceEmissiveIntensity(true, false, COUNTRY_THEMES.france.emissiveIntensity);
     const franceNight = faceEmissiveIntensity(true, true, COUNTRY_THEMES.france.emissiveIntensity);
     const germanyNight = faceEmissiveIntensity(
       true,
@@ -53,19 +54,18 @@ describe("lightbox illumination", () => {
       true,
       COUNTRY_THEMES.netherlands.emissiveIntensity,
     );
-    expect(franceNight).toBeGreaterThan(faceEmissiveIntensity(true, false, 0.66));
+    expect(franceNight).toBe(franceDay);
     expect(franceNight).toBeLessThan(0.32);
     expect(germanyNight).toBeLessThan(0.4);
     expect(netherlandsNight).toBeLessThan(0.35);
     expect(housingLightLeak(true, true)).toBeLessThan(franceNight);
   });
 
-  it("makes the room, not the palette, carry day vs night", () => {
-    const day = roomHemisphere(false);
-    const night = roomHemisphere(true);
-    expect(day.intensity).toBeGreaterThan(night.intensity);
-    expect(roomKeyLight(false).intensity).toBeGreaterThan(roomKeyLight(true).intensity);
-    expect(contactShadowOpacity(true, true)).toBeLessThan(contactShadowOpacity(true, false));
+  it("only changes the canvas backdrop between day and night", () => {
+    expect(roomHemisphere(false)).toEqual(roomHemisphere(true));
+    expect(roomKeyLight(false)).toEqual(roomKeyLight(true));
+    expect(contactShadowOpacity(true, true)).toBe(0);
+    expect(contactShadowOpacity(false, true)).toBe(0);
   });
 
   it("keeps housing plastic rougher than the backlit face", () => {
@@ -76,17 +76,15 @@ describe("lightbox illumination", () => {
 });
 
 describe("diffuser emissive mask", () => {
-  it("glows the face fill and blocks lettering / the France red band", () => {
+  it("glows the face fill and blocks lettering / inset borders", () => {
     for (const id of COUNTRY_ORDER) {
       const theme = COUNTRY_THEMES[id];
       const mask = toEmissiveMaskTheme(theme);
       expect(mask.face).toBe(EMISSIVE_MASK_COLORS.glow);
       expect(mask.accent).toBe(EMISSIVE_MASK_COLORS.opaqueInk);
+      expect(mask.faceBorder).toBe(EMISSIVE_MASK_COLORS.borderBlock);
       if (id === "france") {
-        expect(mask.faceBorder).toBe(EMISSIVE_MASK_COLORS.borderBlock);
         expect(mask.lettering).toBe(EMISSIVE_MASK_COLORS.opaqueInk);
-      } else {
-        expect(mask.faceBorder).toBeNull();
       }
       if (hexLuminance(theme.lettering) > 140) {
         expect(mask.lettering).toBe(EMISSIVE_MASK_COLORS.lightLettering);

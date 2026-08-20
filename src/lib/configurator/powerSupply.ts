@@ -59,24 +59,24 @@ export function plugCableRadius(dims: SignDimensions): number {
 
 /**
  * Local lamp-group space: origin at the geometric centre, +Y up, +Z toward
- * the viewer. Cable exits the back-left of the housing and rests on the table.
+ * the viewer (face). Cable exits the back face only and stays behind the housing.
  */
 export function plugCableCurve(dims: SignDimensions): Vec3[] {
   const radius = plugCableRadius(dims);
   const halfH = dims.height * 0.5;
   const halfD = dims.depth * 0.5;
   const groundY = -halfH + radius * 2.1;
-  const exitX = -dims.width * 0.22;
-  const exitY = -halfH + Math.max(dims.height * 0.18, radius * 4.5);
-  const exitZ = -halfD - radius * 0.15;
+  const backZ = -halfD - radius * 0.25;
+  const exitX = 0;
+  const exitY = -halfH + Math.max(dims.height * 0.2, radius * 5);
 
   return [
-    [exitX, exitY, exitZ],
-    [exitX - dims.width * 0.04, exitY - dims.height * 0.04, exitZ - dims.depth * 0.22],
-    [exitX - dims.width * 0.08, groundY + radius * 2.8, -halfD - dims.depth * 0.55],
-    [exitX - dims.width * 0.02, groundY + radius * 0.6, dims.depth * 0.05],
-    [exitX + dims.width * 0.18, groundY, dims.depth * 0.55],
-    [exitX + dims.width * 0.42, groundY, dims.depth * 0.95],
+    [exitX, exitY, backZ],
+    [exitX, exitY - dims.height * 0.06, backZ - dims.depth * 0.1],
+    [exitX - dims.width * 0.1, groundY + radius * 2.6, backZ - dims.depth * 0.32],
+    [exitX - dims.width * 0.22, groundY + radius * 0.9, backZ - dims.depth * 0.52],
+    [exitX - dims.width * 0.3, groundY, backZ - dims.depth * 0.68],
+    [exitX - dims.width * 0.38, groundY, backZ - dims.depth * 0.88],
   ];
 }
 

@@ -99,6 +99,12 @@ describe("layout fitting", () => {
         false,
       ),
     ).toBe(true);
+    expect(
+      panelTextFitsPreview(
+        { customText: "SAINTE-MAXIME", fontScale: 1, size: "s35", country: "france" },
+        false,
+      ),
+    ).toBe(true);
   });
 });
 

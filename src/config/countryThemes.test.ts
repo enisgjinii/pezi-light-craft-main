@@ -69,10 +69,14 @@ describe("country road-sign palettes", () => {
     expect(theme.roadSignReference.paletteBasis.join(" ")).toMatch(/RAL 9017/);
   });
 
-  it("does not paint an inset face band on Germany, Netherlands or Switzerland", () => {
-    expect(COUNTRY_THEMES.germany.faceBorder).toBeNull();
-    expect(COUNTRY_THEMES.netherlands.faceBorder).toBeNull();
-    expect(COUNTRY_THEMES.switzerland.faceBorder).toBeNull();
+  it("paints an inset face band on every live country theme", () => {
+    expect(COUNTRY_THEMES.germany.faceBorder?.toLowerCase()).toBe("#1a1a1a");
+    expect(COUNTRY_THEMES.netherlands.faceBorder?.toLowerCase()).toBe("#ffffff");
+    expect(COUNTRY_THEMES.switzerland.faceBorder?.toLowerCase()).toBe("#ffffff");
+    for (const id of COUNTRY_ORDER) {
+      expect(COUNTRY_THEMES[id].faceBorder).not.toBeNull();
+      expect(COUNTRY_THEMES[id].faceBorderLayout).not.toBeNull();
+    }
   });
 
   it("uses yellow/black Zeichen 310 convention for Germany", () => {
@@ -85,7 +89,7 @@ describe("country road-sign palettes", () => {
     expect(luminance(face)).toBeGreaterThan(luminance(ink) + 80);
     expect(theme.frame).toBe(theme.lettering);
     expect(theme.accent).toBe(theme.lettering);
-    expect(theme.faceBorder).toBeNull();
+    expect(theme.faceBorder?.toLowerCase()).toBe("#1a1a1a");
     expect(theme.roadSignReference.signName).toContain("Zeichen 310");
     expect(theme.roadSignReference.authenticity).toBe("official-inspired");
     expect(theme.roadSignReference.paletteBasis.join(" ")).toMatch(/RAL 1023/);
@@ -101,7 +105,7 @@ describe("country road-sign palettes", () => {
     expect(face.r).toBeLessThan(80);
     expect(luminance(lettering)).toBeGreaterThan(240);
     expect(theme.lettering).toBe(theme.frame);
-    expect(theme.faceBorder).toBeNull();
+    expect(theme.faceBorder?.toLowerCase()).toBe("#ffffff");
     expect(theme.face.toLowerCase()).not.toBe("#1a4fd6");
     expect(theme.roadSignReference.signName).toMatch(/H1/);
     expect(theme.roadSignReference.authenticity).toBe("official-inspired");
@@ -114,7 +118,7 @@ describe("country road-sign palettes", () => {
     expect(luminance(face)).toBeLessThan(40);
     expect(luminance(lettering)).toBeGreaterThan(240);
     expect(theme.lettering).toBe(theme.frame);
-    expect(theme.faceBorder).toBeNull();
+    expect(theme.faceBorder?.toLowerCase()).toBe("#ffffff");
     expect(theme.roadSignReference.authenticity).toBe("client-inspired");
     expect(theme.roadSignReference.signName.toLowerCase()).toMatch(/pezi|client/);
     expect(theme.roadSignReference.note?.toLowerCase()).toMatch(/not official/);
@@ -184,9 +188,12 @@ describe("France default and face-band layout", () => {
     }
   });
 
-  it("does not apply the EB10 band layout to other live themes", () => {
-    expect(getSignFaceLayout(1024, 256, COUNTRY_THEMES.germany).border).toBeNull();
-    expect(getSignFaceLayout(1024, 288, COUNTRY_THEMES.netherlands).border).toBeNull();
-    expect(getSignFaceLayout(1024, 461, COUNTRY_THEMES.switzerland).border).toBeNull();
+  it("applies the inset band layout to every live theme", () => {
+    for (const id of COUNTRY_ORDER) {
+      const theme = COUNTRY_THEMES[id];
+      const layout = getSignFaceLayout(1024, 288, theme);
+      expect(layout.border).not.toBeNull();
+      expect(layout.border?.color.toLowerCase()).toBe(theme.faceBorder?.toLowerCase());
+    }
   });
 });

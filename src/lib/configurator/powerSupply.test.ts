@@ -25,21 +25,24 @@ describe("stack power accessories", () => {
     expect(visiblePowerAccessories("battery")).toEqual(["battery"]);
   });
 
-  it("keeps the plug cable above the ground and starting at the back", () => {
+  it("keeps the plug cable on the back face and never in front of the lamp", () => {
     const dims = getSignDimensions(SIZES.s35);
     const radius = plugCableRadius(dims);
     const floor = -dims.height / 2;
+    const backFace = -dims.depth / 2;
     const curve = plugCableCurve(dims);
     expect(curve.length).toBeGreaterThanOrEqual(4);
-    for (const [, y] of curve) {
+    for (const [, y, z] of curve) {
       expect(y).toBeGreaterThanOrEqual(floor - 1e-6);
+      expect(z).toBeLessThanOrEqual(backFace + 1e-6);
     }
     const [startX, startY, startZ] = curve[0]!;
-    expect(startZ).toBeLessThan(-dims.depth * 0.45);
+    expect(startZ).toBeLessThan(backFace);
     expect(startY).toBeGreaterThan(floor + radius);
-    expect(startX).toBeGreaterThan(0);
+    expect(Math.abs(startX)).toBeLessThan(dims.width * 0.15);
     const last = curve[curve.length - 1]!;
     expect(last[1]).toBeLessThan(startY);
+    expect(last[2]).toBeLessThan(backFace);
   });
 
   it("hides the battery pack on the back, opposite the viewer", () => {
