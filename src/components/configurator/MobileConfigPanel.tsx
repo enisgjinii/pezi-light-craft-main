@@ -10,6 +10,7 @@ import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useConfiguratorCommerce } from "@/hooks/useConfiguratorCommerce";
 import { useI18n } from "@/lib/i18n-context";
 import { ConfigurationSummary } from "./ConfigurationSummary";
+import { InspirationsPicker } from "./InspirationsPicker";
 import { OptionGroup } from "./OptionGroup";
 import { PanelEditorFields } from "./PanelEditorFields";
 import { UploadField } from "./UploadField";
@@ -86,6 +87,15 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
 
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         {step === 0 && (
+          <>
+          <Card className="border-0 shadow-none">
+            <CardContent className="px-0 pt-0">
+              <InspirationsPicker
+                value={state.activeInspirationId}
+                onChange={state.loadInspiration}
+              />
+            </CardContent>
+          </Card>
           <Card className="border-0 shadow-none">
             <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 px-0">
               <CardTitle className="text-base">{t.stackTitle}</CardTitle>
@@ -170,6 +180,7 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
               </Button>
             </CardContent>
           </Card>
+          </>
         )}
 
         {step === 1 && (

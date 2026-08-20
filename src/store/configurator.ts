@@ -2,6 +2,11 @@ import { create } from "zustand";
 import { DEFAULTS, TEXT_LIMITS, type EnvironmentMode, type PowerType } from "@/config/product";
 import type { CountryId } from "@/config/countryThemes";
 import { SIZE_ORDER, allowedSizesForIndex, type SizeId } from "@/config/sizes";
+import {
+  DEFAULT_INSPIRATION_ID,
+  getInspiration,
+  type InspirationId,
+} from "@/config/inspirations";
 import { normalizeText } from "@/lib/configurator/textLayout";
 
 // Added panel IDs are monotonic for the lifetime of this configurator module.
@@ -37,10 +42,10 @@ export interface ConfiguratorPanel {
 
 const makePanel = (
   id: string,
-  overrides: Partial<Pick<ConfiguratorPanel, "customText" | "size" | "expanded">> = {},
+  overrides: Partial<Pick<ConfiguratorPanel, "customText" | "size" | "expanded" | "country">> = {},
 ): ConfiguratorPanel => ({
   id,
-  country: DEFAULTS.country,
+  country: overrides.country ?? DEFAULTS.country,
   size: overrides.size ?? DEFAULTS.size,
   customText: overrides.customText ?? DEFAULTS.customText,
   fontScale: TEXT_LIMITS.defaultFontScale,
@@ -56,6 +61,7 @@ export interface ConfiguratorState {
   environmentMode: EnvironmentMode;
   lightEnabled: boolean;
   powerType: PowerType;
+  activeInspirationId: InspirationId | null;
   customText: string;
   textSettings: { fontScale: number };
   uploadedArtwork: UploadedArtwork | null;
@@ -78,19 +84,21 @@ export interface ConfiguratorState {
   movePanel: (id: string, direction: -1 | 1) => void;
   canMovePanel: (id: string, direction: -1 | 1) => boolean;
   togglePanel: (id: string) => void;
+  loadInspiration: (id: InspirationId) => void;
   reset: () => void;
 }
 
 const initial = () => {
-  const panels = [
-    makePanel("panel-1", {
-      customText: "RAMATUELLE",
-      size: "s25",
-      expanded: true,
+  const preset = getInspiration(DEFAULT_INSPIRATION_ID);
+  const panels = preset.panels.map((panel, index) =>
+    makePanel(`panel-${index + 1}`, {
+      customText: panel.customText,
+      size: panel.size,
+      country: panel.country,
+      expanded: index === 0,
     }),
-    makePanel("panel-2", { customText: "PAMPELONNE", size: "s25" }),
-    makePanel("panel-3", { customText: "SAINTE-MAXIME", size: "s35" }),
-  ];
+  );
+  nextAddedPanelId = panels.length + 1;
   const first = panels[0];
   if (!first) throw new Error("Configurator requires at least one default panel");
   return {
@@ -100,7 +108,8 @@ const initial = () => {
     size: first.size,
     environmentMode: DEFAULTS.environmentMode,
     lightEnabled: DEFAULTS.lightEnabled,
-    powerType: DEFAULTS.powerType,
+    powerType: preset.powerType,
+    activeInspirationId: DEFAULT_INSPIRATION_ID,
     customText: first.customText,
     textSettings: { fontScale: first.fontScale },
     uploadedArtwork: null,
@@ -185,14 +194,14 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
             }
           : panel,
       );
-      return { panels, ...mirrorTopPanel(panels) };
+      return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
     }),
   addPanel: () =>
     set((state) => {
       if (state.panels.length >= 6) return state;
       const bottomSize = state.panels[state.panels.length - 1]?.size ?? "s35";
       const panels = [...state.panels, makePanel(createAddedPanelId(), { size: bottomSize })];
-      return { panels, ...mirrorTopPanel(panels) };
+      return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
     }),
   removePanel: (id) =>
     set((state) =>
@@ -200,7 +209,7 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
         ? state
         : (() => {
             const panels = state.panels.filter((panel) => panel.id !== id);
-            return { panels, ...mirrorTopPanel(panels) };
+            return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
           })(),
     ),
   movePanel: (id, direction) =>
@@ -215,7 +224,7 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
       if (sizeRank(fromPanel.size) !== sizeRank(toPanel.size)) return state;
       panels[from] = toPanel;
       panels[to] = fromPanel;
-      return { panels, ...mirrorTopPanel(panels) };
+      return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
     }),
   canMovePanel: (id, direction) => {
     const panels = get().panels;
@@ -230,6 +239,25 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
         panel.id === id ? { ...panel, expanded: !panel.expanded } : panel,
       ),
     })),
+  loadInspiration: (id) => {
+    const preset = getInspiration(id);
+    const panels = preset.panels.map((panel, index) =>
+      makePanel(`panel-${index + 1}`, {
+        customText: panel.customText,
+        size: panel.size,
+        country: panel.country,
+        expanded: index === 0,
+      }),
+    );
+    nextAddedPanelId = panels.length + 1;
+    set({
+      panels,
+      powerType: preset.powerType,
+      activeInspirationId: id,
+      animationRevision: get().animationRevision + 1,
+      ...mirrorTopPanel(panels),
+    });
+  },
   reset: () => {
     revoke(get().uploadedArtwork);
     set({ ...initial(), animationRevision: get().animationRevision + 1 });

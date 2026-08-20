@@ -10,6 +10,7 @@ export type Messages = {
   language: string;
   languageLabel: string;
   inspirations: string;
+  inspirationOptions: Record<string, string>;
   stackTitle: string;
   addPanel: string;
   panelHint: string;
@@ -94,6 +95,12 @@ const base: Messages = {
   language: "Langue",
   languageLabel: "Choisir la langue",
   inspirations: "Inspirations",
+  inspirationOptions: {
+    golfe: "Le Golfe",
+    pile: "La pile",
+    export: "Export",
+    mega: "La pièce MEGA",
+  },
   stackTitle: "Votre composition lumineuse",
   addPanel: "Ajouter une lampe",
   panelHint: "Chaque lampe se règle séparément. Le visuel reste partagé dans la composition.",
@@ -197,7 +204,7 @@ const translations: Record<Language, Messages> = {
       "Compose your piece, write your places, switch it on. Each panel is printed and finished by hand in Grimaud.",
     language: "Language",
     languageLabel: "Choose language",
-    inspirations: "Inspiration",
+    inspirations: "Inspirations",
     stackTitle: "Your lamp stack",
     addPanel: "Add lamp",
     panelHint: "Each lamp is editable. Artwork stays shared across the stack.",
@@ -398,7 +405,7 @@ const translations: Record<Language, Messages> = {
       "Stel je stuk samen, schrijf je plaatsen erop en zet het aan. Elk paneel wordt in Grimaud met de hand gedrukt en afgewerkt.",
     language: "Taal",
     languageLabel: "Kies taal",
-    inspirations: "Inspiratie",
+    inspirations: "Inspiraties",
     stackTitle: "Jouw lampencompositie",
     addPanel: "Lamp toevoegen",
     panelHint:

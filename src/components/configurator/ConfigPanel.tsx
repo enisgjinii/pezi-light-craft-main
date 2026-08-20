@@ -14,6 +14,7 @@ import { SIZES } from "@/config/sizes";
 import { stackHasSimplePowerProduct } from "@/lib/configurator/powerSupply";
 import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useConfiguratorCommerce } from "@/hooks/useConfiguratorCommerce";
+import { InspirationsPicker } from "./InspirationsPicker";
 import { OptionGroup } from "./OptionGroup";
 import { UploadField } from "./UploadField";
 import { ConfigurationSummary } from "./ConfigurationSummary";
@@ -83,6 +84,15 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
             <CardDescription>{t.subtitle}</CardDescription>
           </div>
         </CardHeader>
+      </Card>
+
+      <Card className="border-0 shadow-none">
+        <CardContent className="px-0 pt-0">
+          <InspirationsPicker
+            value={state.activeInspirationId}
+            onChange={state.loadInspiration}
+          />
+        </CardContent>
       </Card>
 
       <Card className="border-0 shadow-none">
