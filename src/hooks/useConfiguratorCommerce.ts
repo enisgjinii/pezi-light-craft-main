@@ -16,6 +16,7 @@ export function useConfiguratorCommerce(artwork: UploadedArtwork | null) {
   const [pricingAvailable, setPricingAvailable] = useState(false);
   const [cartIntegrationAvailable, setCartIntegrationAvailable] = useState(false);
   const [commerceNotice, setCommerceNotice] = useState<string | null>(null);
+  const [linePrices, setLinePrices] = useState<Array<string | null>>([]);
 
   const payload = useMemo(() => toConfigurationPayload(state), [state]);
   const summary = useMemo(() => buildCartPayload(state), [state]);
@@ -52,11 +53,13 @@ export function useConfiguratorCommerce(artwork: UploadedArtwork | null) {
           currency: result.currency,
           formatted: result.formatted,
         });
+        setLinePrices((result.lines ?? []).map((line) => line.formatted));
       })
       .catch(() => {
         if (cancelled) return;
         setPricingAvailable(false);
         setCartIntegrationAvailable(false);
+        setLinePrices([]);
       })
       .finally(() => !cancelled && setPriceLoading(false));
     return () => {
@@ -107,6 +110,7 @@ export function useConfiguratorCommerce(artwork: UploadedArtwork | null) {
     priceLoading,
     pricingAvailable,
     cartIntegrationAvailable,
+    linePrices,
     submitting,
     addToCart,
   };

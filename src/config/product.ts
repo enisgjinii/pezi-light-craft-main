@@ -28,6 +28,8 @@ export const POWER_OPTIONS: { id: PowerType; label: string; hint: string }[] = [
  */
 export const TEXT_LIMITS = {
   maxCharacters: 500,
+  /** Commercial face length shown in the panel editor (x/22). */
+  maxFaceCharacters: 22,
   maxLines: 12,
   minFontScale: 0.5,
   maxFontScale: 1.6,

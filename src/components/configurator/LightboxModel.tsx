@@ -9,6 +9,7 @@ import {
   faceEmissiveIntensity,
   housingLightLeak,
   lampFillIntensity,
+  useFaceAreaLight,
 } from "@/lib/configurator/lampLighting";
 import { SIZES, getSignDimensions, type SizeId } from "@/config/sizes";
 import { createSignMaps } from "@/lib/configurator/signTexture";
@@ -361,7 +362,7 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
   const { positions, offsets, totalHeight } = layout;
 
   return (
-    <group>
+    <group name="product-stack">
       {clones.map(({ clone, dims: panelDims }, index) => {
         const entry = models[index];
         if (!entry) return null;
@@ -397,12 +398,12 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
             <group rotation={[0, 0, -Math.PI / 2]} scale={panelScaleVector}>
               <primitive object={clone} />
             </group>
-            {advancedLighting ? (
+            {useFaceAreaLight(advancedLighting, night) ? (
               <rectAreaLight
-                position={[0, 0, panelDims.depth * 0.51]}
+                position={[0, 0, panelDims.depth * 0.52]}
                 rotation={[0, Math.PI, 0]}
-                width={panelDims.width * 0.92}
-                height={panelDims.height * 0.78}
+                width={panelDims.width * 0.94}
+                height={panelDims.height * 0.82}
                 color={entry.theme.emissive}
                 intensity={lampFillIntensity(
                   lightEnabled,
@@ -412,18 +413,20 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
                 )}
               />
             ) : null}
-            <pointLight
-              position={[0, 0, -panelDims.depth * 0.08]}
-              color={entry.theme.emissive}
-              intensity={interiorFillIntensity(
-                lightEnabled,
-                night,
-                entry.theme.emissiveIntensity,
-                advancedLighting,
-              )}
-              distance={Math.max(panelDims.width, panelDims.height) * 1.15}
-              decay={2}
-            />
+            {lightEnabled && !night ? (
+              <pointLight
+                position={[0, 0, -panelDims.depth * 0.08]}
+                color={entry.theme.emissive}
+                intensity={interiorFillIntensity(
+                  lightEnabled,
+                  night,
+                  entry.theme.emissiveIntensity,
+                  advancedLighting,
+                )}
+                distance={Math.max(panelDims.width, panelDims.height) * 1.15}
+                decay={2}
+              />
+            ) : null}
             {isBase ? (
               <BasePowerSupply key={powerType} dims={panelDims} powerType={powerType} />
             ) : null}

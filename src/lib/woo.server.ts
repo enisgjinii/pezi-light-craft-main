@@ -6,10 +6,17 @@ import type { ConfigurationPayload } from "./configurator/schema";
 import type { PowerType } from "@/config/product";
 import type { SizeId } from "@/config/sizes";
 
+export interface PricingLine {
+  size: SizeId;
+  amount: number | null;
+  formatted: string | null;
+}
+
 export interface PricingResult {
   amount: number | null;
   currency: string;
   formatted: string | null;
+  lines: PricingLine[];
   /** True when the public Store API could not return a catalogue total. */
   unavailable: boolean;
   reason?: string;
@@ -69,6 +76,7 @@ export async function resolvePricing(
       amount: null,
       currency: "EUR",
       formatted: null,
+      lines: [],
       unavailable: true,
       reason: "empty",
       cartIntegrationAvailable: integration,
@@ -101,11 +109,24 @@ export async function resolvePricing(
       }),
     );
 
+    const money = (value: number, currency: string) =>
+      new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(value);
+    const pricedLines: PricingLine[] = data.sizes.map((size, index) => {
+      const line = lines[index];
+      const amount = line?.amount ?? null;
+      return {
+        size,
+        amount,
+        formatted: amount != null && !Number.isNaN(amount) ? money(amount, line?.currency ?? "EUR") : null,
+      };
+    });
+
     if (lines.some((line) => line.amount == null || Number.isNaN(line.amount))) {
       return {
         amount: null,
         currency: lines.find((line) => line.currency)?.currency ?? "EUR",
         formatted: null,
+        lines: pricedLines,
         unavailable: true,
         reason: "store_error",
         cartIntegrationAvailable: integration,
@@ -117,7 +138,8 @@ export async function resolvePricing(
     return {
       amount,
       currency,
-      formatted: new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amount),
+      formatted: money(amount, currency),
+      lines: pricedLines,
       unavailable: false,
       cartIntegrationAvailable: integration,
     };
@@ -127,6 +149,7 @@ export async function resolvePricing(
         amount: null,
         currency: "EUR",
         formatted: null,
+        lines: [],
         unavailable: true,
         reason: "aborted",
         cartIntegrationAvailable: integration,
@@ -137,6 +160,7 @@ export async function resolvePricing(
       amount: null,
       currency: "EUR",
       formatted: null,
+      lines: [],
       unavailable: true,
       reason: "network",
       cartIntegrationAvailable: integration,

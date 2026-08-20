@@ -88,7 +88,7 @@ function ConfiguratorPageContent() {
       <m.div
         className={cn(
           "relative h-[28dvh] min-h-36 w-full overflow-hidden min-[900px]:sticky min-[900px]:top-0 min-[900px]:h-dvh min-[900px]:min-h-0",
-          isNight ? "bg-zinc-900" : "bg-[#fcf9f5]",
+          isNight ? "bg-black" : "bg-[#fcf9f5]",
         )}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

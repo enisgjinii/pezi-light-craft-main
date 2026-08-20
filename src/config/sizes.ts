@@ -92,3 +92,14 @@ export function getSignDimensions(size: SizeOption): SignDimensions {
     depth: width * 0.11,
   };
 }
+
+/** Physical face size for the panel card footer, from measured source millimetres. */
+export function formatFaceSizeCm(size: SizeOption, locale = "fr-FR"): string {
+  const widthCm = size.sourceBoundsMm.height / 10;
+  const heightCm = size.sourceBoundsMm.width / 10;
+  const format = (value: number) =>
+    new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+      value,
+    );
+  return `${format(widthCm)} × ${format(heightCm)} cm`;
+}

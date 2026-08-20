@@ -15,6 +15,10 @@ export type Messages = {
   addPanel: string;
   panelHint: string;
   panelLabel: string;
+  covering: string;
+  format: string;
+  duplicatePanel: string;
+  moreActions: string;
   panelUntitled: string;
   movePanelUp: string;
   movePanelDown: string;
@@ -82,6 +86,29 @@ export type Messages = {
   cartBlockedIntegration: string;
   retryPreview: string;
   catalogPriceNote: string;
+  turnLampOff: string;
+  turnLampOn: string;
+  lightBackground: string;
+  darkBackground: string;
+  viewAtHome: string;
+  copyLink: string;
+  saveImage: string;
+  startOver: string;
+  linkCopied: string;
+  linkCopyFailed: string;
+  imageSaved: string;
+  previewNotReady: string;
+  modelSaved: string;
+  arFailed: string;
+  lightboxProduct: string;
+  quantityLine: string;
+  catalogFormats: { s25: string; s35: string; s120: string };
+  discountHint: string;
+  discountShopNote: string;
+  madeInFrance: string;
+  shortCircuit: string;
+  uniquePieces: string;
+  trackedShipping: string;
   steps: { panels: string; lighting: string; artwork: string; review: string };
   stepNext: string;
   stepBack: string;
@@ -101,10 +128,14 @@ const base: Messages = {
     export: "Export",
     mega: "La pièce MEGA",
   },
-  stackTitle: "Votre composition lumineuse",
-  addPanel: "Ajouter une lampe",
+  stackTitle: "Votre pile",
+  addPanel: "Ajouter un panneau",
   panelHint: "Chaque lampe se règle séparément. Le visuel reste partagé dans la composition.",
-  panelLabel: "Lampe",
+  panelLabel: "Panneau",
+  covering: "Habillage",
+  format: "Format",
+  duplicatePanel: "Dupliquer le panneau",
+  moreActions: "Plus d’actions",
   panelUntitled: "Sans titre",
   movePanelUp: "Déplacer la lampe vers le haut",
   movePanelDown: "Déplacer la lampe vers le bas",
@@ -171,7 +202,7 @@ const base: Messages = {
     switzerland: "Suisse",
   },
   powerOptions: {
-    battery: { label: "Portable", hint: "3 piles AA incluses, sans câble" },
+    battery: { label: "Portable", hint: "Sans fil, 3 piles AA incluses" },
     plug: { label: "À brancher", hint: "Version secteur, prise murale" },
   },
   powerSharedHint: "Une alimentation unique pour toute la composition.",
@@ -188,6 +219,29 @@ const base: Messages = {
   retryPreview: "Réessayer l’aperçu 3D",
   catalogPriceNote:
     "Total catalogue TTC. D’éventuelles remises quantité s’appliquent dans le panier WooCommerce.",
+  turnLampOff: "Éteindre la lampe",
+  turnLampOn: "Allumer la lampe",
+  lightBackground: "Fond clair",
+  darkBackground: "Fond sombre",
+  viewAtHome: "Voir chez moi",
+  copyLink: "Copier le lien",
+  saveImage: "Enregistrer l’image",
+  startOver: "Recommencer",
+  linkCopied: "Lien copié.",
+  linkCopyFailed: "Impossible de copier le lien.",
+  imageSaved: "Image enregistrée.",
+  previewNotReady: "L’aperçu 3D n’est pas encore prêt.",
+  modelSaved: "Modèle 3D téléchargé — ouvrez-le pour le voir chez vous.",
+  arFailed: "Impossible de préparer le modèle AR.",
+  lightboxProduct: "Lightboxe {format}",
+  quantityLine: "{count} × {product}",
+  catalogFormats: { s25: "Moyenne", s35: "Grande", s120: "MEGA" },
+  discountHint: "Ajoutez {count} panneaux {format} pour passer à -15%",
+  discountShopNote: "(Remise appliquée par format, visible sur la boutique.)",
+  madeInFrance: "Fabriqué en France",
+  shortCircuit: "Circuit court",
+  uniquePieces: "Pièces uniques",
+  trackedShipping: "Expédition suivie",
   steps: { panels: "Lampes", lighting: "Éclairage", artwork: "Motif", review: "Récap" },
   stepNext: "Suivant",
   stepBack: "Retour",
@@ -195,7 +249,17 @@ const base: Messages = {
 
 const translations: Record<Language, Messages> = {
   fr: base,
-  "fr-CH": { ...base, language: "Langue" },
+  "fr-CH": {
+    ...base,
+    language: "Langue",
+    languageLabel: "Choisir la langue",
+    inspirationOptions: {
+      golfe: "Le Golfe",
+      pile: "La pile",
+      export: "Export",
+      mega: "La pièce MEGA",
+    },
+  },
   en: {
     ...base,
     eyebrow: "CUSTOM LIGHTBOX",
@@ -205,8 +269,18 @@ const translations: Record<Language, Messages> = {
     language: "Language",
     languageLabel: "Choose language",
     inspirations: "Inspirations",
-    stackTitle: "Your lamp stack",
-    addPanel: "Add lamp",
+    inspirationOptions: {
+      golfe: "The Gulf",
+      pile: "The stack",
+      export: "Export",
+      mega: "The MEGA piece",
+    },
+    stackTitle: "Your stack",
+    addPanel: "Add a panel",
+    covering: "Finish",
+    format: "Format",
+    duplicatePanel: "Duplicate panel",
+    moreActions: "More actions",
     panelHint: "Each lamp is editable. Artwork stays shared across the stack.",
     panelLabel: "Lamp",
     panelUntitled: "Untitled",
@@ -275,7 +349,7 @@ const translations: Record<Language, Messages> = {
       switzerland: "Switzerland",
     },
     powerOptions: {
-      battery: { label: "Portable", hint: "3 AA batteries included, no cable" },
+      battery: { label: "Portable", hint: "Cordless, 3 AA batteries included" },
       plug: { label: "Plug-in", hint: "Mains wall-plug version" },
     },
     powerSharedHint: "One power choice for the whole stack.",
@@ -292,6 +366,29 @@ const translations: Record<Language, Messages> = {
     retryPreview: "Retry 3D preview",
     catalogPriceNote:
       "Catalogue total incl. VAT. Any quantity discounts are applied in the WooCommerce cart.",
+    turnLampOff: "Turn the lamp off",
+    turnLampOn: "Turn the lamp on",
+    lightBackground: "Light background",
+    darkBackground: "Dark background",
+    viewAtHome: "View in my room",
+    copyLink: "Copy link",
+    saveImage: "Save image",
+    startOver: "Start over",
+    linkCopied: "Link copied.",
+    linkCopyFailed: "Could not copy the link.",
+    imageSaved: "Image saved.",
+    previewNotReady: "The 3D preview is not ready yet.",
+    modelSaved: "3D model downloaded — open it to view in your room.",
+    arFailed: "Could not prepare the AR model.",
+    lightboxProduct: "Lightbox {format}",
+    quantityLine: "{count} × {product}",
+    catalogFormats: { s25: "Medium", s35: "Large", s120: "MEGA" },
+    discountHint: "Add {count} {format} panels to unlock -15%",
+    discountShopNote: "(Discount applied per size, shown in the shop.)",
+    madeInFrance: "Made in France",
+    shortCircuit: "Short supply chain",
+    uniquePieces: "Unique pieces",
+    trackedShipping: "Tracked shipping",
     steps: { panels: "Lamps", lighting: "Lighting", artwork: "Artwork", review: "Review" },
     stepNext: "Next",
     stepBack: "Back",
@@ -305,8 +402,18 @@ const translations: Record<Language, Messages> = {
     language: "Sprache",
     languageLabel: "Sprache wählen",
     inspirations: "Inspirationen",
-    stackTitle: "Ihre Lampenkomposition",
+    inspirationOptions: {
+      golfe: "Der Golf",
+      pile: "Der Stapel",
+      export: "Export",
+      mega: "Das MEGA-Stück",
+    },
+    stackTitle: "Ihr Stapel",
     addPanel: "Lampe hinzufügen",
+    covering: "Bekleidung",
+    format: "Format",
+    duplicatePanel: "Panel duplizieren",
+    moreActions: "Weitere Aktionen",
     panelHint: "Jede Lampe ist separat einstellbar. Das Motiv bleibt in der Komposition geteilt.",
     panelLabel: "Lampe",
     panelUntitled: "Ohne Titel",
@@ -375,7 +482,7 @@ const translations: Record<Language, Messages> = {
       switzerland: "Schweiz",
     },
     powerOptions: {
-      battery: { label: "Tragbar", hint: "3 AA-Batterien inklusive, ohne Kabel" },
+      battery: { label: "Tragbar", hint: "Kabellos, 3 AA-Batterien inklusive" },
       plug: { label: "Netzbetrieb", hint: "Mit Netzkabel und Stecker" },
     },
     powerSharedHint: "Eine Stromversorgung für die ganze Komposition.",
@@ -393,6 +500,29 @@ const translations: Record<Language, Messages> = {
     retryPreview: "3D-Vorschau erneut versuchen",
     catalogPriceNote:
       "Katalogsumme inkl. MwSt. Mengenrabatte werden im WooCommerce-Warenkorb angewendet.",
+    turnLampOff: "Lampe ausschalten",
+    turnLampOn: "Lampe einschalten",
+    lightBackground: "Heller Hintergrund",
+    darkBackground: "Dunkler Hintergrund",
+    viewAtHome: "Bei mir ansehen",
+    copyLink: "Link kopieren",
+    saveImage: "Bild speichern",
+    startOver: "Neu beginnen",
+    linkCopied: "Link kopiert.",
+    linkCopyFailed: "Der Link konnte nicht kopiert werden.",
+    imageSaved: "Bild gespeichert.",
+    previewNotReady: "Die 3D-Vorschau ist noch nicht bereit.",
+    modelSaved: "3D-Modell heruntergeladen — öffnen Sie es, um es bei sich zu sehen.",
+    arFailed: "Das AR-Modell konnte nicht vorbereitet werden.",
+    lightboxProduct: "Lightboxe {format}",
+    quantityLine: "{count} × {product}",
+    catalogFormats: { s25: "Mittel", s35: "Groß", s120: "MEGA" },
+    discountHint: "Fügen Sie {count} Panels {format} hinzu, um -15% zu erhalten",
+    discountShopNote: "(Rabatt gilt pro Format und ist im Shop sichtbar.)",
+    madeInFrance: "Hergestellt in Frankreich",
+    shortCircuit: "Kurze Wege",
+    uniquePieces: "Unikate",
+    trackedShipping: "Sendungsverfolgung",
     steps: { panels: "Lampen", lighting: "Licht", artwork: "Motiv", review: "Überblick" },
     stepNext: "Weiter",
     stepBack: "Zurück",
@@ -406,8 +536,18 @@ const translations: Record<Language, Messages> = {
     language: "Taal",
     languageLabel: "Kies taal",
     inspirations: "Inspiraties",
-    stackTitle: "Jouw lampencompositie",
+    inspirationOptions: {
+      golfe: "De Golf",
+      pile: "De stapel",
+      export: "Export",
+      mega: "Het MEGA-stuk",
+    },
+    stackTitle: "Jouw stapel",
     addPanel: "Lamp toevoegen",
+    covering: "Afwerking",
+    format: "Formaat",
+    duplicatePanel: "Paneel dupliceren",
+    moreActions: "Meer acties",
     panelHint:
       "Elke lamp is afzonderlijk aanpasbaar. De afbeelding blijft gedeeld in de compositie.",
     panelLabel: "Lamp",
@@ -477,7 +617,7 @@ const translations: Record<Language, Messages> = {
       switzerland: "Zwitserland",
     },
     powerOptions: {
-      battery: { label: "Draagbaar", hint: "3 AA-batterijen inbegrepen, zonder snoer" },
+      battery: { label: "Draagbaar", hint: "Draadloos, 3 AA-batterijen inbegrepen" },
       plug: { label: "Stekker", hint: "Netsnoerversie voor het stopcontact" },
     },
     powerSharedHint: "Eén voeding voor de hele compositie.",
@@ -494,6 +634,29 @@ const translations: Record<Language, Messages> = {
     retryPreview: "3D-voorbeeld opnieuw proberen",
     catalogPriceNote:
       "Catalogustotaal incl. btw. Eventuele hoeveelheidskortingen worden in de WooCommerce-winkelmand toegepast.",
+    turnLampOff: "Lamp uitzetten",
+    turnLampOn: "Lamp aanzetten",
+    lightBackground: "Lichte achtergrond",
+    darkBackground: "Donkere achtergrond",
+    viewAtHome: "Bij mij bekijken",
+    copyLink: "Link kopiëren",
+    saveImage: "Afbeelding opslaan",
+    startOver: "Opnieuw beginnen",
+    linkCopied: "Link gekopieerd.",
+    linkCopyFailed: "De link kon niet worden gekopieerd.",
+    imageSaved: "Afbeelding opgeslagen.",
+    previewNotReady: "Het 3D-voorbeeld is nog niet klaar.",
+    modelSaved: "3D-model gedownload — open het om het bij jou te zien.",
+    arFailed: "Het AR-model kon niet worden voorbereid.",
+    lightboxProduct: "Lightboxe {format}",
+    quantityLine: "{count} × {product}",
+    catalogFormats: { s25: "Medium", s35: "Groot", s120: "MEGA" },
+    discountHint: "Voeg {count} panelen {format} toe voor -15%",
+    discountShopNote: "(Korting per formaat, zichtbaar in de winkel.)",
+    madeInFrance: "Gemaakt in Frankrijk",
+    shortCircuit: "Korte keten",
+    uniquePieces: "Unieke stukken",
+    trackedShipping: "Traceerbare verzending",
     steps: { panels: "Lampen", lighting: "Licht", artwork: "Afbeelding", review: "Overzicht" },
     stepNext: "Volgende",
     stepBack: "Terug",

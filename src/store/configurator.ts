@@ -80,6 +80,7 @@ export interface ConfiguratorState {
   setPrice: (v: ConfiguratorState["price"]) => void;
   updatePanel: (id: string, patch: Partial<Omit<ConfiguratorPanel, "id">>) => void;
   addPanel: () => void;
+  duplicatePanel: (id: string) => void;
   removePanel: (id: string) => void;
   movePanel: (id: string, direction: -1 | 1) => void;
   canMovePanel: (id: string, direction: -1 | 1) => boolean;
@@ -182,7 +183,12 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
               ...(safeSize === undefined ? {} : { size: safeSize }),
               ...(patch.customText === undefined
                 ? {}
-                : { customText: normalizeText(patch.customText) }),
+                : {
+                    customText: normalizeText(patch.customText).slice(
+                      0,
+                      TEXT_LIMITS.maxFaceCharacters,
+                    ),
+                  }),
               ...(patch.fontScale === undefined
                 ? {}
                 : {
@@ -201,6 +207,21 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
       if (state.panels.length >= 6) return state;
       const bottomSize = state.panels[state.panels.length - 1]?.size ?? "s35";
       const panels = [...state.panels, makePanel(createAddedPanelId(), { size: bottomSize })];
+      return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
+    }),
+  duplicatePanel: (id) =>
+    set((state) => {
+      if (state.panels.length >= 6) return state;
+      const index = state.panels.findIndex((panel) => panel.id === id);
+      const source = state.panels[index];
+      if (!source) return state;
+      const copy = makePanel(createAddedPanelId(), {
+        customText: source.customText,
+        size: source.size,
+        country: source.country,
+        expanded: true,
+      });
+      const panels = [...state.panels.slice(0, index + 1), copy, ...state.panels.slice(index + 1)];
       return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
     }),
   removePanel: (id) =>

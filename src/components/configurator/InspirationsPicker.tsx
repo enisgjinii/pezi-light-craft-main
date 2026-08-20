@@ -1,7 +1,7 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { INSPIRATION_PRESETS, type InspirationId } from "@/config/inspirations";
 import { useI18n } from "@/lib/i18n-context";
-import { cn } from "@/lib/utils";
+import { PEZI_PILL, SECTION_HEADING } from "./peziUi";
 
 interface Props {
   value: InspirationId | null;
@@ -13,9 +13,7 @@ export function InspirationsPicker({ value, onChange }: Props) {
 
   return (
     <div className="space-y-2">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[#c47a45]">
-        {t.inspirations}
-      </p>
+      <p className={SECTION_HEADING}>{t.inspirations}</p>
       <ToggleGroup
         type="single"
         value={value ?? ""}
@@ -27,11 +25,7 @@ export function InspirationsPicker({ value, onChange }: Props) {
             key={preset.id}
             value={preset.id}
             aria-label={t.inspirationOptions[preset.id] ?? preset.id}
-            className={cn(
-              "h-auto min-h-0 min-w-0 w-auto shrink-0 rounded-md border-0 bg-muted px-3.5 py-2 text-sm font-medium text-foreground shadow-none",
-              "hover:bg-muted hover:text-foreground",
-              "data-[state=on]:bg-primary data-[state=on]:text-primary-foreground data-[state=on]:shadow-none",
-            )}
+            className={PEZI_PILL}
           >
             {t.inspirationOptions[preset.id] ?? preset.id}
           </ToggleGroupItem>

@@ -16,17 +16,24 @@ import * as THREE from "three";
 import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { applyConfiguratorColorManagement } from "@/lib/configurator/colorPipeline";
 import {
+  nightBloomSettings,
+  roomAmbient,
+  roomFillLight,
   roomHemisphere,
   roomKeyLight,
   roomRimLight,
   stageSurface,
+  useNightBloom,
+  useStudioRig,
 } from "@/lib/configurator/lampLighting";
 import { LightboxModel } from "./LightboxModel";
+import { NightGround } from "./NightGround";
 import { getStackLayout } from "./lightboxLayout";
 import { useConfigurator } from "@/store/configurator";
 import { SIZES, getSignDimensions } from "@/config/sizes";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useI18n } from "@/lib/i18n-context";
+import { registerViewport } from "@/lib/stack/viewport";
 
 function CameraRig({
   radius,
@@ -75,6 +82,10 @@ export function ConfiguratorScene({
   const hemisphere = roomHemisphere(night);
   const key = roomKeyLight(night);
   const rim = roomRimLight(night);
+  const ambient = roomAmbient(night, lightEnabled);
+  const fill = roomFillLight(night);
+  const studioRig = useStudioRig(night, lightEnabled);
+  const nightBloom = useNightBloom(night, lightEnabled);
   const panelDims = panels.map((panel) => getSignDimensions(SIZES[panel.size]));
   const {
     totalHeight: stackHeight,
@@ -92,30 +103,43 @@ export function ConfiguratorScene({
     <SceneCanvas mobile={mobile}>
       <color attach="background" args={[stage.background]} />
       <CanvasContextGuard onContextLost={onContextLost} />
+      <ViewportBridge />
 
       <CameraRig radius={radius} centerX={centerX} mobile={mobile} />
 
-      <ambientLight color="#ffffff" intensity={0.62} />
-      <hemisphereLight
-        color={hemisphere.color}
-        groundColor={hemisphere.groundColor}
-        intensity={hemisphere.intensity}
-      />
-      <directionalLight
-        castShadow={false}
-        position={[radius * 1.35, radius * 2.15, radius * 1.7]}
-        intensity={key.intensity}
-        color={key.color}
-      />
-      <directionalLight
-        position={[-radius * 2.1, radius * 0.85, radius * 0.35]}
-        intensity={rim.intensity}
-        color={rim.color}
-      />
-      <directionalLight
-        position={[radius * 0.4, radius * 1.1, radius * 2.4]}
-        intensity={0.14}
-        color="#fffefb"
+      <ambientLight color={night ? "#1a1816" : "#ffffff"} intensity={ambient} />
+      {studioRig ? (
+        <>
+          <hemisphereLight
+            color={hemisphere.color}
+            groundColor={hemisphere.groundColor}
+            intensity={hemisphere.intensity}
+          />
+          <directionalLight
+            castShadow={false}
+            position={[radius * 1.35, radius * 2.15, radius * 1.7]}
+            intensity={key.intensity}
+            color={key.color}
+          />
+          <directionalLight
+            position={[-radius * 2.1, radius * 0.85, radius * 0.35]}
+            intensity={rim.intensity}
+            color={rim.color}
+          />
+          <directionalLight
+            position={[radius * 0.4, radius * 1.1, radius * 2.4]}
+            intensity={fill}
+            color="#fffefb"
+          />
+        </>
+      ) : null}
+
+      <NightGround
+        night={night}
+        lightEnabled={lightEnabled}
+        centerX={centerX}
+        stackWidth={stackWidth}
+        depth={Math.max(...panelDims.map((panel) => panel.depth), 0.08)}
       />
 
       <Suspense fallback={null}>
@@ -130,7 +154,7 @@ export function ConfiguratorScene({
         />
       </Suspense>
 
-      {!mobile && night && lightEnabled && <LampBloom />}
+      {nightBloom ? <LampBloom /> : null}
 
       <OrbitControls
         ref={controls}
@@ -174,6 +198,17 @@ function SceneCanvas({ mobile, children }: { mobile: boolean; children: ReactNod
   );
 }
 
+function ViewportBridge() {
+  const { gl, scene, camera } = useThree();
+
+  useEffect(() => {
+    registerViewport({ gl, scene, camera });
+    return () => registerViewport({ gl: null, scene: null, camera: null });
+  }, [gl, scene, camera]);
+
+  return null;
+}
+
 function CanvasContextGuard({ onContextLost }: { onContextLost: () => void }) {
   const { gl } = useThree();
   const onContextLostRef = useRef(onContextLost);
@@ -193,13 +228,14 @@ function CanvasContextGuard({ onContextLost }: { onContextLost: () => void }) {
 }
 
 function LampBloom() {
+  const bloom = nightBloomSettings();
   return createElement(
     EffectComposer as never,
     { multisampling: 4, enableNormalPass: false },
     createElement(Bloom, {
-      intensity: 0.045,
-      luminanceThreshold: 0.97,
-      luminanceSmoothing: 0.28,
+      intensity: bloom.intensity,
+      luminanceThreshold: bloom.luminanceThreshold,
+      luminanceSmoothing: bloom.luminanceSmoothing,
       mipmapBlur: true,
     }),
   );

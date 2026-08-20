@@ -4,12 +4,17 @@ import {
   EMISSIVE_MASK_COLORS,
   LAMP_MATERIAL,
   contactShadowOpacity,
+  faceCastIntensity,
   faceEmissiveIntensity,
+  floorCastIntensity,
   hexLuminance,
   housingLightLeak,
   lampFillIntensity,
   roomHemisphere,
   roomKeyLight,
+  floorSpillOpacity,
+  useFaceAreaLight,
+  useStudioRig,
 } from "./lampLighting";
 import { toEmissiveMaskTheme } from "./signTexture";
 
@@ -30,8 +35,13 @@ describe("lightbox illumination", () => {
       if (combo.lightEnabled) {
         expect(face, combo.label).toBeGreaterThan(0);
         expect(housing, combo.label).toBeGreaterThan(0);
-        expect(area, combo.label).toBeGreaterThan(0);
-        expect(interior, combo.label).toBeGreaterThan(0);
+        if (combo.night) {
+          expect(area, combo.label).toBe(0);
+          expect(interior, combo.label).toBe(0);
+        } else {
+          expect(area, combo.label).toBeGreaterThan(0);
+          expect(interior, combo.label).toBeGreaterThan(0);
+        }
       } else {
         expect(face, combo.label).toBe(0);
         expect(housing, combo.label).toBe(0);
@@ -41,31 +51,25 @@ describe("lightbox illumination", () => {
     }
   });
 
-  it("keeps ON glow modest so cream/yellow/blue do not blow out", () => {
+  it("does not attach physical cast lights at night", () => {
+    expect(faceCastIntensity(true, true, 0.66, true)).toBe(0);
+    expect(floorCastIntensity(true, true, 0.66)).toBe(0);
+    expect(useFaceAreaLight(true, true)).toBe(false);
+  });
+
+  it("makes night emissive stronger than day", () => {
     const franceDay = faceEmissiveIntensity(true, false, COUNTRY_THEMES.france.emissiveIntensity);
     const franceNight = faceEmissiveIntensity(true, true, COUNTRY_THEMES.france.emissiveIntensity);
-    const germanyNight = faceEmissiveIntensity(
-      true,
-      true,
-      COUNTRY_THEMES.germany.emissiveIntensity,
-    );
-    const netherlandsNight = faceEmissiveIntensity(
-      true,
-      true,
-      COUNTRY_THEMES.netherlands.emissiveIntensity,
-    );
-    expect(franceNight).toBe(franceDay);
-    expect(franceNight).toBeLessThan(0.32);
-    expect(germanyNight).toBeLessThan(0.4);
-    expect(netherlandsNight).toBeLessThan(0.35);
+    expect(franceNight).toBeGreaterThan(franceDay);
     expect(housingLightLeak(true, true)).toBeLessThan(franceNight);
   });
 
-  it("only changes the canvas backdrop between day and night", () => {
-    expect(roomHemisphere(false)).toEqual(roomHemisphere(true));
-    expect(roomKeyLight(false)).toEqual(roomKeyLight(true));
+  it("dims the studio at night when the lamp is on", () => {
+    expect(roomHemisphere(true).intensity).toBeLessThan(roomHemisphere(false).intensity);
+    expect(roomKeyLight(true).intensity).toBeLessThan(roomKeyLight(false).intensity);
+    expect(useStudioRig(true, true)).toBe(false);
+    expect(floorSpillOpacity(true, true)).toBeGreaterThan(0);
     expect(contactShadowOpacity(true, true)).toBe(0);
-    expect(contactShadowOpacity(false, true)).toBe(0);
   });
 
   it("keeps housing plastic rougher than the backlit face", () => {

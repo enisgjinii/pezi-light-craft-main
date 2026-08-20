@@ -1,9 +1,8 @@
 /**
  * Physical-ish lamp behaviour for the PEZI configurator preview.
  *
- * Internal illumination follows Light ON/OFF. Day/Night only changes the canvas
- * background — the product keeps the same studio lighting so country colours
- * stay faithful in both modes.
+ * Day: studio rect fill on faces. Night: emissive diffuser only — no point or
+ * area lights (they stack into a frontal hotspot). Floor pool is visual only.
  */
 
 export const EMISSIVE_MASK_COLORS = {
@@ -23,65 +22,118 @@ export const LAMP_MATERIAL = {
   faceMetalness: 0,
   faceClearcoat: 0.16,
   faceClearcoatRoughness: 0.58,
-  /** Acrylic-ish IOR; used without transmission so lettering stays sharp. */
   faceIor: 1.49,
   housingRoughness: 0.86,
   housingMetalness: 0,
   housingSpecular: 0.22,
 } as const;
 
-/** Same lamp face output in day and night — ambience is background-only. */
+/** Night glow comes from the diffuser material — not scene lamps. */
 export function faceEmissiveIntensity(
   lightEnabled: boolean,
-  _night: boolean,
+  night: boolean,
   themeIntensity: number,
 ): number {
   if (!lightEnabled) return 0;
-  return 0.22 * themeIntensity;
+  return (night ? 1.12 : 0.22) * themeIntensity;
 }
 
-/** Soft leak into the white (or black) housing — never as bright as the face. */
-export function housingLightLeak(lightEnabled: boolean, _night: boolean): number {
+/** Soft leak into the housing so edges read against black. */
+export function housingLightLeak(lightEnabled: boolean, night: boolean): number {
   if (!lightEnabled) return 0;
-  return 0.014;
+  return night ? 0.038 : 0.014;
 }
 
 export type LampFillKind = "area" | "interior";
 
-/** Per-face fill — identical in day and night so the stack reads the same. */
+/** Rect/interior fill — day only. Night uses emissive, not physical fill. */
 export function lampFillIntensity(
   lightEnabled: boolean,
-  _night: boolean,
+  night: boolean,
   kind: LampFillKind,
   themeIntensity = 1,
 ): number {
-  if (!lightEnabled) return 0;
+  if (!lightEnabled || night) return 0;
   const base = kind === "area" ? 0.13 : 0.028;
   return base * themeIntensity;
 }
 
-/** Flat studio fill — shared by day and night; only the backdrop changes. */
-export function roomHemisphere(_night: boolean) {
+export function faceCastIntensity(
+  _lightEnabled: boolean,
+  night: boolean,
+  _themeIntensity: number,
+  _advancedLighting: boolean,
+): number {
+  return 0;
+}
+
+export function floorCastIntensity(
+  _lightEnabled: boolean,
+  night: boolean,
+  _themeIntensity: number,
+): number {
+  return 0;
+}
+
+export function roomHemisphere(night: boolean) {
+  if (night) return { color: "#ffffff", groundColor: "#000000", intensity: 0 };
   return { color: "#ffffff", groundColor: "#fcf9f5", intensity: 1.08 };
 }
 
-export function roomKeyLight(_night: boolean) {
+export function roomKeyLight(night: boolean) {
+  if (night) return { color: "#fff4e8", intensity: 0, shadowIntensity: 0 };
   return { color: "#fffdfb", intensity: 0.18, shadowIntensity: 0 };
 }
 
-export function roomRimLight(_night: boolean) {
+export function roomRimLight(night: boolean) {
+  if (night) return { color: "#ffffff", intensity: 0 };
   return { color: "#ffffff", intensity: 0.42 };
+}
+
+export function roomAmbient(night: boolean, lightEnabled: boolean) {
+  if (!night) return 0.62;
+  return lightEnabled ? 0.008 : 0.07;
+}
+
+export function roomFillLight(night: boolean) {
+  return night ? 0 : 0.14;
+}
+
+export function useStudioRig(night: boolean, lightEnabled: boolean) {
+  return !night || !lightEnabled;
+}
+
+/** Physical face fill — day / desktop only. */
+export function useFaceAreaLight(advancedLighting: boolean, night: boolean) {
+  return advancedLighting && !night;
+}
+
+export function useNightBloom(night: boolean, lightEnabled: boolean) {
+  return night && lightEnabled;
+}
+
+export function nightBloomSettings() {
+  return {
+    intensity: 0.09,
+    luminanceThreshold: 0.9,
+    luminanceSmoothing: 0.22,
+  };
 }
 
 export function stageSurface(night: boolean) {
   return {
-    background: night ? "#101014" : "#fcf9f5",
-    ground: night ? "#101014" : "#fcf9f5",
+    background: night ? "#000000" : "#fcf9f5",
+    ground: night ? "#000000" : "#fcf9f5",
   };
 }
 
 export function contactShadowOpacity(_night: boolean, _lightEnabled: boolean): number {
   return 0;
+}
+
+export function floorSpillOpacity(night: boolean, lightEnabled: boolean): number {
+  if (!night || !lightEnabled) return 0;
+  return 0.38;
 }
 
 export function hexLuminance(hex: string): number {

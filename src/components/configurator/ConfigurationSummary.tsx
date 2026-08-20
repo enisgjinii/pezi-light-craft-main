@@ -1,74 +1,99 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { COUNTRY_THEMES } from "@/config/countryThemes";
-import { SIZES } from "@/config/sizes";
-import type { buildCartPayload } from "@/lib/configurator/cartPayload";
-import type { PowerType } from "@/config/product";
+import { SIZE_ORDER, type SizeId } from "@/config/sizes";
+import type { UploadedArtwork } from "@/store/configurator";
+import type { ConfiguratorPanel } from "@/store/configurator";
 import { useI18n } from "@/lib/i18n-context";
+import { SECTION_HEADING } from "./peziUi";
 
-type SummaryPayload = ReturnType<typeof buildCartPayload>;
+const DISCOUNT_THRESHOLD = 3;
 
 interface Props {
-  summary: SummaryPayload;
-  powerType: PowerType;
+  panels: ConfiguratorPanel[];
+  artwork: UploadedArtwork | null;
+  linePrices: Array<string | null>;
   priceLoading: boolean;
   formattedPrice: string | null;
 }
 
-export function ConfigurationSummary({ summary, powerType, priceLoading, formattedPrice }: Props) {
+function interpolate(template: string, vars: Record<string, string | number>) {
+  return Object.entries(vars).reduce(
+    (value, [key, next]) => value.replaceAll(`{${key}}`, String(next)),
+    template,
+  );
+}
+
+export function ConfigurationSummary({
+  panels,
+  artwork,
+  linePrices,
+  priceLoading,
+  formattedPrice,
+}: Props) {
   const { t } = useI18n();
+  const preview = artwork?.previewUrl;
+  const counts = SIZE_ORDER.reduce<Record<SizeId, number>>(
+    (acc, size) => {
+      acc[size] = panels.filter((panel) => panel.size === size).length;
+      return acc;
+    },
+    { s25: 0, s35: 0, s120: 0 },
+  );
+
+  const discountHints = SIZE_ORDER.flatMap((size) => {
+    const count = counts[size];
+    if (count === 0 || count >= DISCOUNT_THRESHOLD) return [];
+    const remaining = DISCOUNT_THRESHOLD - count;
+    return [
+      interpolate(t.discountHint, {
+        count: remaining,
+        format: t.catalogFormats[size],
+      }),
+    ];
+  });
 
   return (
-    <Card className="border-0 shadow-none" aria-label={t.summary}>
-      <CardHeader className="px-0">
-        <CardTitle className="text-base">{t.summary}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 px-0">
-        <dl className="space-y-3">
-          {summary.panels.map((panel, index) => (
-            <div key={panel.id} className="space-y-2">
-              {index > 0 && <Separator />}
-              <dt className="text-sm font-semibold">
-                {t.panelLabel} {index + 1}
-              </dt>
-              <div className="grid gap-2 text-sm">
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">{t.customText}</span>
-                  <span className="text-right">{panel.customText || t.panelUntitled}</span>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">{t.design}</span>
-                  <span className="text-right">
-                    {t.countries[panel.country] ?? COUNTRY_THEMES[panel.country].label}
-                  </span>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">{t.size}</span>
-                  <span className="text-right">{SIZES[panel.size].label}</span>
-                </div>
-              </div>
-            </div>
-          ))}
+    <section className="space-y-3" aria-label={t.summary}>
+      <p className={SECTION_HEADING}>{t.summary}</p>
 
-          {summary.display.map((row) => (
-            <div key={row.key} className="flex justify-between gap-3 text-sm">
-              <dt className="text-muted-foreground">{row.key === "power" ? t.power : t.artwork}</dt>
-              <dd className="m-0 text-right">
-                {row.key === "power"
-                  ? (t.powerOptions[powerType]?.label ?? powerType)
-                  : row.value}
-              </dd>
-            </div>
-          ))}
-
-          <Separator />
-          <div className="flex justify-between gap-3 text-sm font-semibold">
-            <dt>{t.total}</dt>
-            <dd className="m-0">{priceLoading ? t.calculating : (formattedPrice ?? t.shownAtCart)}</dd>
+      {preview ? (
+        <div className="flex justify-center">
+          <div className="w-36 overflow-hidden rounded-sm border-[3px] border-[#c41e3a] bg-[#f7f1e6] p-1.5 shadow-sm">
+            <img
+              src={preview}
+              alt={t.previewOf.replace("{filename}", artwork?.filename ?? "")}
+              className="aspect-[4/3] w-full bg-white object-cover"
+            />
           </div>
-        </dl>
-        <p className="text-xs text-muted-foreground">{t.catalogPriceNote}</p>
-      </CardContent>
-    </Card>
+        </div>
+      ) : null}
+
+      <ul className="space-y-1.5 text-sm">
+        {panels.map((panel, index) => {
+          const product = interpolate(t.lightboxProduct, { format: t.catalogFormats[panel.size] });
+          const price = linePrices[index];
+          return (
+            <li key={panel.id} className="flex justify-between gap-3">
+              <span>
+                {interpolate(t.quantityLine, { count: 1, product })}
+              </span>
+              <span className="shrink-0 font-medium">
+                {priceLoading && !price ? t.calculating : (price ?? t.shownAtCart)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="flex justify-between gap-3 text-sm font-semibold">
+        <span>{t.total}</span>
+        <span>{priceLoading ? t.calculating : (formattedPrice ?? t.shownAtCart)}</span>
+      </div>
+
+      {discountHints.map((hint) => (
+        <p key={hint} className="text-xs italic text-muted-foreground">
+          {hint}
+        </p>
+      ))}
+      <p className="text-xs italic text-muted-foreground">{t.discountShopNote}</p>
+    </section>
   );
 }
