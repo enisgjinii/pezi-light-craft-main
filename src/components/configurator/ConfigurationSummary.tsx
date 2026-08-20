@@ -19,11 +19,11 @@ export function ConfigurationSummary({ summary, powerType, priceLoading, formatt
   const { t } = useI18n();
 
   return (
-    <Card aria-label={t.summary}>
-      <CardHeader>
+    <Card className="border-0 shadow-none" aria-label={t.summary}>
+      <CardHeader className="px-0">
         <CardTitle className="text-base">{t.summary}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 px-0">
         <dl className="space-y-3">
           {summary.panels.map((panel, index) => (
             <div key={panel.id} className="space-y-2">

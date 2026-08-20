@@ -25,7 +25,10 @@ export function UploadField({ artwork, onFile, onClear }: Props) {
       <Label>{t.artwork}</Label>
 
       <Card
-        className={cn("border-dashed shadow-none", dragging && "border-primary bg-muted")}
+        className={cn(
+          "border-0 bg-muted/40 shadow-none",
+          dragging && "bg-muted",
+        )}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);

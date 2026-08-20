@@ -69,9 +69,9 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 pb-2">
-      <Card>
-        <CardHeader className="pb-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3 pb-2 [scrollbar-gutter:stable]">
+      <Card className="border-0 shadow-none">
+        <CardHeader className="px-0 pb-2">
           <CardTitle className="text-base">{t.title}</CardTitle>
         </CardHeader>
       </Card>
@@ -86,12 +86,12 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
 
       <div className="flex min-h-0 flex-1 flex-col gap-4">
         {step === 0 && (
-          <Card>
-            <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
+          <Card className="border-0 shadow-none">
+            <CardHeader className="flex-row items-center justify-between gap-2 space-y-0 px-0">
               <CardTitle className="text-base">{t.stackTitle}</CardTitle>
               <Badge variant="secondary">{state.panels.length}/6</Badge>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 px-0">
               <Tabs
                 value={activePanelId ?? state.panels[0]?.id ?? "panel-0"}
                 onValueChange={setActivePanelId}
@@ -173,13 +173,13 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
         )}
 
         {step === 1 && (
-          <Card>
-            <CardHeader>
+          <Card className="border-0 shadow-none">
+            <CardHeader className="px-0">
               <CardTitle className="text-base">
                 {t.power} &amp; {t.lighting.toLowerCase()}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 px-0">
               <OptionGroup
                 legend={t.power}
                 columns={2}
@@ -249,7 +249,7 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
       </div>
       </div>
 
-      <Card className="shrink-0 rounded-none border-x-0 border-b-0 shadow-sm">
+      <Card className="shrink-0 rounded-none border-0 shadow-none">
         <CardFooter
           className={
             step === 0

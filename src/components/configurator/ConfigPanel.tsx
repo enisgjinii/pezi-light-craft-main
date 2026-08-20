@@ -72,11 +72,11 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 pb-4 sm:p-4">
-      <Card>
-        <CardHeader className="gap-2 pb-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 [scrollbar-gutter:stable]">
+      <Card className="border-0 shadow-none">
+        <CardHeader className="gap-2 px-0 pb-2">
           <div className="min-w-0 space-y-1">
-            <CardDescription className="text-xs font-semibold uppercase tracking-wide">
+            <CardDescription className="text-xs font-semibold uppercase tracking-wide text-[#c47a45]">
               {t.eyebrow}
             </CardDescription>
             <CardTitle className="text-xl">{t.title}</CardTitle>
@@ -85,15 +85,15 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
         </CardHeader>
       </Card>
 
-      <Card>
-        <CardHeader className="gap-2">
+      <Card className="border-0 shadow-none">
+        <CardHeader className="gap-2 px-0">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base">{t.stackTitle}</CardTitle>
             <Badge variant="secondary">{state.panels.length}/6</Badge>
           </div>
           <CardDescription>{t.panelHint}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 px-0">
           <Button
             type="button"
             size="sm"
@@ -111,9 +111,9 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
             className="space-y-2"
           >
             {state.panels.map((panel, index) => (
-              <AccordionItem key={panel.id} value={panel.id} className="rounded-lg border px-1">
-                <div className="flex items-stretch gap-1 pr-1">
-                  <AccordionTrigger className="min-w-0 flex-1 gap-2 px-3 py-2.5 hover:no-underline [&>svg]:hidden">
+              <AccordionItem key={panel.id} value={panel.id} className="border-0">
+                <div className="flex w-full items-stretch gap-1">
+                  <AccordionTrigger className="min-w-0 flex-1 gap-2 px-0 py-2.5 hover:no-underline [&>svg]:hidden">
                     <Badge variant="secondary" className="shrink-0">
                       {index + 1}
                     </Badge>
@@ -159,7 +159,7 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
                     </Button>
                   </div>
                 </div>
-                <AccordionContent className="px-3 pb-4 pt-1">
+                <AccordionContent className="px-0 pb-4 pt-1">
                   <PanelEditorFields
                     panel={panel}
                     panelIndex={index}
@@ -175,13 +175,13 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
+      <Card className="border-0 shadow-none">
+        <CardHeader className="px-0">
           <CardTitle className="text-base">
             {t.power} &amp; {t.lighting.toLowerCase()}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 px-0">
           <OptionGroup
             legend={t.power}
             columns={2}
@@ -254,12 +254,13 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
 
       <Separator />
 
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+      <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-2">
         <Button type="button" variant="secondary" onClick={resetConfiguration}>
           {t.reset}
         </Button>
         <Button
           type="button"
+          className="w-full"
           onClick={addToCart}
           disabled={submitting || !checkout.isValidForCheckout}
         >

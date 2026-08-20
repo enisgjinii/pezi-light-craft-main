@@ -80,21 +80,27 @@ function ConfiguratorPageContent() {
 
   return (
     <m.main
-      className="grid min-h-dvh grid-cols-1 gap-3 bg-muted/30 p-3 min-[900px]:grid-cols-[minmax(0,1fr)_28rem]"
+      className="grid min-h-dvh grid-cols-1 min-[900px]:grid-cols-[minmax(0,1fr)_28rem]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
     >
       <m.div
         className={cn(
-          "relative h-[28dvh] min-h-36 w-full overflow-hidden rounded-xl min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)] min-[900px]:min-h-0",
+          "relative h-[28dvh] min-h-36 w-full overflow-hidden min-[900px]:sticky min-[900px]:top-0 min-[900px]:h-dvh min-[900px]:min-h-0",
           isNight ? "bg-zinc-900" : "bg-[#fcf9f5]",
         )}
-        initial={{ opacity: 0, scale: 0.985 }}
-        animate={{ opacity: 1, scale: 1 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
       >
         <div className="pointer-events-none absolute inset-0 z-[2]">
+          <span
+            className="absolute left-2 top-2 min-[900px]:left-3 min-[900px]:top-3 text-sm font-semibold lowercase tracking-[0.18em] text-[#c47a45]"
+            aria-hidden="true"
+          >
+            pezi
+          </span>
           <div className="pointer-events-auto absolute right-2 top-2 min-[900px]:right-3 min-[900px]:top-3">
             <LanguageSelect
               compact
@@ -107,7 +113,7 @@ function ConfiguratorPageContent() {
         </Suspense>
       </m.div>
       <m.aside
-        className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-background min-[900px]:sticky min-[900px]:top-3 min-[900px]:h-[calc(100dvh-1.5rem)]"
+        className="flex min-h-0 flex-col overflow-hidden bg-background min-[900px]:sticky min-[900px]:top-0 min-[900px]:h-dvh"
         initial={{ opacity: 0, x: 18 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
