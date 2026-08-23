@@ -4,21 +4,30 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { UPLOAD_LIMITS } from "@/config/product";
-import { formatBytes } from "@/lib/configurator/upload";
+import { formatBytes, logoSurchargeEur } from "@/lib/configurator/upload";
+import type { SizeId } from "@/config/sizes";
 import type { UploadedArtwork } from "@/store/configurator";
 import { useI18n } from "@/lib/i18n-context";
 
 interface Props {
   artwork: UploadedArtwork | null;
+  sizes: SizeId[];
   onFile: (file: File) => void;
   onClear: () => void;
 }
 
-export function UploadField({ artwork, onFile, onClear }: Props) {
+export function UploadField({ artwork, sizes = [], onFile, onClear }: Props) {
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const busy = artwork?.status === "reading" || artwork?.status === "uploading";
+  const surcharge = logoSurchargeEur(sizes);
+  const priceHint =
+    surcharge == null
+      ? null
+      : surcharge === 0
+        ? t.logoPriceMega
+        : t.logoPriceLarge.replace("{price}", String(surcharge));
 
   return (
     <div className="space-y-2">
@@ -62,6 +71,10 @@ export function UploadField({ artwork, onFile, onClear }: Props) {
               <p className="text-xs text-muted-foreground">
                 {t.formatsHint} · {t.max} {formatBytes(UPLOAD_LIMITS.maxBytes)}
               </p>
+              <p className="text-xs text-muted-foreground">{t.logoResolutionHint}</p>
+              {priceHint ? (
+                <p className="text-xs font-medium text-foreground">{priceHint}</p>
+              ) : null}
             </div>
             <Button type="button" size="sm" onClick={() => inputRef.current?.click()}>
               {t.choose}
@@ -95,6 +108,11 @@ export function UploadField({ artwork, onFile, onClear }: Props) {
                         ? t.empty
                         : artwork.error === "tooLarge"
                           ? t.tooLarge.replace("{max}", formatBytes(UPLOAD_LIMITS.maxBytes))
+                          : artwork.error === "tooSmallResolution"
+                            ? t.tooSmallResolution.replace(
+                                "{min}",
+                                String(UPLOAD_LIMITS.minLongestSidePx),
+                              )
                           : artwork.error === "preview"
                             ? t.previewError
                             : artwork.error === "upload"

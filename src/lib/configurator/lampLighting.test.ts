@@ -86,7 +86,11 @@ describe("diffuser emissive mask", () => {
       const mask = toEmissiveMaskTheme(theme);
       expect(mask.face).toBe(EMISSIVE_MASK_COLORS.glow);
       expect(mask.accent).toBe(EMISSIVE_MASK_COLORS.opaqueInk);
-      expect(mask.faceBorder).toBe(EMISSIVE_MASK_COLORS.borderBlock);
+      expect(mask.faceBorder).not.toBeNull();
+      expect(mask.faceBorder?.toLowerCase()).not.toBe("#000000");
+      expect(hexLuminance(mask.faceBorder ?? "#000000")).toBeLessThan(
+        hexLuminance(mask.face) * 0.55,
+      );
       if (id === "france") {
         expect(mask.lettering).toBe(EMISSIVE_MASK_COLORS.opaqueInk);
       }

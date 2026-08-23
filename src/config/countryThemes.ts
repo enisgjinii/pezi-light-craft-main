@@ -10,7 +10,7 @@
  * not certified physical traffic signs.
  */
 
-export type CountryId = "france" | "germany" | "netherlands" | "switzerland";
+export type CountryId = "france" | "germany" | "netherlands" | "switzerland" | "spain";
 
 export type RoadSignAuthenticity = "official-inspired" | "client-inspired";
 
@@ -130,8 +130,9 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     label: "Germany",
     // Chromatic Verkehrsgelb-family yellow for Zeichen 310 — more orange than a
     // generic gold so it stays yellow under Neutral tone-mapping + lamp fill.
+    // Housing matches the face so the whole box reads as one yellow volume.
     face: "#f6b800",
-    frame: DIGITAL_TRAFFIC_INK,
+    frame: "#f6b800",
     lettering: DIGITAL_TRAFFIC_INK,
     accent: DIGITAL_TRAFFIC_INK,
     faceBorder: DIGITAL_TRAFFIC_INK,
@@ -148,7 +149,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
       ],
       paletteBasis: ["RAL 1023 Verkehrsgelb", "RAL 9017 Verkehrsschwarz"],
       authenticity: "official-inspired",
-      note: "Yellow face, black lettering, black border. HEX is an sRGB/Three.js preview, not an official RAL conversion.",
+      note: "Yellow face and housing, black lettering, black border. HEX is an sRGB/Three.js preview, not an official RAL conversion.",
     },
   },
   netherlands: {
@@ -156,8 +157,9 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
     label: "Netherlands",
     // Traffic-blue family for RVV H1. Previous #1a4fd6 was too royal/saturated
     // versus NEN/EN 12899 blue boards (slightly cyan, medium-deep).
+    // Housing matches the face so the whole box reads as one blue volume.
     face: "#125ea5",
-    frame: DIGITAL_TRAFFIC_WHITE,
+    frame: "#125ea5",
     lettering: DIGITAL_TRAFFIC_WHITE,
     accent: DIGITAL_TRAFFIC_WHITE,
     faceBorder: DIGITAL_TRAFFIC_WHITE,
@@ -174,7 +176,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
       ],
       paletteBasis: ["RAL 5017 Verkehrsblau", "RAL 9016 Verkehrsweiß"],
       authenticity: "official-inspired",
-      note: "Blue face, white lettering. HEX approximates H1 board appearance on screen; it is not a legal RAL 5017 conversion.",
+      note: "Blue face and housing, white lettering. HEX approximates H1 board appearance on screen; it is not a legal RAL 5017 conversion.",
     },
   },
   switzerland: {
@@ -199,6 +201,29 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
       paletteBasis: ["PEZI client black / white"],
       authenticity: "client-inspired",
       note: "Black face with white lettering is a PEZI/client look, not official Swiss town-entry. Official Hauptstrasse is white on blue (4.27); Nebenstrasse is black on white (4.29). See SWISS_OFFICIAL_SIGN_VARIANTS.",
+    },
+  },
+  spain: {
+    id: "spain",
+    label: "Spain",
+    // White / black PEZI look with the same inset-band logic as Switzerland.
+    face: DIGITAL_TRAFFIC_WHITE,
+    frame: DIGITAL_TRAFFIC_WHITE,
+    lettering: DIGITAL_TRAFFIC_INK,
+    accent: DIGITAL_TRAFFIC_INK,
+    faceBorder: DIGITAL_TRAFFIC_INK,
+    faceBorderLayout: INSET_FACE_BORDER_LAYOUT,
+    emissive: "#f0f0f0",
+    emissiveIntensity: 0.72,
+    roadSignReference: {
+      signName: "PEZI Spain town-entry lightbox (client interpretation)",
+      jurisdiction: "Spain (PEZI interpretation)",
+      standardReferences: [
+        "Reglamento General de Circulación — comparison only",
+      ],
+      paletteBasis: ["PEZI client white / black"],
+      authenticity: "client-inspired",
+      note: "White face with black lettering and black inset border — same black/white band logic as Switzerland, inverted palette.",
     },
   },
 };
@@ -251,6 +276,12 @@ export const SWISS_OFFICIAL_SIGN_VARIANTS: {
   },
 };
 
-export const COUNTRY_ORDER: CountryId[] = ["france", "germany", "netherlands", "switzerland"];
+export const COUNTRY_ORDER: CountryId[] = [
+  "france",
+  "germany",
+  "netherlands",
+  "switzerland",
+  "spain",
+];
 
 export const getCountryTheme = (id: CountryId): CountryTheme => COUNTRY_THEMES[id];

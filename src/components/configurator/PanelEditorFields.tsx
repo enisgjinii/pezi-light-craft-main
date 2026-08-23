@@ -39,7 +39,7 @@ export function PanelEditorFields({
   return (
     <div className="flex flex-col gap-4">
       <OptionGroup
-        legend={t.design}
+        legend={t.covering}
         columns={2}
         value={panel.country}
         onChange={(id) => onUpdate({ country: id as never })}

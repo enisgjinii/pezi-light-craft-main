@@ -1,6 +1,7 @@
 import { SIZE_ORDER, type SizeId } from "@/config/sizes";
 import type { UploadedArtwork } from "@/store/configurator";
 import type { ConfiguratorPanel } from "@/store/configurator";
+import { logoSurchargeEur } from "@/lib/configurator/upload";
 import { useI18n } from "@/lib/i18n-context";
 import { SECTION_HEADING } from "./peziUi";
 
@@ -50,6 +51,11 @@ export function ConfigurationSummary({
     ];
   });
 
+  const logoFee =
+    artwork && (artwork.status === "ready" || artwork.status === "uploading")
+      ? logoSurchargeEur(panels.map((panel) => panel.size))
+      : null;
+
   return (
     <section className="space-y-3" aria-label={t.summary}>
       <p className={SECTION_HEADING}>{t.summary}</p>
@@ -81,6 +87,14 @@ export function ConfigurationSummary({
             </li>
           );
         })}
+        {logoFee != null ? (
+          <li className="flex justify-between gap-3">
+            <span>{t.artwork}</span>
+            <span className="shrink-0 font-medium">
+              {logoFee === 0 ? t.logoPriceMega : `+${logoFee} €`}
+            </span>
+          </li>
+        ) : null}
       </ul>
 
       <div className="flex justify-between gap-3 text-sm font-semibold">

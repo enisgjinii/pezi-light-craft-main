@@ -33,7 +33,13 @@ function luminance({ r, g, b }: { r: number; g: number; b: number }) {
 
 describe("country road-sign palettes", () => {
   it("exposes one complete theme per country in stable order", () => {
-    expect(COUNTRY_ORDER).toEqual(["france", "germany", "netherlands", "switzerland"]);
+    expect(COUNTRY_ORDER).toEqual([
+      "france",
+      "germany",
+      "netherlands",
+      "switzerland",
+      "spain",
+    ]);
     for (const id of COUNTRY_ORDER) {
       const theme = getCountryTheme(id);
       expect(theme.id).toBe(id);
@@ -87,7 +93,7 @@ describe("country road-sign palettes", () => {
     expect(face.g).toBeGreaterThan(150);
     expect(face.b).toBeLessThan(50);
     expect(luminance(face)).toBeGreaterThan(luminance(ink) + 80);
-    expect(theme.frame).toBe(theme.lettering);
+    expect(theme.frame).toBe(theme.face);
     expect(theme.accent).toBe(theme.lettering);
     expect(theme.faceBorder?.toLowerCase()).toBe("#1a1a1a");
     expect(theme.roadSignReference.signName).toContain("Zeichen 310");
@@ -104,7 +110,7 @@ describe("country road-sign palettes", () => {
     expect(face.b).toBeGreaterThan(face.g);
     expect(face.r).toBeLessThan(80);
     expect(luminance(lettering)).toBeGreaterThan(240);
-    expect(theme.lettering).toBe(theme.frame);
+    expect(theme.frame).toBe(theme.face);
     expect(theme.faceBorder?.toLowerCase()).toBe("#ffffff");
     expect(theme.face.toLowerCase()).not.toBe("#1a4fd6");
     expect(theme.roadSignReference.signName).toMatch(/H1/);
@@ -122,6 +128,17 @@ describe("country road-sign palettes", () => {
     expect(theme.roadSignReference.authenticity).toBe("client-inspired");
     expect(theme.roadSignReference.signName.toLowerCase()).toMatch(/pezi|client/);
     expect(theme.roadSignReference.note?.toLowerCase()).toMatch(/not official/);
+  });
+
+  it("adds Spain as white/black with the same inset-band logic as Switzerland", () => {
+    const theme = COUNTRY_THEMES.spain;
+    const face = parseHex(theme.face);
+    const lettering = parseHex(theme.lettering);
+    expect(luminance(face)).toBeGreaterThan(240);
+    expect(luminance(lettering)).toBeLessThan(40);
+    expect(theme.faceBorder?.toLowerCase()).toBe("#1a1a1a");
+    expect(theme.faceBorderLayout).not.toBeNull();
+    expect(theme.roadSignReference.authenticity).toBe("client-inspired");
   });
 
   it("documents official Swiss main-road and secondary palettes without making them live", () => {

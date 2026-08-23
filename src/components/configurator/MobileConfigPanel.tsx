@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useConfiguratorCommerce } from "@/hooks/useConfiguratorCommerce";
+import { stackAllowsLogoUpload } from "@/lib/configurator/upload";
 import { useI18n } from "@/lib/i18n-context";
 import { ConfigurationSummary } from "./ConfigurationSummary";
 import { InspirationsPicker } from "./InspirationsPicker";
@@ -39,10 +40,15 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
     addToCart,
   } = useConfiguratorCommerce(artwork);
 
+  const logoAllowed = stackAllowsLogoUpload(state.panels.map((panel) => panel.size));
   const stepLabels = [t.steps.panels, t.steps.lighting, t.steps.artwork, t.steps.review];
   const stepHints = [t.panelHint, t.powerSharedHint, t.artworkNotice, t.checkoutNotice];
   const isLastStep = step === STEP_COUNT - 1;
   const progressValue = ((step + 1) / STEP_COUNT) * 100;
+
+  useEffect(() => {
+    if (!logoAllowed && artwork) onClearFile();
+  }, [artwork, logoAllowed, onClearFile]);
 
   const goNext = () => setStep((current) => Math.min(current + 1, STEP_COUNT - 1));
   const goBack = () => setStep((current) => Math.max(current - 1, 0));
@@ -87,7 +93,17 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
 
           {step === 1 && <PowerSceneControls />}
 
-          {step === 2 && <UploadField artwork={artwork} onFile={onFile} onClear={onClearFile} />}
+          {step === 2 &&
+            (logoAllowed ? (
+              <UploadField
+                artwork={artwork}
+                sizes={state.panels.map((panel) => panel.size)}
+                onFile={onFile}
+                onClear={onClearFile}
+              />
+            ) : (
+              <p className="text-sm text-muted-foreground">{t.logoUploadSizesOnly}</p>
+            ))}
 
           {step === 3 && (
             <div className="space-y-3">

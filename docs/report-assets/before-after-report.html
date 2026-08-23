@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>PEZI Configurator — Before / After Change Report · 23 Aug 2026</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, "Times New Roman", serif;
+    color: #34271f;
+    background: #fcfaf5;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+  h1, h2, h3, .sans, table, .kicker, .badge, figcaption, .meta, ol, ul, .toc a, .tag {
+    font-family: "Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  .sheet {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 16mm 16mm 18mm;
+    page-break-after: always;
+    position: relative;
+  }
+  .sheet:last-child { page-break-after: auto; }
+  .footer {
+    position: absolute;
+    left: 16mm; right: 16mm; bottom: 8mm;
+    display: flex; justify-content: space-between;
+    font-size: 8pt; letter-spacing: 0.04em; text-transform: uppercase;
+    color: #7e6d61; font-family: "Avenir Next", "Segoe UI", sans-serif;
+  }
+  .kicker { letter-spacing: 0.22em; text-transform: uppercase; font-size: 8.5pt; color: #b86638; font-weight: 620; margin: 0 0 8px; }
+  h1 { font-size: 26pt; line-height: 1.15; font-weight: 560; margin: 0 0 8px; }
+  h2 { font-size: 15pt; font-weight: 620; margin: 0 0 10px; color: #34271f; }
+  h3 { font-size: 11pt; font-weight: 640; margin: 0 0 6px; }
+  p { margin: 0 0 8px; }
+  .lede { font-size: 12.5pt; color: #4a3a32; }
+  .cover {
+    background: linear-gradient(180deg, #fcfaf5 0%, #f7f0e8 100%);
+    padding: 22mm 18mm 18mm;
+  }
+  .cover:before {
+    content: "";
+    position: absolute; left: 0; top: 0; bottom: 0; width: 8mm;
+    background: linear-gradient(180deg, #c81018 0 20%, #f6b800 20% 40%, #125ea5 40% 60%, #111 60% 80%, #ffffff 80% 100%);
+  }
+  .wordmark { letter-spacing: 0.42em; text-transform: uppercase; font-size: 11pt; font-weight: 700; margin-bottom: 24mm; }
+  .cover h1 { font-size: 30pt; max-width: 155mm; }
+  .cover-meta { margin-top: 12mm; display: grid; gap: 4px; font-size: 11pt; }
+  .status-row { display: flex; gap: 8px; margin: 14px 0 0; flex-wrap: wrap; }
+  .badge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    font-size: 8.5pt; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700;
+  }
+  .badge-green { background: #d8f3dc; color: #1b4332; }
+  .badge-amber { background: #ffe8c2; color: #7c4a03; }
+  .badge-red { background: #fde2e1; color: #7f1d1d; }
+  figure { margin: 0 0 6px; }
+  figure img {
+    width: 100%; height: auto; display: block;
+    border: 1px solid #e8dbcf; background: #1a1612;
+  }
+  figcaption { font-size: 8.5pt; color: #7e6d61; margin-top: 4px; letter-spacing: 0.01em; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .pair-label {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 0 0 4px; font-size: 8pt; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700;
+  }
+  .tag-before { color: #7f1d1d; }
+  .tag-after { color: #1b4332; }
+  .callout {
+    border: 1px solid #f6b800; background: #fff8e6; padding: 10px 12px; margin: 10px 0 12px;
+  }
+  .callout strong { color: #7c4a03; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.2pt; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #eadfd6; vertical-align: top; }
+  th { font-size: 8pt; letter-spacing: 0.08em; text-transform: uppercase; color: #7e6d61; font-weight: 650; }
+  .done { color: #1b4332; font-weight: 700; }
+  .live { color: #7c4a03; font-weight: 700; }
+  .rule { height: 1px; background: #eadfd6; border: 0; margin: 10px 0 14px; }
+  .toc ol { padding-left: 18px; }
+  .toc li { margin: 5px 0; }
+  .mini { font-size: 9.5pt; color: #4a3a32; }
+  .url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9pt; color: #5a463c; word-break: break-all; }
+</style>
+</head>
+<body>
+
+<section class="sheet cover">
+  <p class="wordmark sans">pezi</p>
+  <p class="kicker">Client review · Before / After · Confidential</p>
+  <h1>PEZI Lightbox Configurator — Change Report</h1>
+  <p class="lede">Visual comparison of the live Vercel deployment versus the local build with the agreed product adjustments. <strong>No commit or push</strong> has been made — Vercel is still the old build.</p>
+  <div class="status-row">
+    <span class="badge badge-red">Live Vercel = BEFORE (not updated)</span>
+    <span class="badge badge-green">Local localhost:8080 = AFTER</span>
+    <span class="badge badge-amber">Awaiting deploy</span>
+  </div>
+  <div class="cover-meta sans">
+    <div><strong>Date</strong> 23 August 2026</div>
+    <div><strong>Before URL</strong> <span class="url">https://pezi-light-craft-main.vercel.app/</span></div>
+    <div><strong>After URL</strong> <span class="url">http://127.0.0.1:8080/</span> (local only)</div>
+    <div><strong>Audience</strong> Alexandre / PEZI · engineering review</div>
+    <div><strong>Git</strong> Changes remain uncommitted / unpushed on request</div>
+  </div>
+  <div class="footer"><span>PEZI Lightbox Studio · Before / After</span><span>23 August 2026 · Confidential</span></div>
+</section>
+
+<section class="sheet">
+  <p class="kicker">01 · Why Vercel still looks old</p>
+  <h2>Live site is not the local build</h2>
+  <p class="lede">The screenshots labelled <strong>BEFORE</strong> were taken from the public Vercel URL. That deployment still shows the previous product: three-panel Golfe stack, language flag, Habillage, light controls in the column, share actions, and 15&nbsp;MB JPG/PNG/PDF upload.</p>
+  <div class="callout">
+    <strong>Important.</strong> Nothing is wrong with the new code on disk — it simply has not been committed, pushed, or redeployed. Until a deploy happens, <span class="url">pezi-light-craft-main.vercel.app</span> will keep showing the BEFORE experience.
+  </div>
+  <p class="kicker" style="margin-top:14px">02 · Contents</p>
+  <div class="toc sans">
+    <ol>
+      <li>Landing stack &amp; labels</li>
+      <li>Country / Habillage → Pays + Spain</li>
+      <li>Germany / Netherlands full-box colour</li>
+      <li>Light on/off on the preview + default off</li>
+      <li>Actions removed + logo upload rules</li>
+      <li>Checklist vs live</li>
+    </ol>
+  </div>
+  <div class="footer"><span>PEZI Lightbox Studio · Before / After</span><span>01–02 · Scope</span></div>
+</section>
+
+<section class="sheet">
+  <p class="kicker">03 · Landing composition</p>
+  <h2>Two sizes · emoji text · no language flag</h2>
+  <div class="grid-2">
+    <div>
+      <div class="pair-label sans"><span class="tag-before">Before · Vercel</span></div>
+      <figure>
+        <img src="before-after/before-hero.jpg" alt="Before: three-panel Golfe stack with language flag" />
+        <figcaption>3 panels (RAMATUELLE / PAMPELONNE / SAINTE-MAXIME) · FR flag language control · light on by default</figcaption>
+      </figure>
+    </div>
+    <div>
+      <div class="pair-label sans"><span class="tag-after">After · Local</span></div>
+      <figure>
+        <img src="before-after/after-hero.jpg" alt="After: two-panel stack with birthday emoji" />
+        <figcaption>2 panels · Joyeux Anniversaire 🎉 (Moyenne) + Ramatuelle (Grande) · language control removed · light off by default</figcaption>
+      </figure>
+    </div>
+  </div>
+  <hr class="rule" />
+  <table>
+    <thead><tr><th>Item</th><th>Before (live)</th><th>After (local)</th></tr></thead>
+    <tbody>
+      <tr><td>Default stack</td><td>3 France panels</td><td>2 panels: Small + Large</td></tr>
+      <tr><td>Texts</td><td>RAMATUELLE / PAMPELONNE / SAINTE-MAXIME</td><td>Joyeux Anniversaire 🎉 / Ramatuelle</td></tr>
+      <tr><td>Language UI</td><td>Flag select on stage</td><td>Removed (site plugin handles i18n)</td></tr>
+      <tr><td>Default lamp</td><td>On</td><td>Off</td></tr>
+    </tbody>
+  </table>
+  <div class="footer"><span>PEZI Lightbox Studio · Before / After</span><span>03 · Landing</span></div>
+</section>
+
+<section class="sheet">
+  <p class="kicker">04 · Country selector</p>
+  <h2>Habillage → Pays · Spain added</h2>
+  <div class="grid-2">
+    <div>
+      <div class="pair-label sans"><span class="tag-before">Before</span></div>
+      <figure>
+        <img src="before-after/before-mid.jpg" alt="Before mid panel Habillage" />
+        <figcaption>Label “Habillage” · FR / DE / NL / CH only</figcaption>
+      </figure>
+    </div>
+    <div>
+      <div class="pair-label sans"><span class="tag-after">After</span></div>
+      <figure>
+        <img src="before-after/after-mid.jpg" alt="After mid panel Pays with Spain" />
+        <figcaption>Label “Pays” (Country) · Espagne added · white/black inset logic</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:8px">
+    <div>
+      <div class="pair-label sans"><span class="tag-after">After · Spain</span></div>
+      <figure>
+        <img src="before-after/after-spain.jpg" alt="Spain theme local" />
+        <figcaption>Spain white face + black lettering / border</figcaption>
+      </figure>
+    </div>
+    <div>
+      <div class="pair-label sans"><span class="tag-after">After · Germany housing</span></div>
+      <figure>
+        <img src="before-after/after-germany.jpg" alt="Germany full yellow box" />
+        <figcaption>Germany / Netherlands: housing matches face colour (full yellow / full blue)</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="footer"><span>PEZI Lightbox Studio · Before / After</span><span>04 · Countries</span></div>
+</section>
+
+<section class="sheet">
+  <p class="kicker">05 · Lighting &amp; actions</p>
+  <h2>Light control on the image · share actions removed</h2>
+  <div class="grid-2">
+    <div>
+      <div class="pair-label sans"><span class="tag-before">Before · bottom of column</span></div>
+      <figure>
+        <img src="before-after/before-bottom.jpg" alt="Before bottom with share actions" />
+        <figcaption>“Éteindre la lampe” in the right column · Voir chez moi / Copier le lien / Enregistrer l’image still present · upload 15&nbsp;MB JPG/PNG/PDF</figcaption>
+      </figure>
+    </div>
+    <div>
+      <div class="pair-label sans"><span class="tag-after">After · bottom of column</span></div>
+      <figure>
+        <img src="before-after/after-bottom.jpg" alt="After bottom without share actions" />
+        <figcaption>Share trio removed · only Recommencer · logo upload Large/Mega · PNG/JPG/SVG/PDF · 20&nbsp;MB · 1500&nbsp;px · +15&nbsp;€ Grande</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:8px">
+    <div>
+      <div class="pair-label sans"><span class="tag-before">Before · light in column</span></div>
+      <figure>
+        <img src="before-after/before-light.jpg" alt="Before light toggle in sidebar" />
+        <figcaption>Light toggle lives with power / background controls</figcaption>
+      </figure>
+    </div>
+    <div>
+      <div class="pair-label sans"><span class="tag-after">After · light on stage</span></div>
+      <figure>
+        <img src="before-after/after-light.jpg" alt="After light toggle on preview" />
+        <figcaption>“Lumière allumée / éteinte” overlaid on the 3D preview · colours stay true when off</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="footer"><span>PEZI Lightbox Studio · Before / After</span><span>05 · Light &amp; actions</span></div>
+</section>
+
+<section class="sheet">
+  <p class="kicker">06 · Requirement checklist</p>
+  <h2>Agreed adjustments vs live Vercel</h2>
+  <table>
+    <thead><tr><th>#</th><th>Request</th><th>Local AFTER</th><th>Live Vercel</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Remove in-app translation UI</td><td class="done">Done</td><td class="live">Still has flag</td></tr>
+      <tr><td>2</td><td>Landing: Large + Small · Ramatuelle / Joyeux Anniversaire 🎉</td><td class="done">Done</td><td class="live">Old 3-panel Golfe</td></tr>
+      <tr><td>3</td><td>DE / NL full uniform box colour</td><td class="done">Done</td><td class="live">Old housing colours</td></tr>
+      <tr><td>4</td><td>Add Spain (white / black)</td><td class="done">Done</td><td class="live">Missing</td></tr>
+      <tr><td>5</td><td>Light off keeps face colours</td><td class="done">Done</td><td class="live">Old behaviour</td></tr>
+      <tr><td>6</td><td>Portable: USB-C + 1&nbsp;cm gold button</td><td class="done">Done</td><td class="live">Old AA pack</td></tr>
+      <tr><td>7</td><td>Finish → Country / Pays</td><td class="done">Done</td><td class="live">Still Habillage</td></tr>
+      <tr><td>8</td><td>Remove Copy / Save / View in room</td><td class="done">Done</td><td class="live">Still present</td></tr>
+      <tr><td>9</td><td>Default light off · toggle on image</td><td class="done">Done</td><td class="live">On + column toggle</td></tr>
+      <tr><td>10</td><td>Logo only Large / Mega</td><td class="done">Done</td><td class="live">Always shown</td></tr>
+      <tr><td>11</td><td>PNG/JPG/SVG/PDF · 20&nbsp;MB · 1500&nbsp;px · +€15 / Mega free</td><td class="done">Done</td><td class="live">15&nbsp;MB · no SVG · no fee copy</td></tr>
+    </tbody>
+  </table>
+  <div class="callout" style="margin-top:14px">
+    <strong>Next step when you want it live:</strong> commit → push to the connected branch → wait for Vercel → re-check <span class="url">https://pezi-light-craft-main.vercel.app/</span>. Until then, review AFTER only on <span class="url">http://127.0.0.1:8080/</span>.
+  </div>
+  <p class="mini">Portable USB-C / gold button is on the back of the base lamp — rotate the 3D view in Portable mode to verify.</p>
+  <div class="footer"><span>PEZI Lightbox Studio · Before / After</span><span>06 · Checklist</span></div>
+</section>
+
+</body>
+</html>

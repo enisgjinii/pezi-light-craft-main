@@ -235,9 +235,11 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
         if (face instanceof THREE.MeshStandardMaterial) {
           // Albedo carries country graphics; emissive mask is white diffuser + opaque print.
           face.map = entry.maps.albedo;
-          face.emissiveMap = entry.maps.emissiveMask;
+          // Detach the mask when the lamp is off so printed colours (rings, ink)
+          // stay true to the albedo under studio fill — never crush to black.
+          face.emissiveMap = lightEnabled ? entry.maps.emissiveMask : null;
           face.color.set(SIGN_FACE_ALBEDO_MULTIPLIER);
-          face.emissive.set(entry.theme.emissive);
+          face.emissive.set(lightEnabled ? entry.theme.emissive : NO_EMISSIVE_COLOR);
           face.emissiveIntensity = faceEmissiveIntensity(
             lightEnabled,
             night,

@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useConfiguratorCommerce } from "@/hooks/useConfiguratorCommerce";
+import { stackAllowsLogoUpload } from "@/lib/configurator/upload";
 import { InspirationsPicker } from "./InspirationsPicker";
 import { LampStack } from "./LampStack";
 import { UploadField } from "./UploadField";
@@ -44,6 +46,12 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
     addToCart,
   } = useConfiguratorCommerce(artwork);
 
+  const logoAllowed = stackAllowsLogoUpload(state.panels.map((panel) => panel.size));
+
+  useEffect(() => {
+    if (!logoAllowed && artwork) onClearFile();
+  }, [artwork, logoAllowed, onClearFile]);
+
   const resetConfiguration = () => {
     state.reset();
     onClearFile();
@@ -78,8 +86,17 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
 
         <PowerSceneControls />
 
-        <p className="text-xs text-muted-foreground">{t.artworkNotice}</p>
-        <UploadField artwork={artwork} onFile={onFile} onClear={onClearFile} />
+        {logoAllowed ? (
+          <>
+            <p className="text-xs text-muted-foreground">{t.artworkNotice}</p>
+            <UploadField
+              artwork={artwork}
+              sizes={state.panels.map((panel) => panel.size)}
+              onFile={onFile}
+              onClear={onClearFile}
+            />
+          </>
+        ) : null}
 
         <ConfigurationSummary
           panels={state.panels}

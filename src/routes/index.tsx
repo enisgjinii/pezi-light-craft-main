@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect } from "react";
 import { useArtwork } from "@/lib/configurator/useArtwork";
 import { ConfigPanel } from "@/components/configurator/ConfigPanel";
-import { LanguageSelect } from "@/components/configurator/LanguageSelect";
+import { SceneLightToggle } from "@/components/configurator/SceneLightToggle";
 import { I18nProvider } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n-context";
 import { reportEmbedHeight } from "@/lib/configurator/embed";
@@ -101,11 +101,8 @@ function ConfiguratorPageContent() {
           >
             pezi
           </span>
-          <div className="pointer-events-auto absolute right-2 top-2 min-[900px]:right-3 min-[900px]:top-3">
-            <LanguageSelect
-              compact
-              className="bg-background/90 backdrop-blur-sm"
-            />
+          <div className="pointer-events-auto absolute bottom-2 left-1/2 z-[3] -translate-x-1/2 min-[900px]:bottom-4">
+            <SceneLightToggle />
           </div>
         </div>
         <Suspense fallback={<SceneFallback />}>

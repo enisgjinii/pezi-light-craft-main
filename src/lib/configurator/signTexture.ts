@@ -139,7 +139,8 @@ export function drawSignFace(
   }
 }
 
-/** White diffuser glow; lettering / red band stay opaque on the emissive map. */
+/** White diffuser glow; lettering stays opaque. Borders keep a dim tint of their
+ * true colour so red/white rings never crush to black under low fill. */
 export function toEmissiveMaskTheme(theme: CountryTheme): CountryTheme {
   const lightLettering = hexLuminance(theme.lettering) > 140;
   return {
@@ -149,9 +150,22 @@ export function toEmissiveMaskTheme(theme: CountryTheme): CountryTheme {
       ? EMISSIVE_MASK_COLORS.lightLettering
       : EMISSIVE_MASK_COLORS.opaqueInk,
     accent: EMISSIVE_MASK_COLORS.opaqueInk,
-    faceBorder: theme.faceBorder ? EMISSIVE_MASK_COLORS.borderBlock : null,
+    faceBorder: theme.faceBorder ? dimBorderForEmissiveMask(theme.faceBorder) : null,
     emissive: EMISSIVE_MASK_COLORS.glow,
   };
+}
+
+/** Soften a face-border hex so it emits faintly with its own hue, not pure black. */
+function dimBorderForEmissiveMask(hex: string): string {
+  const value = hex.startsWith("#") ? hex.slice(1) : hex;
+  const r = Number.parseInt(value.slice(0, 2), 16);
+  const g = Number.parseInt(value.slice(2, 4), 16);
+  const b = Number.parseInt(value.slice(4, 6), 16);
+  const toHex = (channel: number) =>
+    Math.max(28, Math.round(channel * 0.28))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
 function textureFromCanvas(canvas: HTMLCanvasElement): THREE.CanvasTexture {

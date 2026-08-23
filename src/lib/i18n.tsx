@@ -29,6 +29,11 @@ export type Messages = {
   pluginMissing: string;
   addingToCart: string;
   formatsHint: string;
+  logoResolutionHint: string;
+  logoPriceLarge: string;
+  logoPriceMega: string;
+  logoUploadSizesOnly: string;
+  tooSmallResolution: string;
   size: string;
   power: string;
   ambience: string;
@@ -132,7 +137,7 @@ const base: Messages = {
   addPanel: "Ajouter un panneau",
   panelHint: "Chaque lampe se règle séparément. Le visuel reste partagé dans la composition.",
   panelLabel: "Panneau",
-  covering: "Habillage",
+  covering: "Pays",
   format: "Format",
   duplicatePanel: "Dupliquer le panneau",
   moreActions: "Plus d’actions",
@@ -141,14 +146,21 @@ const base: Messages = {
   movePanelDown: "Déplacer la lampe vers le bas",
   removePanel: "Supprimer la lampe",
   artworkNotice:
-    "Le visuel s’applique à chaque lampe de la composition. Le fichier original est enregistré avec la commande pour l’atelier.",
+    "Le logo s’applique aux formats Grande et Mega. Le fichier original est enregistré avec la commande pour l’atelier.",
   checkoutNotice:
     "Chaque lampe est ajoutée au panier comme article boutique (prix WooCommerce). Les remises quantité s’appliquent au checkout.",
   catalogHint: "Prix catalogue ; remises éventuelles appliquées dans le panier.",
   pluginMissing:
     "La commande sera disponible dès que le plugin PEZI sera installé sur la boutique WordPress.",
   addingToCart: "Ajout au panier…",
-  formatsHint: "JPG, JPEG, PNG ou PDF",
+  formatsHint: "PNG, JPG, SVG ou PDF",
+  logoResolutionHint: "PNG/JPG : 1500 px minimum sur le plus grand côté",
+  logoPriceLarge: "Grande : +{price} €",
+  logoPriceMega: "Mega : inclus",
+  logoUploadSizesOnly:
+    "Le dépôt de logo est disponible uniquement pour les formats Grande et Mega.",
+  tooSmallResolution:
+    "Résolution insuffisante (minimum {min} px sur le plus grand côté).",
   size: "Taille",
   power: "Alimentation",
   ambience: "Ambiance",
@@ -186,7 +198,7 @@ const base: Messages = {
   previewOf: "Aperçu de {filename}",
   uploading: "Téléchargement…",
   saved: "enregistré avec votre commande",
-  unsupported: "Fichier non pris en charge. Veuillez choisir un JPG, PNG ou PDF.",
+  unsupported: "Fichier non pris en charge. Veuillez choisir un PNG, JPG, SVG ou PDF.",
   empty: "Ce fichier semble vide.",
   tooLarge: "Fichier trop volumineux (maximum {max}).",
   previewError: "Impossible de générer un aperçu pour ce fichier.",
@@ -200,9 +212,10 @@ const base: Messages = {
     germany: "Allemagne",
     netherlands: "Pays-Bas",
     switzerland: "Suisse",
+    spain: "Espagne",
   },
   powerOptions: {
-    battery: { label: "Portable", hint: "Sans fil, 3 piles AA incluses" },
+    battery: { label: "Portable", hint: "Sans fil, recharge USB-C" },
     plug: { label: "À brancher", hint: "Version secteur, prise murale" },
   },
   powerSharedHint: "Une alimentation unique pour toute la composition.",
@@ -219,8 +232,8 @@ const base: Messages = {
   retryPreview: "Réessayer l’aperçu 3D",
   catalogPriceNote:
     "Total catalogue TTC. D’éventuelles remises quantité s’appliquent dans le panier WooCommerce.",
-  turnLampOff: "Éteindre la lampe",
-  turnLampOn: "Allumer la lampe",
+  turnLampOff: "Lumière éteinte",
+  turnLampOn: "Lumière allumée",
   lightBackground: "Fond clair",
   darkBackground: "Fond sombre",
   viewAtHome: "Voir chez moi",
@@ -277,7 +290,7 @@ const translations: Record<Language, Messages> = {
     },
     stackTitle: "Your stack",
     addPanel: "Add a panel",
-    covering: "Finish",
+    covering: "Country",
     format: "Format",
     duplicatePanel: "Duplicate panel",
     moreActions: "More actions",
@@ -288,14 +301,19 @@ const translations: Record<Language, Messages> = {
     movePanelDown: "Move lamp down",
     removePanel: "Remove lamp",
     artworkNotice:
-      "Artwork applies to every lamp in the stack. The original file is stored with the order for the workshop.",
+      "Logo upload is available for Large and Mega. The original file is stored with the order for the workshop.",
     checkoutNotice:
       "Each lamp is added to the cart as a shop item (WooCommerce prices). Quantity discounts apply at checkout.",
     catalogHint: "Catalogue price; any discounts are applied in the cart.",
     pluginMissing:
       "Ordering will be available once the PEZI plugin is installed on the WordPress store.",
     addingToCart: "Adding to cart…",
-    formatsHint: "JPG, JPEG, PNG or PDF",
+    formatsHint: "PNG, JPG, SVG or PDF",
+    logoResolutionHint: "PNG/JPG: minimum 1500 px on the longest side",
+    logoPriceLarge: "Large: +€{price}",
+    logoPriceMega: "Mega: included",
+    logoUploadSizesOnly: "Logo upload is only available for Large and Mega sizes.",
+    tooSmallResolution: "Resolution too low (minimum {min} px on the longest side).",
     size: "Size",
     power: "Power",
     ambience: "Ambience",
@@ -333,7 +351,7 @@ const translations: Record<Language, Messages> = {
     previewOf: "Preview of {filename}",
     uploading: "Uploading…",
     saved: "saved with your order",
-    unsupported: "Unsupported file. Please upload a JPG, PNG or PDF.",
+    unsupported: "Unsupported file. Please upload a PNG, JPG, SVG or PDF.",
     empty: "That file appears to be empty.",
     tooLarge: "File is too large (max {max}).",
     previewError: "We could not generate a preview for this file.",
@@ -347,9 +365,10 @@ const translations: Record<Language, Messages> = {
       germany: "Germany",
       netherlands: "Netherlands",
       switzerland: "Switzerland",
+      spain: "Spain",
     },
     powerOptions: {
-      battery: { label: "Portable", hint: "Cordless, 3 AA batteries included" },
+      battery: { label: "Portable", hint: "Cordless, USB-C rechargeable" },
       plug: { label: "Plug-in", hint: "Mains wall-plug version" },
     },
     powerSharedHint: "One power choice for the whole stack.",
@@ -366,8 +385,8 @@ const translations: Record<Language, Messages> = {
     retryPreview: "Retry 3D preview",
     catalogPriceNote:
       "Catalogue total incl. VAT. Any quantity discounts are applied in the WooCommerce cart.",
-    turnLampOff: "Turn the lamp off",
-    turnLampOn: "Turn the lamp on",
+    turnLampOff: "Light off",
+    turnLampOn: "Light on",
     lightBackground: "Light background",
     darkBackground: "Dark background",
     viewAtHome: "View in my room",
@@ -410,7 +429,7 @@ const translations: Record<Language, Messages> = {
     },
     stackTitle: "Ihr Stapel",
     addPanel: "Lampe hinzufügen",
-    covering: "Bekleidung",
+    covering: "Land",
     format: "Format",
     duplicatePanel: "Panel duplizieren",
     moreActions: "Weitere Aktionen",
@@ -421,14 +440,19 @@ const translations: Record<Language, Messages> = {
     movePanelDown: "Lampe nach unten verschieben",
     removePanel: "Lampe entfernen",
     artworkNotice:
-      "Das Motiv gilt für jede Lampe der Komposition. Die Originaldatei wird mit der Bestellung für die Werkstatt gespeichert.",
+      "Logo-Upload ist für Groß und Mega verfügbar. Die Originaldatei wird mit der Bestellung für die Werkstatt gespeichert.",
     checkoutNotice:
       "Jede Lampe wird als Shop-Artikel in den Warenkorb gelegt (WooCommerce-Preise). Mengenrabatte gelten an der Kasse.",
     catalogHint: "Katalogpreis; Rabatte werden im Warenkorb angewendet.",
     pluginMissing:
       "Die Bestellung ist verfügbar, sobald das PEZI-Plugin im WordPress-Shop installiert ist.",
     addingToCart: "Wird in den Warenkorb gelegt…",
-    formatsHint: "JPG, JPEG, PNG oder PDF",
+    formatsHint: "PNG, JPG, SVG oder PDF",
+    logoResolutionHint: "PNG/JPG: mindestens 1500 px auf der längsten Seite",
+    logoPriceLarge: "Groß: +{price} €",
+    logoPriceMega: "Mega: inklusive",
+    logoUploadSizesOnly: "Logo-Upload ist nur für die Formate Groß und Mega verfügbar.",
+    tooSmallResolution: "Auflösung zu niedrig (mindestens {min} px auf der längsten Seite).",
     size: "Größe",
     power: "Stromversorgung",
     ambience: "Ambiente",
@@ -466,7 +490,7 @@ const translations: Record<Language, Messages> = {
     previewOf: "Vorschau von {filename}",
     uploading: "Wird hochgeladen…",
     saved: "mit Ihrer Bestellung gespeichert",
-    unsupported: "Nicht unterstützte Datei. Bitte wählen Sie JPG, PNG oder PDF.",
+    unsupported: "Nicht unterstützte Datei. Bitte wählen Sie PNG, JPG, SVG oder PDF.",
     empty: "Diese Datei scheint leer zu sein.",
     tooLarge: "Datei ist zu groß (maximal {max}).",
     previewError: "Für diese Datei konnte keine Vorschau erstellt werden.",
@@ -480,9 +504,10 @@ const translations: Record<Language, Messages> = {
       germany: "Deutschland",
       netherlands: "Niederlande",
       switzerland: "Schweiz",
+      spain: "Spanien",
     },
     powerOptions: {
-      battery: { label: "Tragbar", hint: "Kabellos, 3 AA-Batterien inklusive" },
+      battery: { label: "Tragbar", hint: "Kabellos, USB-C aufladbar" },
       plug: { label: "Netzbetrieb", hint: "Mit Netzkabel und Stecker" },
     },
     powerSharedHint: "Eine Stromversorgung für die ganze Komposition.",
@@ -500,8 +525,8 @@ const translations: Record<Language, Messages> = {
     retryPreview: "3D-Vorschau erneut versuchen",
     catalogPriceNote:
       "Katalogsumme inkl. MwSt. Mengenrabatte werden im WooCommerce-Warenkorb angewendet.",
-    turnLampOff: "Lampe ausschalten",
-    turnLampOn: "Lampe einschalten",
+    turnLampOff: "Licht aus",
+    turnLampOn: "Licht an",
     lightBackground: "Heller Hintergrund",
     darkBackground: "Dunkler Hintergrund",
     viewAtHome: "Bei mir ansehen",
@@ -544,7 +569,7 @@ const translations: Record<Language, Messages> = {
     },
     stackTitle: "Jouw stapel",
     addPanel: "Lamp toevoegen",
-    covering: "Afwerking",
+    covering: "Land",
     format: "Formaat",
     duplicatePanel: "Paneel dupliceren",
     moreActions: "Meer acties",
@@ -556,14 +581,19 @@ const translations: Record<Language, Messages> = {
     movePanelDown: "Lamp omlaag verplaatsen",
     removePanel: "Lamp verwijderen",
     artworkNotice:
-      "De afbeelding geldt voor elke lamp in de compositie. Het originele bestand wordt bij de bestelling bewaard voor het atelier.",
+      "Logo-upload is beschikbaar voor Groot en Mega. Het originele bestand wordt bij de bestelling bewaard voor het atelier.",
     checkoutNotice:
       "Elke lamp wordt als winkelartikel in de mand gelegd (WooCommerce-prijzen). Korting op hoeveelheid geldt bij het afrekenen.",
     catalogHint: "Catalogusprijs; eventuele kortingen worden in de mand toegepast.",
     pluginMissing:
       "Bestellen is mogelijk zodra de PEZI-plugin in de WordPress-winkel is geïnstalleerd.",
     addingToCart: "Toevoegen aan winkelmand…",
-    formatsHint: "JPG, JPEG, PNG of PDF",
+    formatsHint: "PNG, JPG, SVG of PDF",
+    logoResolutionHint: "PNG/JPG: minimaal 1500 px op de langste zijde",
+    logoPriceLarge: "Groot: +€{price}",
+    logoPriceMega: "Mega: inbegrepen",
+    logoUploadSizesOnly: "Logo-upload is alleen beschikbaar voor de formaten Groot en Mega.",
+    tooSmallResolution: "Resolutie te laag (minimaal {min} px op de langste zijde).",
     size: "Formaat",
     power: "Voeding",
     ambience: "Sfeer",
@@ -601,7 +631,7 @@ const translations: Record<Language, Messages> = {
     previewOf: "Voorbeeld van {filename}",
     uploading: "Uploaden…",
     saved: "opgeslagen bij je bestelling",
-    unsupported: "Bestand wordt niet ondersteund. Upload een JPG, PNG of PDF.",
+    unsupported: "Bestand wordt niet ondersteund. Upload een PNG, JPG, SVG of PDF.",
     empty: "Dit bestand lijkt leeg te zijn.",
     tooLarge: "Bestand is te groot (maximaal {max}).",
     previewError: "Voor dit bestand kon geen voorbeeld worden gemaakt.",
@@ -615,9 +645,10 @@ const translations: Record<Language, Messages> = {
       germany: "Duitsland",
       netherlands: "Nederland",
       switzerland: "Zwitserland",
+      spain: "Spanje",
     },
     powerOptions: {
-      battery: { label: "Draagbaar", hint: "Draadloos, 3 AA-batterijen inbegrepen" },
+      battery: { label: "Draagbaar", hint: "Draadloos, USB-C oplaadbaar" },
       plug: { label: "Stekker", hint: "Netsnoerversie voor het stopcontact" },
     },
     powerSharedHint: "Eén voeding voor de hele compositie.",
@@ -634,8 +665,8 @@ const translations: Record<Language, Messages> = {
     retryPreview: "3D-voorbeeld opnieuw proberen",
     catalogPriceNote:
       "Catalogustotaal incl. btw. Eventuele hoeveelheidskortingen worden in de WooCommerce-winkelmand toegepast.",
-    turnLampOff: "Lamp uitzetten",
-    turnLampOn: "Lamp aanzetten",
+    turnLampOff: "Licht uit",
+    turnLampOn: "Licht aan",
     lightBackground: "Lichte achtergrond",
     darkBackground: "Donkere achtergrond",
     viewAtHome: "Bij mij bekijken",

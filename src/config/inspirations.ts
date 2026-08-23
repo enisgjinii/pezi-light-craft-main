@@ -22,9 +22,8 @@ export const INSPIRATION_PRESETS: InspirationPreset[] = [
     id: "golfe",
     powerType: "plug",
     panels: [
-      { customText: "RAMATUELLE", size: "s25", country: "france" },
-      { customText: "PAMPELONNE", size: "s25", country: "france" },
-      { customText: "SAINTE-MAXIME", size: "s35", country: "france" },
+      { customText: "Joyeux Anniversaire 🎉", size: "s25", country: "france" },
+      { customText: "Ramatuelle", size: "s35", country: "france" },
     ],
   },
   {

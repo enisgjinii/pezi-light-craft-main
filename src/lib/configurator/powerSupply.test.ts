@@ -7,6 +7,7 @@ import {
   catalogPowerLabel,
   plugCableCurve,
   plugCableRadius,
+  portableBackPose,
   stackBasePowerIndex,
   stackHasSimplePowerProduct,
   stackPowerCableCount,
@@ -22,7 +23,7 @@ describe("stack power accessories", () => {
     expect(stackPowerCableCount(4, "battery")).toBe(0);
     expect(stackPowerCableCount(0, "plug")).toBe(0);
     expect(visiblePowerAccessories("plug")).toEqual(["grommet", "cable", "plug"]);
-    expect(visiblePowerAccessories("battery")).toEqual(["battery"]);
+    expect(visiblePowerAccessories("battery")).toEqual(["usb", "button"]);
   });
 
   it("keeps the plug cable on the back face and never in front of the lamp", () => {
@@ -50,6 +51,13 @@ describe("stack power accessories", () => {
     const pose = batteryCompartmentPose(dims);
     expect(pose.position[2]).toBeLessThan(-dims.depth * 0.45);
     expect(pose.size[0]).toBeLessThan(dims.width * 0.3);
+  });
+
+  it("places USB-C and gold button on the portable back face", () => {
+    const dims = getSignDimensions(SIZES.s35);
+    const pose = portableBackPose(dims);
+    expect(pose.portPosition[2]).toBeLessThan(-dims.depth * 0.45);
+    expect(pose.buttonPosition[2]).toBeLessThan(-dims.depth * 0.45);
   });
 });
 
@@ -85,7 +93,7 @@ describe("power i18n", () => {
       const plug = messages.powerOptions["plug"];
       expect(battery?.label).toBeTruthy();
       expect(plug?.label).toBeTruthy();
-      expect(battery?.hint).toMatch(/AA|pile|Batter/i);
+      expect(battery?.hint).toMatch(/USB-C|USB|pile|Batter|oplaad|auflad/i);
       expect(plug?.hint.toLowerCase()).toMatch(/prise|plug|kabel|snoer|netz/);
       expect(messages.powerSharedHint.length).toBeGreaterThan(8);
       expect(messages.powerMegaNote.toLowerCase()).toContain("mega");

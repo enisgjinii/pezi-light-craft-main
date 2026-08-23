@@ -109,9 +109,10 @@ describe("layout fitting", () => {
 });
 
 describe("upload validation", () => {
-  it("accepts jpg, png and pdf", () => {
+  it("accepts jpg, png, svg and pdf", () => {
     expect(validateUpload({ name: "a.jpg", type: "image/jpeg", size: 100 }).ok).toBe(true);
     expect(validateUpload({ name: "a.png", type: "image/png", size: 100 }).ok).toBe(true);
+    expect(validateUpload({ name: "a.svg", type: "image/svg+xml", size: 100 }).kind).toBe("svg");
     expect(validateUpload({ name: "a.pdf", type: "application/pdf", size: 100 }).kind).toBe("pdf");
   });
   it("rejects executables and oversized files", () => {
@@ -219,15 +220,19 @@ describe("catalogue mapping", () => {
   it("uses yellow/black for Germany from the shared theme", () => {
     expect(COUNTRY_THEMES.germany.face.toLowerCase()).toBe("#f6b800");
     expect(COUNTRY_THEMES.germany.lettering.toLowerCase()).toBe("#1a1a1a");
-    expect(COUNTRY_THEMES.germany.frame.toLowerCase()).toBe("#1a1a1a");
+    expect(COUNTRY_THEMES.germany.frame.toLowerCase()).toBe("#f6b800");
     expect(COUNTRY_THEMES.germany.roadSignReference.signName).toContain("Zeichen 310");
   });
   it("uses one day/night-stable palette per country", () => {
     expect(COUNTRY_THEMES.netherlands.face.toLowerCase()).toBe("#125ea5");
+    expect(COUNTRY_THEMES.netherlands.frame.toLowerCase()).toBe("#125ea5");
     expect(COUNTRY_THEMES.netherlands.lettering.toLowerCase()).toBe("#ffffff");
     expect(COUNTRY_THEMES.switzerland.face.toLowerCase()).toBe("#111111");
     expect(COUNTRY_THEMES.switzerland.lettering.toLowerCase()).toBe("#ffffff");
     expect(COUNTRY_THEMES.switzerland.roadSignReference.authenticity).toBe("client-inspired");
+    expect(COUNTRY_THEMES.spain.face.toLowerCase()).toBe("#ffffff");
+    expect(COUNTRY_THEMES.spain.lettering.toLowerCase()).toBe("#1a1a1a");
+    expect(COUNTRY_THEMES.spain.faceBorder?.toLowerCase()).toBe("#1a1a1a");
     for (const id of COUNTRY_ORDER) {
       const t = COUNTRY_THEMES[id];
       expect(t).not.toHaveProperty("nightFace");

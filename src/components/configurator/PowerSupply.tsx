@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { SignDimensions } from "@/config/sizes";
+import { SCENE_UNITS_PER_CM } from "@/config/sizes";
 import type { PowerType } from "@/config/product";
 import {
-  batteryCompartmentPose,
   plugCableCurve,
   plugCableRadius,
   plugGrommetPose,
   plugHeadPose,
+  portableBackPose,
 } from "@/lib/configurator/powerSupply";
 
 interface Props {
@@ -19,20 +20,20 @@ const CABLE_COLOR = "#1a1a1a";
 const CABLE_SHEEN = "#2e2e2e";
 const PLUG_BODY = "#eceae4";
 const PLUG_PIN = "#b8b4ac";
-const BATTERY_HOUSING = "#2f2f2f";
-const BATTERY_DOOR = "#454545";
-const BATTERY_CELL = "#5a5a58";
-const BATTERY_CAP = "#c9a227";
+const USB_SHELL = "#2a2a2a";
+const USB_RECESS = "#111111";
+const USB_CONTACTS = "#c9c9c6";
+const BUTTON_GOLD = "#c9a227";
 
 /**
  * One stack-level power accessory, parented to the base lamp so it travels
- * with the housing. Plug-in and battery are mutually exclusive — switching
+ * with the housing. Plug-in and portable are mutually exclusive — switching
  * unmounts the other tree immediately (no leftover tube, shadow, or light).
  */
 export function BasePowerSupply({ dims, powerType }: Props) {
   return (
     <group name="pezi-power-supply">
-      {powerType === "plug" ? <PlugInSupply dims={dims} /> : <BatterySupply dims={dims} />}
+      {powerType === "plug" ? <PlugInSupply dims={dims} /> : <PortableSupply dims={dims} />}
     </group>
   );
 }
@@ -111,46 +112,37 @@ function PlugInSupply({ dims }: { dims: SignDimensions }) {
   );
 }
 
-function BatterySupply({ dims }: { dims: SignDimensions }) {
-  const pose = batteryCompartmentPose(dims);
-  const [packW, packH, packD] = pose.size;
-  const cellGap = pose.cellRadius * 2.45;
+/** Portable back: USB-C port + 1 cm gold power button. */
+function PortableSupply({ dims }: { dims: SignDimensions }) {
+  const pose = portableBackPose(dims);
+  const buttonRadius = SCENE_UNITS_PER_CM * 0.5; // 1 cm diameter
+  const [portW, portH, portD] = pose.portSize;
 
   return (
-    <group name="pezi-battery-supply" position={pose.position}>
-      {/* Recessed housing shell */}
-      <mesh castShadow={false} receiveShadow={false}>
-        <boxGeometry args={[packW * 1.06, packH * 1.08, packD]} />
-        <meshStandardMaterial color={BATTERY_HOUSING} roughness={0.9} metalness={0.05} />
-      </mesh>
+    <group name="pezi-portable-supply">
+      <group position={pose.portPosition}>
+        <mesh castShadow={false} receiveShadow={false}>
+          <boxGeometry args={[portW * 1.35, portH * 1.8, portD * 0.55]} />
+          <meshStandardMaterial color={USB_SHELL} roughness={0.72} metalness={0.18} />
+        </mesh>
+        <mesh castShadow={false} position={[0, 0, -portD * 0.12]}>
+          <boxGeometry args={[portW, portH, portD]} />
+          <meshStandardMaterial color={USB_RECESS} roughness={0.88} metalness={0.08} />
+        </mesh>
+        <mesh castShadow={false} position={[0, 0, -portD * 0.02]}>
+          <boxGeometry args={[portW * 0.72, portH * 0.28, portD * 0.35]} />
+          <meshStandardMaterial color={USB_CONTACTS} roughness={0.35} metalness={0.55} />
+        </mesh>
+      </group>
 
-      {/* Hinged door lip */}
-      <mesh castShadow={false} position={[0, packH * 0.42, -packD * 0.5 - pose.doorInset * 0.35]}>
-        <boxGeometry args={[packW * 0.96, packH * 0.12, pose.doorInset]} />
-        <meshStandardMaterial color={BATTERY_DOOR} roughness={0.76} metalness={0.12} />
+      <mesh
+        castShadow={false}
+        position={pose.buttonPosition}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
+        <cylinderGeometry args={[buttonRadius, buttonRadius, pose.buttonDepth, 24]} />
+        <meshStandardMaterial color={BUTTON_GOLD} roughness={0.32} metalness={0.72} />
       </mesh>
-
-      {/* Three AA cells */}
-      {[-1, 0, 1].map((slot) => (
-        <group key={slot} position={[slot * cellGap, 0, packD * 0.08]}>
-          <mesh castShadow={false} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[pose.cellRadius, pose.cellRadius, pose.cellLength, 14]} />
-            <meshStandardMaterial color={BATTERY_CELL} roughness={0.58} metalness={0.18} />
-          </mesh>
-          <mesh castShadow={false} position={[0, pose.cellLength * 0.44, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry
-              args={[pose.cellRadius * 0.88, pose.cellRadius * 0.88, pose.cellLength * 0.14, 12]}
-            />
-            <meshStandardMaterial color={BATTERY_CAP} roughness={0.35} metalness={0.55} />
-          </mesh>
-          {slot === 0 ? (
-            <mesh castShadow={false} position={[0, -pose.cellLength * 0.38, packD * 0.22]}>
-              <boxGeometry args={[pose.cellRadius * 0.5, pose.cellRadius * 0.35, packD * 0.08]} />
-              <meshStandardMaterial color="#6b6b6b" roughness={0.7} metalness={0.1} />
-            </mesh>
-          ) : null}
-        </group>
-      ))}
     </group>
   );
 }

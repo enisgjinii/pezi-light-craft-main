@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useConfigurator } from "@/store/configurator";
-import { sanitizeFilename, validateUpload } from "./upload";
+import { sanitizeFilename, validateImageResolution, validateUpload } from "./upload";
 
 /** Renders the first page of a PDF to a data URL for on-sign preview. */
 async function renderPdfFirstPage(file: File): Promise<string> {
@@ -47,7 +47,7 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Owns the upload lifecycle: validation, preview generation (raster or PDF
+ * Owns the upload lifecycle: validation, preview generation (raster, SVG or PDF
  * first page) and the secure server-side hand-off. The original file is kept
  * for the order — only the preview is derived.
  */
@@ -97,7 +97,7 @@ export function useArtwork() {
         filename,
         mimeType: file.type,
         size: file.size,
-        kind,
+        kind: kind === "pdf" ? "pdf" : "image",
         previewUrl: null,
         reference: null,
         status: "reading",
@@ -111,6 +111,19 @@ export function useArtwork() {
           if (generation !== generationRef.current) {
             if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
             return;
+          }
+          if (kind === "image") {
+            const resolution = validateImageResolution(element.naturalWidth, element.naturalHeight);
+            if (!resolution.ok) {
+              if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+              setImage(null);
+              patchArtwork({
+                status: "error",
+                error: resolution.code ?? "tooSmallResolution",
+                previewUrl: null,
+              });
+              return;
+            }
           }
           setImage(element);
           patchArtwork({ previewUrl, status: "uploading" });

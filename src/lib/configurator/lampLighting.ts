@@ -76,30 +76,34 @@ export function floorCastIntensity(
 }
 
 export function roomHemisphere(night: boolean) {
-  if (night) return { color: "#ffffff", groundColor: "#000000", intensity: 0 };
+  if (night) return { color: "#ffffff", groundColor: "#1a1816", intensity: 0.22 };
   return { color: "#ffffff", groundColor: "#fcf9f5", intensity: 1.08 };
 }
 
 export function roomKeyLight(night: boolean) {
-  if (night) return { color: "#fff4e8", intensity: 0, shadowIntensity: 0 };
+  if (night) return { color: "#fff4e8", intensity: 0.06, shadowIntensity: 0 };
   return { color: "#fffdfb", intensity: 0.18, shadowIntensity: 0 };
 }
 
 export function roomRimLight(night: boolean) {
-  if (night) return { color: "#ffffff", intensity: 0 };
+  if (night) return { color: "#ffffff", intensity: 0.08 };
   return { color: "#ffffff", intensity: 0.42 };
 }
 
 export function roomAmbient(night: boolean, lightEnabled: boolean) {
-  if (!night) return 0.62;
-  return lightEnabled ? 0.008 : 0.07;
+  // Keep enough fill that printed colours (red/white rings, lettering) stay true
+  // when the lamp is off — never crush the albedo to black.
+  if (!night) return lightEnabled ? 0.62 : 0.72;
+  return lightEnabled ? 0.18 : 0.48;
 }
 
 export function roomFillLight(night: boolean) {
-  return night ? 0 : 0.14;
+  return night ? 0.08 : 0.14;
 }
 
 export function useStudioRig(night: boolean, lightEnabled: boolean) {
+  // Keep a soft studio fill whenever the lamp is off so country colours remain
+  // readable. Night + lamp on still relies on emissive glow first.
   return !night || !lightEnabled;
 }
 

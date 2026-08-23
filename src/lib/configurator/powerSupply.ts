@@ -9,7 +9,7 @@ import type { SignDimensions, SizeId } from "@/config/sizes";
 
 export type Vec3 = [number, number, number];
 
-export type PowerAccessoryKind = "grommet" | "cable" | "plug" | "battery";
+export type PowerAccessoryKind = "grommet" | "cable" | "plug" | "usb" | "button";
 
 /**
  * A stacked PEZI product shares one alimentation. Accessories live on the
@@ -25,7 +25,7 @@ export function stackPowerCableCount(panelCount: number, powerType: PowerType): 
 }
 
 export function visiblePowerAccessories(powerType: PowerType): readonly PowerAccessoryKind[] {
-  return powerType === "plug" ? ["grommet", "cable", "plug"] : ["battery"];
+  return powerType === "plug" ? ["grommet", "cable", "plug"] : ["usb", "button"];
 }
 
 export function catalogPowerLabel(powerType: PowerType): string {
@@ -126,5 +126,25 @@ export function batteryCompartmentPose(dims: SignDimensions): {
     cellRadius: packW * 0.095,
     cellLength: packH * 0.78,
     doorInset: packD * 0.18,
+  };
+}
+
+/** USB-C port + 1 cm gold button on the back of the portable base lamp. */
+export function portableBackPose(dims: SignDimensions): {
+  portPosition: Vec3;
+  portSize: Vec3;
+  buttonPosition: Vec3;
+  buttonDepth: number;
+} {
+  const backZ = -dims.depth * 0.5;
+  const portW = Math.min(Math.max(dims.width * 0.085, 0.028), 0.045);
+  const portH = portW * 0.32;
+  const portD = Math.max(dims.depth * 0.04, 0.006);
+  const buttonDepth = Math.max(dims.depth * 0.028, 0.004);
+  return {
+    portPosition: [dims.width * 0.16, -dims.height * 0.08, backZ - portD * 0.35],
+    portSize: [portW, portH, portD],
+    buttonPosition: [-dims.width * 0.14, -dims.height * 0.08, backZ - buttonDepth * 0.35],
+    buttonDepth,
   };
 }
