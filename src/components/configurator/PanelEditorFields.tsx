@@ -68,7 +68,7 @@ export function PanelEditorFields({
         <div className="flex items-center justify-between gap-2">
           <Label htmlFor={textAreaId}>{t.customText}</Label>
           <span className="text-xs text-muted-foreground">
-            {panel.customText.length}/{TEXT_LIMITS.maxCharacters}
+            {panel.customText.length}/{TEXT_LIMITS.maxFaceCharacters}
           </span>
         </div>
         <Textarea
@@ -76,7 +76,7 @@ export function PanelEditorFields({
           aria-label={`${t.customText} ${panelIndex + 1}`}
           rows={2}
           value={panel.customText}
-          maxLength={TEXT_LIMITS.maxCharacters}
+          maxLength={TEXT_LIMITS.maxFaceCharacters}
           onChange={(e) => onUpdate({ customText: e.target.value })}
         />
       </div>

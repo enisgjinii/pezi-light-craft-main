@@ -13,6 +13,8 @@ export interface SizeOption {
   label: string;
   /** Nominal customer-facing width in centimetres */
   widthCm: number;
+  /** Commercial face size shown to customers (W × H × D, centimetres). */
+  faceCm: { width: number; height: number; depth: number };
   /** Internal source model identifier */
   modelKey: "modelisateur240mm" | "modelisateur320mm" | "modelisateur1m";
   /** Optimised web asset converted from the supplied STL source. */
@@ -28,24 +30,27 @@ export const SIZES: Record<SizeId, SizeOption> = {
     id: "s25",
     label: "25 cm",
     widthCm: 25,
+    faceCm: { width: 25, height: 6, depth: 8 },
     modelKey: "modelisateur240mm",
     modelUrl: "/models/modelisateur240mm.glb",
     sourceBoundsMm: { width: 60, height: 240, depth: 50 },
-    aspect: 240 / 60,
+    aspect: 25 / 6,
   },
   s35: {
     id: "s35",
-    label: "35 cm",
-    widthCm: 35,
+    label: "30 cm",
+    widthCm: 30,
+    faceCm: { width: 30, height: 10, depth: 10 },
     modelKey: "modelisateur320mm",
     modelUrl: "/models/modelisateur320mm.glb",
     sourceBoundsMm: { width: 90, height: 320, depth: 50 },
-    aspect: 320 / 90,
+    aspect: 30 / 10,
   },
   s120: {
     id: "s120",
     label: "120 cm",
     widthCm: 120,
+    faceCm: { width: 100, height: 45, depth: 45 },
     modelKey: "modelisateur1m",
     modelUrl: "/models/modelisateur1m.glb",
     sourceBoundsMm: { width: 450, height: 1000, depth: 450 },
@@ -85,21 +90,18 @@ export interface SignDimensions {
 export function getSignDimensions(size: SizeOption): SignDimensions {
   // Large formats are capped in scene units so framing stays comfortable while
   // relative proportions between the three variants are preserved.
-  const width = Math.min(size.widthCm, 60) * SCENE_UNITS_PER_CM * 2.2;
+  const width = Math.min(size.faceCm.width, 60) * SCENE_UNITS_PER_CM * 2.2;
   return {
     width,
-    height: width / size.aspect,
-    depth: width * 0.11,
+    height: width * (size.faceCm.height / size.faceCm.width),
+    depth: width * (size.faceCm.depth / size.faceCm.width),
   };
 }
 
-/** Physical face size for the panel card footer, from measured source millimetres. */
+/** Physical size for the panel card footer (W × H × D). */
 export function formatFaceSizeCm(size: SizeOption, locale = "fr-FR"): string {
-  const widthCm = size.sourceBoundsMm.height / 10;
-  const heightCm = size.sourceBoundsMm.width / 10;
   const format = (value: number) =>
-    new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
-      value,
-    );
-  return `${format(widthCm)} × ${format(heightCm)} cm`;
+    new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
+  const { width, height, depth } = size.faceCm;
+  return `${format(width)} × ${format(height)} × ${format(depth)} cm`;
 }

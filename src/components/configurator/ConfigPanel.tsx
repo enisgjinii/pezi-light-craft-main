@@ -1,17 +1,15 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useConfiguratorCommerce } from "@/hooks/useConfiguratorCommerce";
 import { stackAllowsLogoUpload } from "@/lib/configurator/upload";
-import { InspirationsPicker } from "./InspirationsPicker";
 import { LampStack } from "./LampStack";
 import { UploadField } from "./UploadField";
 import { ConfigurationSummary } from "./ConfigurationSummary";
 import { PowerSceneControls } from "./PowerSceneControls";
 import { OrderActions } from "./OrderActions";
-import { TrustTags } from "./TrustTags";
 import { MobileConfigPanel } from "./MobileConfigPanel";
 import type { UploadedArtwork } from "@/store/configurator";
 import { useI18n } from "@/lib/i18n-context";
@@ -73,15 +71,6 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
           </CardHeader>
         </Card>
 
-        <Card className="border-0 shadow-none">
-          <CardContent className="px-0 pt-0">
-            <InspirationsPicker
-              value={state.activeInspirationId}
-              onChange={state.loadInspiration}
-            />
-          </CardContent>
-        </Card>
-
         <LampStack artwork={artwork} linePrices={linePrices} />
 
         <PowerSceneControls />
@@ -132,8 +121,6 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
         >
           {submitting ? t.addingToCart : t.cart}
         </Button>
-
-        <TrustTags />
       </div>
     </div>
   );

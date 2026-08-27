@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useConfiguratorCommerce } from "@/hooks/useConfiguratorCommerce";
 import { stackAllowsLogoUpload } from "@/lib/configurator/upload";
 import { useI18n } from "@/lib/i18n-context";
 import { ConfigurationSummary } from "./ConfigurationSummary";
-import { InspirationsPicker } from "./InspirationsPicker";
 import { LampStack } from "./LampStack";
 import { OrderActions } from "./OrderActions";
 import { PowerSceneControls } from "./PowerSceneControls";
-import { TrustTags } from "./TrustTags";
 import { UploadField } from "./UploadField";
 import type { UploadedArtwork } from "@/store/configurator";
 
@@ -77,19 +75,7 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4">
-          {step === 0 && (
-            <>
-              <Card className="border-0 shadow-none">
-                <CardContent className="px-0 pt-0">
-                  <InspirationsPicker
-                    value={state.activeInspirationId}
-                    onChange={state.loadInspiration}
-                  />
-                </CardContent>
-              </Card>
-              <LampStack artwork={artwork} linePrices={linePrices} />
-            </>
-          )}
+          {step === 0 && <LampStack artwork={artwork} linePrices={linePrices} />}
 
           {step === 1 && <PowerSceneControls />}
 
@@ -130,7 +116,6 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
                 </p>
               )}
               <OrderActions onReset={resetConfiguration} />
-              <TrustTags />
             </div>
           )}
         </div>

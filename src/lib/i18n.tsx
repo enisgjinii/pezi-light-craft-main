@@ -48,6 +48,8 @@ export type Messages = {
   lines: string;
   scaled: string;
   textSize: string;
+  textSizeDecrease: string;
+  textSizeIncrease: string;
   textSizes: { medium: string; large: string; mega: string };
   artwork: string;
   summary: string;
@@ -175,6 +177,8 @@ const base: Messages = {
   lines: "lignes",
   scaled: "Texte ajusté pour tenir sur le panneau",
   textSize: "Taille du texte",
+  textSizeDecrease: "Réduire le texte",
+  textSizeIncrease: "Agrandir le texte",
   textSizes: { medium: "Moyenne", large: "Grande", mega: "MEGA" },
   artwork: "Votre visuel",
   summary: "Votre configuration",
@@ -328,6 +332,8 @@ const translations: Record<Language, Messages> = {
     lines: "lines",
     scaled: "Text scaled to fit the sign",
     textSize: "Text size",
+    textSizeDecrease: "Decrease text size",
+    textSizeIncrease: "Increase text size",
     textSizes: { medium: "Medium", large: "Large", mega: "MEGA" },
     artwork: "Your artwork",
     summary: "Your configuration",
@@ -467,6 +473,8 @@ const translations: Record<Language, Messages> = {
     lines: "Zeilen",
     scaled: "Text an das Schild angepasst",
     textSize: "Textgröße",
+    textSizeDecrease: "Text verkleinern",
+    textSizeIncrease: "Text vergrößern",
     textSizes: { medium: "Mittel", large: "Groß", mega: "MEGA" },
     artwork: "Ihr Motiv",
     summary: "Ihre Konfiguration",
@@ -608,6 +616,8 @@ const translations: Record<Language, Messages> = {
     lines: "regels",
     scaled: "Tekst aangepast aan het bord",
     textSize: "Tekstgrootte",
+    textSizeDecrease: "Tekst verkleinen",
+    textSizeIncrease: "Tekst vergroten",
     textSizes: { medium: "Normaal", large: "Groot", mega: "MEGA" },
     artwork: "Jouw afbeelding",
     summary: "Jouw configuratie",

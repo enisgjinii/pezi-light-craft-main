@@ -1,4 +1,4 @@
-import { Copy, MoreHorizontal, Trash2 } from "lucide-react";
+import { Copy, Minus, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { COUNTRY_ORDER, COUNTRY_THEMES } from "@/config/countryThemes";
 import { TEXT_LIMITS } from "@/config/product";
@@ -23,6 +24,8 @@ const SIZE_FORMAT: Record<SizeId, "medium" | "large" | "mega"> = {
   s35: "large",
   s120: "mega",
 };
+
+const FONT_UI_MAX = 1;
 
 interface Props {
   panel: ConfiguratorPanel;
@@ -120,6 +123,58 @@ export function StackPanelCard({ panel, panelIndex, artwork, formattedPrice }: P
             {panel.customText.length}/{TEXT_LIMITS.maxFaceCharacters}
           </p>
           {overflow ? <p className="text-xs text-destructive">{t.textOverflow}</p> : null}
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold">{t.textSize}</p>
+            <span className="text-[0.7rem] tabular-nums text-muted-foreground">
+              {Math.round(Math.min(panel.fontScale, FONT_UI_MAX) * 100)}%
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-8 shrink-0"
+              aria-label={t.textSizeDecrease}
+              disabled={panel.fontScale <= TEXT_LIMITS.minFontScale}
+              onClick={() =>
+                updatePanel(panel.id, {
+                  fontScale: Math.max(TEXT_LIMITS.minFontScale, panel.fontScale - 0.05),
+                })
+              }
+            >
+              <Minus />
+            </Button>
+            <Slider
+              min={TEXT_LIMITS.minFontScale}
+              max={FONT_UI_MAX}
+              step={0.05}
+              value={[Math.min(panel.fontScale, FONT_UI_MAX)]}
+              onValueChange={([value]) => {
+                if (value == null) return;
+                updatePanel(panel.id, { fontScale: value });
+              }}
+              aria-label={t.textSize}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-8 shrink-0"
+              aria-label={t.textSizeIncrease}
+              disabled={panel.fontScale >= FONT_UI_MAX}
+              onClick={() =>
+                updatePanel(panel.id, {
+                  fontScale: Math.min(FONT_UI_MAX, panel.fontScale + 0.05),
+                })
+              }
+            >
+              <Plus />
+            </Button>
+          </div>
         </div>
 
         <div className="space-y-2">

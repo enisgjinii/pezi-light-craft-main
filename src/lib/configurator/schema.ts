@@ -20,7 +20,7 @@ export const panelSchema = z.object({
   size: sizeSchema,
   customText: z
     .string()
-    .max(TEXT_LIMITS.maxCharacters)
+    .max(TEXT_LIMITS.maxFaceCharacters)
     .refine((value) => value.split("\n").length <= TEXT_LIMITS.maxLines, {
       message: "Custom text has too many lines.",
     })

@@ -1,3 +1,4 @@
+import { Lightbulb, LightbulbOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfigurator } from "@/store/configurator";
 import { useI18n } from "@/lib/i18n-context";
@@ -21,14 +22,16 @@ export function SceneLightToggle({ className }: Props) {
       variant="outline"
       size="sm"
       className={cn(
-        "pointer-events-auto border-border/80 bg-background/90 text-xs font-medium shadow-sm backdrop-blur-sm",
+        "pointer-events-auto gap-1.5 border-border/80 bg-background/90 text-xs font-medium shadow-sm backdrop-blur-sm",
         isNight && "border-white/20 bg-black/55 text-white hover:bg-black/70 hover:text-white",
         className,
       )}
       onClick={() => setLightEnabled(!lightEnabled)}
       aria-pressed={lightEnabled}
+      aria-label={lightEnabled ? t.turnLampOff : t.turnLampOn}
     >
-      {lightEnabled ? t.turnLampOff : t.turnLampOn}
+      {lightEnabled ? <Lightbulb className="size-4" /> : <LightbulbOff className="size-4" />}
+      {lightEnabled ? t.on : t.off}
     </Button>
   );
 }

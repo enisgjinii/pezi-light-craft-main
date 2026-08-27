@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { CountryTheme } from "@/config/countryThemes";
 import { SIGN_TEXTURE_COLOR_SPACE } from "./colorPipeline";
 import { EMISSIVE_MASK_COLORS, hexLuminance } from "./lampLighting";
-import { layoutText, signTextFont } from "./textLayout";
+import { layoutText, SIGN_LINE_HEIGHT_RATIO, signTextFont } from "./textLayout";
 import {
   ARTWORK_TEXT_HEIGHT_RATIO,
   SIGN_FACE_TEXTURE_WIDTH,
@@ -130,7 +130,7 @@ export function drawSignFace(
   ctx.textBaseline = "middle";
   ctx.font = signTextFont(fontSize);
 
-  const lineHeight = fontSize * 1.22;
+  const lineHeight = fontSize * SIGN_LINE_HEIGHT_RATIO;
   const blockHeight = lines.length * lineHeight;
   let y = textBoxY + (textBoxH - blockHeight) / 2 + lineHeight / 2;
   for (const line of lines) {

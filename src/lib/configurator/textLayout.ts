@@ -7,8 +7,6 @@ export interface TextLayoutInput {
   boxHeight: number;
   /** Manual multiplier applied on top of the auto-fitted size */
   fontScale: number;
-  /** Approximate width of one character relative to font size (SSR fallback) */
-  charWidthRatio?: number;
   lineHeightRatio?: number;
 }
 
@@ -21,6 +19,9 @@ export interface TextLayoutResult {
 
 /** Must match drawSignFace in signTexture.ts */
 export const SIGN_TEXT_FONT_FAMILY = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+
+/** Tight leading so lettering fills the printable frame instead of sitting in a padded band. */
+export const SIGN_LINE_HEIGHT_RATIO = 1.06;
 
 export function signTextFont(fontSize: number): string {
   return `600 ${fontSize}px ${SIGN_TEXT_FONT_FAMILY}`;
@@ -54,8 +55,7 @@ function blockFits(
   const blockHeight = lines.length * fontSize * lineHeightRatio;
   if (blockHeight > boxHeight) return false;
   const maxWidth = Math.max(...lines.map((line) => measureSignTextWidth(line, fontSize)), 0);
-  // Small safety margin so bold caps never touch the inset border.
-  return maxWidth <= boxWidth * 0.97;
+  return maxWidth <= boxWidth;
 }
 
 /**
@@ -120,51 +120,99 @@ export function wrapLines(text: string, maxChars: number): string[] {
   return out.length ? out : [""];
 }
 
-function estimateMaxChars(boxWidth: number, fontSize: number, charWidthRatio: number): number {
-  return Math.max(1, Math.floor(boxWidth / (fontSize * charWidthRatio)));
+function breakLongWord(word: string, fontSize: number, maxWidth: number): string[] {
+  if (measureSignTextWidth(word, fontSize) <= maxWidth) return [word];
+  const parts: string[] = [];
+  let current = "";
+  for (const char of word) {
+    const candidate = current + char;
+    if (current && measureSignTextWidth(candidate, fontSize) > maxWidth) {
+      parts.push(current);
+      current = char;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) parts.push(current);
+  return parts.length ? parts : [word];
+}
+
+/** Word-wraps to a measured pixel width so auto-fit can fill the frame. */
+export function wrapToWidth(text: string, fontSize: number, maxWidth: number): string[] {
+  const out: string[] = [];
+
+  for (const paragraph of text.split("\n")) {
+    if (paragraph.trim() === "") {
+      out.push("");
+      continue;
+    }
+    let current = "";
+    for (const word of paragraph.split(" ")) {
+      if (measureSignTextWidth(word, fontSize) > maxWidth) {
+        if (current) {
+          out.push(current);
+          current = "";
+        }
+        out.push(...breakLongWord(word, fontSize, maxWidth));
+        continue;
+      }
+      const candidate = current ? `${current} ${word}` : word;
+      if (measureSignTextWidth(candidate, fontSize) <= maxWidth) {
+        current = candidate;
+      } else {
+        out.push(current);
+        current = word;
+      }
+    }
+    if (current) out.push(current);
+  }
+
+  return out.length ? out : [""];
 }
 
 /**
- * Fits the text inside the printable area: auto-scales down until both the
- * widest line and the total block height fit, then applies the manual scale
- * and clamps it so text can never leave the sign.
+ * Fits the text inside the printable area: finds the largest size that fills
+ * the frame, then applies the manual scale without leaving the sign.
  */
 export function layoutText({
   text,
   boxWidth,
   boxHeight,
   fontScale,
-  charWidthRatio = 0.68,
-  lineHeightRatio = 1.22,
+  lineHeightRatio = SIGN_LINE_HEIGHT_RATIO,
 }: TextLayoutInput): TextLayoutResult {
   const normalized = normalizeText(text);
   if (!normalized.trim()) {
     return { lines: [], fontSize: 0, overflow: false };
   }
 
-  const manual = clamp(fontScale, TEXT_LIMITS.minFontScale, TEXT_LIMITS.maxFontScale);
   const visualLines = Math.max(1, TEXT_LIMITS.maxLines);
-  // Start from a size that would fill the box vertically with one line.
-  let fontSize = boxHeight * 0.9 * manual;
-  let lines: string[] = [];
+  let lo = boxHeight * 0.04;
+  let hi = boxHeight * 0.98;
+  let best: TextLayoutResult = { lines: wrapToWidth(normalized, lo, boxWidth), fontSize: lo, overflow: true };
 
-  for (let i = 0; i < 48; i += 1) {
-    const maxChars = estimateMaxChars(boxWidth, fontSize, charWidthRatio);
-    const wrapped = wrapLines(normalized, maxChars);
+  for (let i = 0; i < 22; i += 1) {
+    const mid = (lo + hi) / 2;
+    const wrapped = wrapToWidth(normalized, mid, boxWidth);
     const truncated = wrapped.length > visualLines;
-    lines = truncated ? wrapped.slice(0, visualLines) : wrapped;
-    const fitted = blockFits(lines, fontSize, boxWidth, boxHeight, lineHeightRatio);
-    if (fitted && !truncated) {
-      return { lines, fontSize, overflow: false };
+    const lines = truncated ? wrapped.slice(0, visualLines) : wrapped;
+    if (!truncated && blockFits(lines, mid, boxWidth, boxHeight, lineHeightRatio)) {
+      best = { lines, fontSize: mid, overflow: false };
+      lo = mid;
+    } else {
+      hi = mid;
     }
-    if (fitted && truncated) {
-      return { lines, fontSize, overflow: true };
-    }
-    fontSize *= 0.92;
-    if (fontSize < boxHeight * 0.02) break;
   }
 
-  return { lines, fontSize, overflow: true };
+  const manual = clamp(fontScale, TEXT_LIMITS.minFontScale, TEXT_LIMITS.maxFontScale);
+  const sized = best.fontSize * manual;
+  if (sized <= best.fontSize + 1e-6) {
+    return { lines: best.lines, fontSize: sized, overflow: best.overflow };
+  }
+  if (blockFits(best.lines, sized, boxWidth, boxHeight, lineHeightRatio)) {
+    return { lines: best.lines, fontSize: sized, overflow: false };
+  }
+  return best;
 }
 
 export function clamp(value: number, min: number, max: number): number {

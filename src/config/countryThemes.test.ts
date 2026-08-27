@@ -78,7 +78,7 @@ describe("country road-sign palettes", () => {
   it("paints an inset face band on every live country theme", () => {
     expect(COUNTRY_THEMES.germany.faceBorder?.toLowerCase()).toBe("#1a1a1a");
     expect(COUNTRY_THEMES.netherlands.faceBorder?.toLowerCase()).toBe("#ffffff");
-    expect(COUNTRY_THEMES.switzerland.faceBorder?.toLowerCase()).toBe("#ffffff");
+    expect(COUNTRY_THEMES.switzerland.faceBorder?.toLowerCase()).toBe("#1a1a1a");
     for (const id of COUNTRY_ORDER) {
       expect(COUNTRY_THEMES[id].faceBorder).not.toBeNull();
       expect(COUNTRY_THEMES[id].faceBorderLayout).not.toBeNull();
@@ -117,17 +117,21 @@ describe("country road-sign palettes", () => {
     expect(theme.roadSignReference.authenticity).toBe("official-inspired");
   });
 
-  it("keeps Switzerland as a client-inspired black/white PEZI look", () => {
+  it("keeps Switzerland as a client-inspired white/black PEZI look matching Spain", () => {
     const theme = COUNTRY_THEMES.switzerland;
+    const spain = COUNTRY_THEMES.spain;
     const face = parseHex(theme.face);
     const lettering = parseHex(theme.lettering);
-    expect(luminance(face)).toBeLessThan(40);
-    expect(luminance(lettering)).toBeGreaterThan(240);
-    expect(theme.lettering).toBe(theme.frame);
-    expect(theme.faceBorder?.toLowerCase()).toBe("#ffffff");
+    expect(luminance(face)).toBeGreaterThan(240);
+    expect(luminance(lettering)).toBeLessThan(40);
+    expect(theme.face).toBe(spain.face);
+    expect(theme.lettering).toBe(spain.lettering);
+    expect(theme.faceBorder).toBe(spain.faceBorder);
+    expect(theme.frame).toBe(spain.frame);
+    expect(theme.faceBorder?.toLowerCase()).toBe("#1a1a1a");
     expect(theme.roadSignReference.authenticity).toBe("client-inspired");
     expect(theme.roadSignReference.signName.toLowerCase()).toMatch(/pezi|client/);
-    expect(theme.roadSignReference.note?.toLowerCase()).toMatch(/not official/);
+    expect(theme.roadSignReference.note?.toLowerCase()).toMatch(/not official|spain/);
   });
 
   it("adds Spain as white/black with the same inset-band logic as Switzerland", () => {

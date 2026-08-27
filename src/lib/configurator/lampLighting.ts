@@ -16,6 +16,12 @@ export const EMISSIVE_MASK_COLORS = {
   borderBlock: "#121212",
 } as const;
 
+/** Weak albedo emission so printed inks keep their hue when the lamp is off. */
+export function printedFaceLift(lightEnabled: boolean, night: boolean): number {
+  if (lightEnabled) return 0;
+  return night ? 0.28 : 0.2;
+}
+
 /** Face acrylic vs white housing plastic. */
 export const LAMP_MATERIAL = {
   faceRoughness: 0.46,
@@ -76,29 +82,29 @@ export function floorCastIntensity(
 }
 
 export function roomHemisphere(night: boolean) {
-  if (night) return { color: "#ffffff", groundColor: "#1a1816", intensity: 0.22 };
-  return { color: "#ffffff", groundColor: "#fcf9f5", intensity: 1.08 };
+  if (night) return { color: "#ffffff", groundColor: "#1a1816", intensity: 0.32 };
+  return { color: "#ffffff", groundColor: "#fcf9f5", intensity: 1.25 };
 }
 
 export function roomKeyLight(night: boolean) {
-  if (night) return { color: "#fff4e8", intensity: 0.06, shadowIntensity: 0 };
-  return { color: "#fffdfb", intensity: 0.18, shadowIntensity: 0 };
+  if (night) return { color: "#fff4e8", intensity: 0.1, shadowIntensity: 0 };
+  return { color: "#fffdfb", intensity: 0.32, shadowIntensity: 0 };
 }
 
 export function roomRimLight(night: boolean) {
-  if (night) return { color: "#ffffff", intensity: 0.08 };
-  return { color: "#ffffff", intensity: 0.42 };
+  if (night) return { color: "#ffffff", intensity: 0.12 };
+  return { color: "#ffffff", intensity: 0.55 };
 }
 
 export function roomAmbient(night: boolean, lightEnabled: boolean) {
   // Keep enough fill that printed colours (red/white rings, lettering) stay true
   // when the lamp is off — never crush the albedo to black.
-  if (!night) return lightEnabled ? 0.62 : 0.72;
-  return lightEnabled ? 0.18 : 0.48;
+  if (!night) return lightEnabled ? 0.62 : 1.05;
+  return lightEnabled ? 0.18 : 0.72;
 }
 
 export function roomFillLight(night: boolean) {
-  return night ? 0.08 : 0.14;
+  return night ? 0.12 : 0.22;
 }
 
 export function useStudioRig(night: boolean, lightEnabled: boolean) {

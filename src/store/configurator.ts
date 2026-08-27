@@ -42,13 +42,15 @@ export interface ConfiguratorPanel {
 
 const makePanel = (
   id: string,
-  overrides: Partial<Pick<ConfiguratorPanel, "customText" | "size" | "expanded" | "country">> = {},
+  overrides: Partial<
+    Pick<ConfiguratorPanel, "customText" | "size" | "expanded" | "country" | "fontScale">
+  > = {},
 ): ConfiguratorPanel => ({
   id,
   country: overrides.country ?? DEFAULTS.country,
   size: overrides.size ?? DEFAULTS.size,
   customText: overrides.customText ?? DEFAULTS.customText,
-  fontScale: TEXT_LIMITS.defaultFontScale,
+  fontScale: overrides.fontScale ?? TEXT_LIMITS.defaultFontScale,
   expanded: overrides.expanded ?? false,
 });
 
@@ -219,6 +221,7 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
         customText: source.customText,
         size: source.size,
         country: source.country,
+        fontScale: source.fontScale,
         expanded: true,
       });
       const panels = [...state.panels.slice(0, index + 1), copy, ...state.panels.slice(index + 1)];

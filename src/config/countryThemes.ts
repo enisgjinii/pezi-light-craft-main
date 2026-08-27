@@ -48,7 +48,7 @@ export interface FaceBorderLayout {
 export const FRANCE_FACE_BORDER_LAYOUT: FaceBorderLayout = {
   inset: 0.09,
   strokeWidth: 0.044,
-  innerPad: 0.07,
+  innerPad: 0.025,
   radius: 0.1,
 };
 
@@ -182,14 +182,14 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
   switzerland: {
     id: "switzerland",
     label: "Switzerland",
-    // PEZI / client interpretation. Official SSV town-entry is not black/white.
-    face: "#111111",
+    // Same live PEZI look as Spain: white face, black ring, black lettering.
+    face: DIGITAL_TRAFFIC_WHITE,
     frame: DIGITAL_TRAFFIC_WHITE,
-    lettering: DIGITAL_TRAFFIC_WHITE,
-    accent: DIGITAL_TRAFFIC_WHITE,
-    faceBorder: DIGITAL_TRAFFIC_WHITE,
+    lettering: DIGITAL_TRAFFIC_INK,
+    accent: DIGITAL_TRAFFIC_INK,
+    faceBorder: DIGITAL_TRAFFIC_INK,
     faceBorderLayout: INSET_FACE_BORDER_LAYOUT,
-    emissive: "#dcdcdc",
+    emissive: "#f0f0f0",
     emissiveIntensity: 0.72,
     roadSignReference: {
       signName: "PEZI Switzerland town-entry lightbox (client interpretation)",
@@ -198,15 +198,15 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
         "SSV (SR 741.21) Art. 50 Ortschaftstafeln — official comparison only",
         "ASTRA signalling practice — official comparison only",
       ],
-      paletteBasis: ["PEZI client black / white"],
+      paletteBasis: ["PEZI client white / black"],
       authenticity: "client-inspired",
-      note: "Black face with white lettering is a PEZI/client look, not official Swiss town-entry. Official Hauptstrasse is white on blue (4.27); Nebenstrasse is black on white (4.29). See SWISS_OFFICIAL_SIGN_VARIANTS.",
+      note: "White face with black lettering and black inset border — same live palette as Spain. Official Hauptstrasse is white on blue (4.27); Nebenstrasse is black on white (4.29). See SWISS_OFFICIAL_SIGN_VARIANTS.",
     },
   },
   spain: {
     id: "spain",
     label: "Spain",
-    // White / black PEZI look with the same inset-band logic as Switzerland.
+    // White / black PEZI look shared with Switzerland.
     face: DIGITAL_TRAFFIC_WHITE,
     frame: DIGITAL_TRAFFIC_WHITE,
     lettering: DIGITAL_TRAFFIC_INK,
@@ -223,7 +223,7 @@ export const COUNTRY_THEMES: Record<CountryId, CountryTheme> = {
       ],
       paletteBasis: ["PEZI client white / black"],
       authenticity: "client-inspired",
-      note: "White face with black lettering and black inset border — same black/white band logic as Switzerland, inverted palette.",
+      note: "White face with black lettering and black inset border — same live palette as Switzerland.",
     },
   },
 };

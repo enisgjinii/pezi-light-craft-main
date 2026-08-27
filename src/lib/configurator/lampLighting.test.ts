@@ -10,6 +10,7 @@ import {
   hexLuminance,
   housingLightLeak,
   lampFillIntensity,
+  printedFaceLift,
   roomHemisphere,
   roomKeyLight,
   floorSpillOpacity,
@@ -62,6 +63,14 @@ describe("lightbox illumination", () => {
     const franceNight = faceEmissiveIntensity(true, true, COUNTRY_THEMES.france.emissiveIntensity);
     expect(franceNight).toBeGreaterThan(franceDay);
     expect(housingLightLeak(true, true)).toBeLessThan(franceNight);
+  });
+
+  it("lifts printed inks when the lamp is off so rings cannot crush to black", () => {
+    expect(printedFaceLift(true, false)).toBe(0);
+    expect(printedFaceLift(true, true)).toBe(0);
+    expect(printedFaceLift(false, false)).toBeGreaterThan(0);
+    expect(printedFaceLift(false, true)).toBeGreaterThan(printedFaceLift(false, false));
+    expect(printedFaceLift(false, true)).toBeLessThan(0.5);
   });
 
   it("dims the studio at night when the lamp is on", () => {

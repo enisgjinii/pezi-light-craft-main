@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { normalizeText, wrapLines, layoutText } from "../textLayout";
+import { normalizeText, wrapLines, layoutText, SIGN_LINE_HEIGHT_RATIO } from "../textLayout";
 import { validateUpload, sanitizeFilename } from "../upload";
 import { buildCartPayload, buildConfigurationId, type CartInput } from "../cartPayload";
 import { configurationSchema, isValidStackOrder } from "../schema";
-import { SIZES, SIZE_ORDER, allowedSizesForIndex, getSignDimensions } from "@/config/sizes";
+import { SIZES, SIZE_ORDER, allowedSizesForIndex, formatFaceSizeCm, getSignDimensions } from "@/config/sizes";
 import { COUNTRY_THEMES, COUNTRY_ORDER } from "@/config/countryThemes";
 import { TEXT_LIMITS } from "@/config/product";
 import { purchasableCatalogId, resolveCatalogTarget } from "@/config/catalog";
@@ -70,7 +70,7 @@ describe("layout fitting", () => {
       boxHeight: dims.height,
       fontScale: 1.6,
     });
-    expect(r.lines.length * r.fontSize * 1.22).toBeLessThanOrEqual(dims.height + 1e-6);
+    expect(r.lines.length * r.fontSize * SIGN_LINE_HEIGHT_RATIO).toBeLessThanOrEqual(dims.height + 1e-6);
   });
   it("handles empty text", () => {
     expect(layoutText({ text: "  ", boxWidth: 1, boxHeight: 1, fontScale: 1 }).lines).toEqual([]);
@@ -105,6 +105,33 @@ describe("layout fitting", () => {
         false,
       ),
     ).toBe(true);
+    expect(TEXT_LIMITS.maxFaceCharacters).toBe(40);
+    expect(
+      panelTextFitsPreview(
+        {
+          customText: "Joyeux Anniversaire à toute la famille",
+          fontScale: 1,
+          size: "s35",
+          country: "france",
+        },
+        false,
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("commercial sizes", () => {
+  it("exposes Medium 25×6×8 cm and Large 30×10×10 cm", () => {
+    expect(SIZES.s25.faceCm).toEqual({ width: 25, height: 6, depth: 8 });
+    expect(SIZES.s35.faceCm).toEqual({ width: 30, height: 10, depth: 10 });
+    expect(formatFaceSizeCm(SIZES.s25, "en-US")).toBe("25 × 6 × 8 cm");
+    expect(formatFaceSizeCm(SIZES.s35, "en-US")).toBe("30 × 10 × 10 cm");
+    const medium = getSignDimensions(SIZES.s25);
+    const large = getSignDimensions(SIZES.s35);
+    expect(medium.width / medium.height).toBeCloseTo(25 / 6);
+    expect(large.width / large.height).toBeCloseTo(30 / 10);
+    expect(medium.depth / medium.width).toBeCloseTo(8 / 25);
+    expect(large.depth / large.width).toBeCloseTo(10 / 30);
   });
 });
 
@@ -227,8 +254,9 @@ describe("catalogue mapping", () => {
     expect(COUNTRY_THEMES.netherlands.face.toLowerCase()).toBe("#125ea5");
     expect(COUNTRY_THEMES.netherlands.frame.toLowerCase()).toBe("#125ea5");
     expect(COUNTRY_THEMES.netherlands.lettering.toLowerCase()).toBe("#ffffff");
-    expect(COUNTRY_THEMES.switzerland.face.toLowerCase()).toBe("#111111");
-    expect(COUNTRY_THEMES.switzerland.lettering.toLowerCase()).toBe("#ffffff");
+    expect(COUNTRY_THEMES.switzerland.face.toLowerCase()).toBe("#ffffff");
+    expect(COUNTRY_THEMES.switzerland.lettering.toLowerCase()).toBe("#1a1a1a");
+    expect(COUNTRY_THEMES.switzerland.faceBorder?.toLowerCase()).toBe("#1a1a1a");
     expect(COUNTRY_THEMES.switzerland.roadSignReference.authenticity).toBe("client-inspired");
     expect(COUNTRY_THEMES.spain.face.toLowerCase()).toBe("#ffffff");
     expect(COUNTRY_THEMES.spain.lettering.toLowerCase()).toBe("#1a1a1a");

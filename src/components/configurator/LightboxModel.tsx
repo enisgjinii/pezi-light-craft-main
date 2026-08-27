@@ -9,6 +9,7 @@ import {
   faceEmissiveIntensity,
   housingLightLeak,
   lampFillIntensity,
+  printedFaceLift,
   useFaceAreaLight,
 } from "@/lib/configurator/lampLighting";
 import { SIZES, getSignDimensions, type SizeId } from "@/config/sizes";
@@ -235,16 +236,25 @@ function AssetLightbox({ models, lightEnabled, night, powerType, advancedLightin
         if (face instanceof THREE.MeshStandardMaterial) {
           // Albedo carries country graphics; emissive mask is white diffuser + opaque print.
           face.map = entry.maps.albedo;
-          // Detach the mask when the lamp is off so printed colours (rings, ink)
-          // stay true to the albedo under studio fill — never crush to black.
-          face.emissiveMap = lightEnabled ? entry.maps.emissiveMask : null;
           face.color.set(SIGN_FACE_ALBEDO_MULTIPLIER);
-          face.emissive.set(lightEnabled ? entry.theme.emissive : NO_EMISSIVE_COLOR);
-          face.emissiveIntensity = faceEmissiveIntensity(
-            lightEnabled,
-            night,
-            entry.theme.emissiveIntensity,
-          );
+          if (lightEnabled) {
+            face.emissiveMap = entry.maps.emissiveMask;
+            face.emissive.set(entry.theme.emissive);
+            face.emissiveIntensity = faceEmissiveIntensity(
+              lightEnabled,
+              night,
+              entry.theme.emissiveIntensity,
+            );
+          } else {
+            // Lift printed inks (France red, CH/ES black rings) so PBR fill
+            // cannot crush them to black when the lamp is off.
+            face.emissiveMap = entry.maps.albedo;
+            face.emissive.set("#ffffff");
+            face.emissiveIntensity = printedFaceLift(lightEnabled, night);
+          }
+          if ("clearcoat" in face) {
+            face.clearcoat = lightEnabled ? LAMP_MATERIAL.faceClearcoat : 0;
+          }
           face.needsUpdate = true;
         }
       });
