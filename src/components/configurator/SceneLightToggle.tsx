@@ -8,11 +8,16 @@ interface Props {
   className?: string;
 }
 
-/** Light on/off control overlaid on the 3D preview — not in the config column. */
+/**
+ * The single display control, overlaid on the 3D preview. Switching it on
+ * darkens the room and lights the lamp together; switching it off restores
+ * daylight with the lamp off. There is deliberately no separate background
+ * button — a customer only ever wants to see the product lit or unlit.
+ */
 export function SceneLightToggle({ className }: Props) {
   const { t } = useI18n();
   const lightEnabled = useConfigurator((s) => s.lightEnabled);
-  const setLightEnabled = useConfigurator((s) => s.setLightEnabled);
+  const setSceneLit = useConfigurator((s) => s.setSceneLit);
   const environmentMode = useConfigurator((s) => s.environmentMode);
   const isNight = environmentMode === "night";
 
@@ -26,7 +31,7 @@ export function SceneLightToggle({ className }: Props) {
         isNight && "border-white/20 bg-black/55 text-white hover:bg-black/70 hover:text-white",
         className,
       )}
-      onClick={() => setLightEnabled(!lightEnabled)}
+      onClick={() => setSceneLit(!lightEnabled)}
       aria-pressed={lightEnabled}
       aria-label={lightEnabled ? t.turnLampOff : t.turnLampOn}
     >

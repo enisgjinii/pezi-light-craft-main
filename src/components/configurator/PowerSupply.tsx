@@ -46,7 +46,8 @@ function PlugInSupply({ dims }: { dims: SignDimensions }) {
     const curve = new THREE.CatmullRomCurve3(
       plugCableCurve(dims).map(([x, y, z]) => new THREE.Vector3(x, y, z)),
     );
-    return new THREE.TubeGeometry(curve, 72, radius, 10, false);
+    // 16 radial segments keep the slimmer cord reading as round rather than faceted.
+    return new THREE.TubeGeometry(curve, 96, radius, 16, false);
   }, [dims, radius]);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -135,11 +136,7 @@ function PortableSupply({ dims }: { dims: SignDimensions }) {
         </mesh>
       </group>
 
-      <mesh
-        castShadow={false}
-        position={pose.buttonPosition}
-        rotation={[Math.PI / 2, 0, 0]}
-      >
+      <mesh castShadow={false} position={pose.buttonPosition} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[buttonRadius, buttonRadius, pose.buttonDepth, 24]} />
         <meshStandardMaterial color={BUTTON_GOLD} roughness={0.32} metalness={0.72} />
       </mesh>

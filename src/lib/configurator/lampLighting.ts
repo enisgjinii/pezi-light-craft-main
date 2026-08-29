@@ -12,14 +12,17 @@ export const EMISSIVE_MASK_COLORS = {
   opaqueInk: "#000000",
   /** Light lettering (NL/CH white) emits a little so it does not hole-punch. */
   lightLettering: "#3d3d3d",
-  /** France red band stays a print, not a neon tube. */
-  borderBlock: "#121212",
 } as const;
 
-/** Weak albedo emission so printed inks keep their hue when the lamp is off. */
+/**
+ * Weak albedo emission so printed inks keep their hue when the lamp is off.
+ * The night value carries more of the load because the room rig drops to a
+ * fraction of its daylight intensity; below roughly 0.4 the France red band
+ * and the CH / ES rings crush to black against the unlit face.
+ */
 export function printedFaceLift(lightEnabled: boolean, night: boolean): number {
   if (lightEnabled) return 0;
-  return night ? 0.28 : 0.2;
+  return night ? 0.45 : 0.2;
 }
 
 /** Face acrylic vs white housing plastic. */

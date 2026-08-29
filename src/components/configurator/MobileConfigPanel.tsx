@@ -1,28 +1,22 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useConfiguratorCommerce } from "@/hooks/useConfiguratorCommerce";
-import { stackAllowsLogoUpload } from "@/lib/configurator/upload";
 import { useI18n } from "@/lib/i18n-context";
 import { ConfigurationSummary } from "./ConfigurationSummary";
 import { LampStack } from "./LampStack";
 import { OrderActions } from "./OrderActions";
 import { PowerSceneControls } from "./PowerSceneControls";
-import { UploadField } from "./UploadField";
-import type { UploadedArtwork } from "@/store/configurator";
+import type { ConfigPanelProps } from "./ConfigPanel";
 
-interface Props {
-  artwork: UploadedArtwork | null;
-  onFile: (file: File) => void;
-  onClearFile: () => void;
-}
+// Artwork no longer has a step of its own: each lamp card carries its own
+// upload field, so the file always sits next to the lightbox it belongs to.
+const STEP_COUNT = 3;
 
-const STEP_COUNT = 4;
-
-export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
+export function MobileConfigPanel({ artworkByPanel, onFile, onClearFile }: ConfigPanelProps) {
   const { t } = useI18n();
   const [step, setStep] = useState(0);
   const {
@@ -36,24 +30,18 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
     linePrices,
     submitting,
     addToCart,
-  } = useConfiguratorCommerce(artwork);
+  } = useConfiguratorCommerce(artworkByPanel);
 
-  const logoAllowed = stackAllowsLogoUpload(state.panels.map((panel) => panel.size));
-  const stepLabels = [t.steps.panels, t.steps.lighting, t.steps.artwork, t.steps.review];
-  const stepHints = [t.panelHint, t.powerSharedHint, t.artworkNotice, t.checkoutNotice];
+  const stepLabels = [t.steps.panels, t.steps.lighting, t.steps.review];
+  const stepHints = [t.artworkNotice, t.powerSharedHint, t.checkoutNotice];
   const isLastStep = step === STEP_COUNT - 1;
   const progressValue = ((step + 1) / STEP_COUNT) * 100;
-
-  useEffect(() => {
-    if (!logoAllowed && artwork) onClearFile();
-  }, [artwork, logoAllowed, onClearFile]);
 
   const goNext = () => setStep((current) => Math.min(current + 1, STEP_COUNT - 1));
   const goBack = () => setStep((current) => Math.max(current - 1, 0));
 
   const resetConfiguration = () => {
     state.reset();
-    onClearFile();
     toast.success(t.resetDone);
   };
 
@@ -75,27 +63,22 @@ export function MobileConfigPanel({ artwork, onFile, onClearFile }: Props) {
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-4">
-          {step === 0 && <LampStack artwork={artwork} linePrices={linePrices} />}
+          {step === 0 && (
+            <LampStack
+              artworkByPanel={artworkByPanel}
+              linePrices={linePrices}
+              onFile={onFile}
+              onClearFile={onClearFile}
+            />
+          )}
 
           {step === 1 && <PowerSceneControls />}
 
-          {step === 2 &&
-            (logoAllowed ? (
-              <UploadField
-                artwork={artwork}
-                sizes={state.panels.map((panel) => panel.size)}
-                onFile={onFile}
-                onClear={onClearFile}
-              />
-            ) : (
-              <p className="text-sm text-muted-foreground">{t.logoUploadSizesOnly}</p>
-            ))}
-
-          {step === 3 && (
+          {step === 2 && (
             <div className="space-y-3">
               <ConfigurationSummary
                 panels={state.panels}
-                artwork={artwork}
+                artworkByPanel={artworkByPanel}
                 linePrices={linePrices}
                 priceLoading={priceLoading}
                 formattedPrice={state.price.formatted}

@@ -1,18 +1,12 @@
 import type { SizeId } from "@/config/sizes";
 import { purchasableCatalogId } from "@/config/catalog";
-import { isValidStackOrder } from "./schema";
 import { parseArtworkReference } from "./artworkRef";
 import { panelTextFitsPreview } from "./signFace";
 import type { PowerType } from "@/config/product";
 import type { ConfiguratorPanel, UploadedArtwork } from "@/store/configurator";
 
 export type CheckoutErrorCode =
-  | "text_overflow"
-  | "upload_in_progress"
-  | "upload_error"
-  | "invalid_stack"
-  | "store_mapping"
-  | "cart_integration";
+  "text_overflow" | "upload_in_progress" | "upload_error" | "store_mapping" | "cart_integration";
 
 export interface CheckoutError {
   code: CheckoutErrorCode;
@@ -29,12 +23,13 @@ export interface CheckoutValidity {
 export interface CheckoutInput {
   panels: ConfiguratorPanel[];
   powerType: PowerType;
-  artwork: UploadedArtwork | null;
+  /** One entry per lamp that has a file, keyed by panel id. */
+  artworkByPanel: Record<string, UploadedArtwork>;
   pricingAvailable: boolean;
   cartIntegrationAvailable: boolean;
 }
 
-export function hasActiveArtwork(artwork: UploadedArtwork | null): boolean {
+export function hasActiveArtwork(artwork: UploadedArtwork | null | undefined): boolean {
   return Boolean(
     artwork &&
     (artwork.status === "ready" || artwork.status === "uploading" || artwork.status === "reading"),
@@ -56,28 +51,25 @@ export function hasCatalogMapping(size: SizeId, powerType: PowerType): boolean {
 export function evaluateCheckout(input: CheckoutInput): CheckoutValidity {
   const errors: CheckoutError[] = [];
 
-  if (!isValidStackOrder(input.panels.map((panel) => panel.size))) {
-    errors.push({ code: "invalid_stack" });
-  }
-
   for (const panel of input.panels) {
-    if (!panelTextFits(panel, hasActiveArtwork(input.artwork))) {
+    const artwork = input.artworkByPanel[panel.id] ?? null;
+    if (!panelTextFits(panel, hasActiveArtwork(artwork))) {
       errors.push({ code: "text_overflow", panelId: panel.id });
     }
     if (!hasCatalogMapping(panel.size, input.powerType)) {
       errors.push({ code: "store_mapping", panelId: panel.id });
     }
+    if (artwork?.status === "reading" || artwork?.status === "uploading") {
+      errors.push({ code: "upload_in_progress", panelId: panel.id });
+    }
+    if (artwork?.status === "error") {
+      errors.push({ code: "upload_error", panelId: panel.id });
+    }
+    if (artwork?.reference && parseArtworkReference(artwork.reference) == null) {
+      errors.push({ code: "upload_error", panelId: panel.id });
+    }
   }
 
-  if (input.artwork?.status === "reading" || input.artwork?.status === "uploading") {
-    errors.push({ code: "upload_in_progress" });
-  }
-  if (input.artwork?.status === "error") {
-    errors.push({ code: "upload_error" });
-  }
-  if (input.artwork?.reference && parseArtworkReference(input.artwork.reference) == null) {
-    errors.push({ code: "upload_error" });
-  }
   if (!input.cartIntegrationAvailable) {
     errors.push({ code: "cart_integration" });
   }

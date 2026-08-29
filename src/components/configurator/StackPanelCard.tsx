@@ -11,13 +11,15 @@ import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { COUNTRY_ORDER, COUNTRY_THEMES } from "@/config/countryThemes";
 import { TEXT_LIMITS } from "@/config/product";
-import { allowedSizesForIndex, formatFaceSizeCm, SIZES, type SizeId } from "@/config/sizes";
+import { formatFaceSizeCm, SIZE_ORDER, SIZES, type SizeId } from "@/config/sizes";
 import { panelPreviewTextLayout } from "@/lib/configurator/signFace";
 import { hasActiveArtwork } from "@/lib/configurator/checkout";
+import { isLogoUploadSize } from "@/lib/configurator/upload";
 import type { ConfiguratorPanel, UploadedArtwork } from "@/store/configurator";
 import { useConfigurator } from "@/store/configurator";
 import { useI18n } from "@/lib/i18n-context";
 import { PEZI_PILL } from "./peziUi";
+import { UploadField } from "./UploadField";
 
 const SIZE_FORMAT: Record<SizeId, "medium" | "large" | "mega"> = {
   s25: "medium",
@@ -32,9 +34,18 @@ interface Props {
   panelIndex: number;
   artwork: UploadedArtwork | null;
   formattedPrice: string | null;
+  onFile: (file: File) => void;
+  onClearFile: () => void;
 }
 
-export function StackPanelCard({ panel, panelIndex, artwork, formattedPrice }: Props) {
+export function StackPanelCard({
+  panel,
+  panelIndex,
+  artwork,
+  formattedPrice,
+  onFile,
+  onClearFile,
+}: Props) {
   const { t } = useI18n();
   const panels = useConfigurator((s) => s.panels);
   const updatePanel = useConfigurator((s) => s.updatePanel);
@@ -42,9 +53,8 @@ export function StackPanelCard({ panel, panelIndex, artwork, formattedPrice }: P
   const removePanel = useConfigurator((s) => s.removePanel);
   const movePanel = useConfigurator((s) => s.movePanel);
   const canMovePanel = useConfigurator((s) => s.canMovePanel);
-  const sizes = panels.map((item) => item.size);
-  const allowed = allowedSizesForIndex(sizes, panelIndex);
   const sizeOption = SIZES[panel.size];
+  const logoAllowed = isLogoUploadSize(panel.size);
   const overflow = panelPreviewTextLayout(panel, hasActiveArtwork(artwork)).overflow;
   const inputId = `panel-text-${panel.id}`;
 
@@ -185,7 +195,7 @@ export function StackPanelCard({ panel, panelIndex, artwork, formattedPrice }: P
             onValueChange={(next) => next && updatePanel(panel.id, { size: next as SizeId })}
             className="flex w-full flex-wrap justify-start gap-2"
           >
-            {allowed.map((id) => (
+            {SIZE_ORDER.map((id) => (
               <ToggleGroupItem key={id} value={id} className={PEZI_PILL}>
                 {t.textSizes[SIZE_FORMAT[id]]}
               </ToggleGroupItem>
@@ -208,6 +218,18 @@ export function StackPanelCard({ panel, panelIndex, artwork, formattedPrice }: P
             ))}
           </ToggleGroup>
         </div>
+
+        {logoAllowed ? (
+          <UploadField
+            artwork={artwork}
+            size={panel.size}
+            fieldId={`cfg-artwork-${panel.id}`}
+            onFile={onFile}
+            onClear={onClearFile}
+          />
+        ) : (
+          <p className="text-xs text-muted-foreground">{t.logoUploadSizesOnly}</p>
+        )}
 
         <p className="text-sm text-foreground">
           {formatFaceSizeCm(sizeOption)}

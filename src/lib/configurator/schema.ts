@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { TEXT_LIMITS } from "@/config/product";
-import { SIZE_ORDER, type SizeId } from "@/config/sizes";
 import { panelTextFitsPreview } from "./signFace";
 
 export const CONFIGURATION_VERSION = 1 as const;
@@ -18,6 +17,9 @@ export const panelSchema = z.object({
   id: z.string().min(1).max(64),
   country: countrySchema,
   size: sizeSchema,
+  /** Each lamp carries its own customer file — see `artworkByPanel` in the store. */
+  artworkReference: artworkReferenceSchema,
+  artworkFilename: z.string().max(200).nullable().default(null),
   customText: z
     .string()
     .max(TEXT_LIMITS.maxFaceCharacters)
@@ -32,21 +34,15 @@ export const configurationSchema = z
   .object({
     version: z.literal(CONFIGURATION_VERSION).default(CONFIGURATION_VERSION),
     powerType: powerTypeSchema,
+    /** First panel's file, kept so an un-upgraded store plugin still sees an artwork. */
     artworkReference: artworkReferenceSchema,
     artworkFilename: z.string().max(200).nullable().default(null),
     configurationId: z.string().min(1).max(64),
     panels: z.array(panelSchema).min(1).max(6),
   })
   .superRefine((value, ctx) => {
-    if (!isValidStackOrder(value.panels.map((panel) => panel.size))) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Panel sizes must stay equal or increase toward the base of the stack.",
-        path: ["panels"],
-      });
-    }
-    const hasArtwork = Boolean(value.artworkReference);
     value.panels.forEach((panel, index) => {
+      const hasArtwork = Boolean(panel.artworkReference);
       if (!panelTextFitsPreview(panel, hasArtwork)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -59,17 +55,3 @@ export const configurationSchema = z
 
 export type ConfigurationPayload = z.infer<typeof configurationSchema>;
 export type PanelPayload = z.infer<typeof panelSchema>;
-
-/**
- * Physical column rule: a lamp cannot sit on a smaller lamp.
- * `SIZE_ORDER` is top → bottom, non-decreasing. Keep FE, Zod and PHP aligned.
- * Client sign-off still required if PEZI wants mixed/inverted stacks later.
- */
-export function isValidStackOrder(sizes: SizeId[]): boolean {
-  for (let index = 1; index < sizes.length; index += 1) {
-    const previous = SIZE_ORDER.indexOf(sizes[index - 1] ?? "s35");
-    const current = SIZE_ORDER.indexOf(sizes[index] ?? "s35");
-    if (current < previous) return false;
-  }
-  return true;
-}

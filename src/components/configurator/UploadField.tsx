@@ -4,24 +4,27 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { UPLOAD_LIMITS } from "@/config/product";
-import { formatBytes, logoSurchargeEur } from "@/lib/configurator/upload";
+import { formatBytes, logoSurchargeEurForSize } from "@/lib/configurator/upload";
 import type { SizeId } from "@/config/sizes";
 import type { UploadedArtwork } from "@/store/configurator";
 import { useI18n } from "@/lib/i18n-context";
 
 interface Props {
   artwork: UploadedArtwork | null;
-  sizes: SizeId[];
+  /** The lamp this field belongs to — one upload per lightbox. */
+  size: SizeId;
+  /** Scopes the input id so several fields can coexist on one page. */
+  fieldId: string;
   onFile: (file: File) => void;
   onClear: () => void;
 }
 
-export function UploadField({ artwork, sizes = [], onFile, onClear }: Props) {
+export function UploadField({ artwork, size, fieldId, onFile, onClear }: Props) {
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const busy = artwork?.status === "reading" || artwork?.status === "uploading";
-  const surcharge = logoSurchargeEur(sizes);
+  const surcharge = logoSurchargeEurForSize(size);
   const priceHint =
     surcharge == null
       ? null
@@ -31,13 +34,10 @@ export function UploadField({ artwork, sizes = [], onFile, onClear }: Props) {
 
   return (
     <div className="space-y-2">
-      <Label>{t.artwork}</Label>
+      <Label htmlFor={fieldId}>{t.artwork}</Label>
 
       <Card
-        className={cn(
-          "border-0 bg-muted/40 shadow-none",
-          dragging && "bg-muted",
-        )}
+        className={cn("border-0 bg-muted/40 shadow-none", dragging && "bg-muted")}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -52,7 +52,7 @@ export function UploadField({ artwork, sizes = [], onFile, onClear }: Props) {
       >
         <input
           ref={inputRef}
-          id="cfg-artwork"
+          id={fieldId}
           type="file"
           className="sr-only"
           aria-label={artwork ? t.replace : t.choose}
@@ -97,8 +97,7 @@ export function UploadField({ artwork, sizes = [], onFile, onClear }: Props) {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{artwork.filename}</p>
               <p className="text-xs text-muted-foreground">
-                {busy &&
-                  (artwork.status === "reading" ? t.preview : t.uploading)}
+                {busy && (artwork.status === "reading" ? t.preview : t.uploading)}
                 {artwork.status === "ready" && `${formatBytes(artwork.size)} · ${t.saved}`}
                 {artwork.status === "error" && (
                   <span role="alert" className="text-destructive">
@@ -113,11 +112,11 @@ export function UploadField({ artwork, sizes = [], onFile, onClear }: Props) {
                                 "{min}",
                                 String(UPLOAD_LIMITS.minLongestSidePx),
                               )
-                          : artwork.error === "preview"
-                            ? t.previewError
-                            : artwork.error === "upload"
-                              ? t.uploadFailed
-                              : artwork.error}
+                            : artwork.error === "preview"
+                              ? t.previewError
+                              : artwork.error === "upload"
+                                ? t.uploadFailed
+                                : artwork.error}
                   </span>
                 )}
               </p>
@@ -133,13 +132,7 @@ export function UploadField({ artwork, sizes = [], onFile, onClear }: Props) {
               >
                 {t.replace}
               </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onClear}
-                disabled={busy}
-              >
+              <Button type="button" variant="secondary" size="sm" onClick={onClear} disabled={busy}>
                 {t.remove}
               </Button>
             </div>

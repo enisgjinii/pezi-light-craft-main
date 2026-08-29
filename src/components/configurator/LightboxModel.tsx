@@ -25,7 +25,8 @@ interface Props {
   lightEnabled: boolean;
   night: boolean;
   powerType: PowerType;
-  artwork: HTMLImageElement | null;
+  /** Per-lamp artwork previews, keyed by panel id. */
+  artworkByPanel: Record<string, HTMLImageElement>;
   animationRevision: number;
   /** Desktop keeps physical materials + rect-area fill; mobile stays readable with emissive only. */
   advancedLighting: boolean;
@@ -93,14 +94,16 @@ export function LightboxModel({
   lightEnabled,
   night,
   powerType,
-  artwork,
+  artworkByPanel,
   animationRevision,
   advancedLighting,
 }: Props) {
   const textureSignature = panels
     .map(
       (panel) =>
-        `${panel.id}|${panel.country}|${panel.size}|${panel.customText}|${panel.fontScale}`,
+        `${panel.id}|${panel.country}|${panel.size}|${panel.customText}|${panel.fontScale}|${
+          artworkByPanel[panel.id]?.src ?? ""
+        }`,
     )
     .join("||");
   const textures = useMemo(
@@ -118,13 +121,13 @@ export function LightboxModel({
             text: panel.customText,
             fontScale: panel.fontScale,
             aspect: option.aspect,
-            artwork,
+            artwork: artworkByPanel[panel.id] ?? null,
           }),
         };
       }),
     // Identity + printable content only. Expand/collapse must not rebuild GPU textures.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [artwork, textureSignature],
+    [textureSignature],
   );
 
   useEffect(

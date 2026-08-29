@@ -2,11 +2,7 @@ import { LOGO_SURCHARGE_EUR, LOGO_UPLOAD_SIZES, UPLOAD_LIMITS } from "@/config/p
 import type { SizeId } from "@/config/sizes";
 
 export type UploadKind = "image" | "pdf" | "svg";
-export type UploadErrorCode =
-  | "unsupported"
-  | "empty"
-  | "tooLarge"
-  | "tooSmallResolution";
+export type UploadErrorCode = "unsupported" | "empty" | "tooLarge" | "tooSmallResolution";
 
 export interface UploadValidation {
   ok: boolean;
@@ -43,15 +39,13 @@ export function stackAllowsLogoUpload(sizes: SizeId[] | null | undefined): boole
 }
 
 /**
- * Catalogue logo surcharge for the current stack.
- * Large (+€15) wins over Mega (free) when both are present.
+ * Catalogue logo surcharge for one lamp. Uploads are priced per lightbox
+ * because each one carries its own file: Large is +€15, Mega is included, and
+ * sizes that cannot take a logo return null.
  */
-export function logoSurchargeEur(sizes: SizeId[] | null | undefined): number | null {
-  const list = sizes ?? [];
-  if (!stackAllowsLogoUpload(list)) return null;
-  if (list.some((size) => size === "s35")) return LOGO_SURCHARGE_EUR.s35 ?? 15;
-  if (list.some((size) => size === "s120")) return LOGO_SURCHARGE_EUR.s120 ?? 0;
-  return null;
+export function logoSurchargeEurForSize(size: SizeId): number | null {
+  if (!isLogoUploadSize(size)) return null;
+  return LOGO_SURCHARGE_EUR[size] ?? null;
 }
 
 function extensionOf(filename: string): string {
@@ -63,11 +57,7 @@ function kindFromFile(name: string, type: string): UploadKind | null {
   const ext = extensionOf(name);
   if (ext === ".pdf" || type === "application/pdf") return "pdf";
   if (ext === ".svg" || type === "image/svg+xml") return "svg";
-  if (
-    [".jpg", ".jpeg", ".png"].includes(ext) ||
-    type === "image/jpeg" ||
-    type === "image/png"
-  ) {
+  if ([".jpg", ".jpeg", ".png"].includes(ext) || type === "image/jpeg" || type === "image/png") {
     return "image";
   }
   return null;
@@ -106,10 +96,7 @@ export function validateUpload(file: {
 }
 
 /** Raster PNG/JPG must be at least `minLongestSidePx` on the longest side. */
-export function validateImageResolution(
-  width: number,
-  height: number,
-): UploadValidation {
+export function validateImageResolution(width: number, height: number): UploadValidation {
   const longest = Math.max(width, height);
   if (longest < UPLOAD_LIMITS.minLongestSidePx) {
     return {

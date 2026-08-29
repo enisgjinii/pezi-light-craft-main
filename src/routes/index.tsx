@@ -61,7 +61,7 @@ function ConfiguratorPage() {
 }
 
 function ConfiguratorPageContent() {
-  const { artwork, image, accept, clear } = useArtwork();
+  const { artworkByPanel, imageByPanel, accept, clear } = useArtwork();
   const environmentMode = useConfigurator((s) => s.environmentMode);
   const isNight = environmentMode === "night";
 
@@ -106,7 +106,7 @@ function ConfiguratorPageContent() {
           </div>
         </div>
         <Suspense fallback={<SceneFallback />}>
-          <SceneStage artwork={image} />
+          <SceneStage artworkByPanel={imageByPanel} />
         </Suspense>
       </m.div>
       <m.aside
@@ -115,7 +115,7 @@ function ConfiguratorPageContent() {
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.45, delay: 0.08, ease: "easeOut" }}
       >
-        <ConfigPanel artwork={artwork} onFile={accept} onClearFile={clear} />
+        <ConfigPanel artworkByPanel={artworkByPanel} onFile={accept} onClearFile={clear} />
       </m.aside>
     </m.main>
   );

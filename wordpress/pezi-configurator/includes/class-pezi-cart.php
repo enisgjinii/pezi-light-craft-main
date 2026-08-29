@@ -95,6 +95,23 @@ final class Pezi_Configurator_Cart
         return $data['payload'];
     }
 
+    /**
+     * Returns a normalised `pezi-att:<id>` string, '' when absent, or WP_Error
+     * when the reference does not resolve to a stored PEZI artwork.
+     */
+    private static function validated_artwork_reference($raw)
+    {
+        $reference = sanitize_text_field((string) $raw);
+        if ($reference === '') {
+            return '';
+        }
+        $attach_id = Pezi_Configurator_Artwork::parse_reference($reference);
+        if (! $attach_id || ! Pezi_Configurator_Artwork::is_valid_stored($attach_id)) {
+            return new WP_Error('pezi_artwork', __('Artwork reference is not valid.', 'pezi-configurator'), array('status' => 400));
+        }
+        return 'pezi-att:' . $attach_id;
+    }
+
     public static function validate_configuration($payload)
     {
         $version = isset($payload['version']) ? (int) $payload['version'] : self::SCHEMA_VERSION;
@@ -113,20 +130,15 @@ final class Pezi_Configurator_Cart
             return new WP_Error('pezi_invalid', __('Invalid panel count.', 'pezi-configurator'), array('status' => 400));
         }
 
+        // Sizes are chosen per lamp and are deliberately unordered — see SIZE_ORDER
+        // in src/config/sizes.ts. Do not reinstate a neighbour rank check here alone.
         $clean_panels = array();
-        $size_rank    = array('s25' => 0, 's35' => 1, 's120' => 2);
-        $previous     = -1;
         foreach ($panels as $index => $panel) {
             $country = isset($panel['country']) ? sanitize_key($panel['country']) : '';
             $size    = isset($panel['size']) ? sanitize_key($panel['size']) : '';
             if (! in_array($country, $countries, true) || ! in_array($size, $sizes, true)) {
                 return new WP_Error('pezi_invalid', __('Invalid design or size.', 'pezi-configurator'), array('status' => 400));
             }
-            $rank = $size_rank[$size];
-            if ($rank < $previous) {
-                return new WP_Error('pezi_invalid', __('Panel sizes must stay equal or increase toward the base.', 'pezi-configurator'), array('status' => 400));
-            }
-            $previous = $rank;
             $text     = isset($panel['customText']) ? (string) $panel['customText'] : '';
             $text     = wp_strip_all_tags($text);
             $text     = str_replace(array("\r\n", "\r"), "\n", $text);
@@ -154,28 +166,36 @@ final class Pezi_Configurator_Cart
             if (is_wp_error($purchasable)) {
                 return $purchasable;
             }
+            // One customer file per lamp. Each reference is verified against the
+            // media library independently before it can reach an order line.
+            $panel_ref = self::validated_artwork_reference(isset($panel['artworkReference']) ? $panel['artworkReference'] : '');
+            if (is_wp_error($panel_ref)) {
+                return $panel_ref;
+            }
+            $panel_name = isset($panel['artworkFilename']) ? self::sanitize_filename((string) $panel['artworkFilename']) : '';
+
             $clean_panels[] = array(
-                'index'        => (int) $index,
-                'id'           => sanitize_text_field(isset($panel['id']) ? $panel['id'] : 'panel-' . $index),
-                'country'      => $country,
-                'size'         => $size,
-                'customText'   => $text,
-                'fontScale'    => $scale,
-                'product_id'   => (int) $target['product_id'],
-                'variation_id' => (int) $target['variation_id'],
-                'attribute'    => $target['attribute'],
+                'index'            => (int) $index,
+                'id'               => sanitize_text_field(isset($panel['id']) ? $panel['id'] : 'panel-' . $index),
+                'country'          => $country,
+                'size'             => $size,
+                'customText'       => $text,
+                'fontScale'        => $scale,
+                'artworkReference' => $panel_ref !== '' ? $panel_ref : null,
+                'artworkFilename'  => $panel_name !== '' ? $panel_name : null,
+                'product_id'       => (int) $target['product_id'],
+                'variation_id'     => (int) $target['variation_id'],
+                'attribute'        => $target['attribute'],
             );
         }
 
-        $artwork_ref  = isset($payload['artworkReference']) ? sanitize_text_field((string) $payload['artworkReference']) : '';
-        $artwork_name = isset($payload['artworkFilename']) ? self::sanitize_filename((string) $payload['artworkFilename']) : '';
-        if ($artwork_ref !== '') {
-            $attach_id = Pezi_Configurator_Artwork::parse_reference($artwork_ref);
-            if (! $attach_id || ! Pezi_Configurator_Artwork::is_valid_stored($attach_id)) {
-                return new WP_Error('pezi_artwork', __('Artwork reference is not valid.', 'pezi-configurator'), array('status' => 400));
-            }
-            $artwork_ref = 'pezi-att:' . $attach_id;
+        // Stack-level fields remain for reporting and for any integration still
+        // reading a single artwork; the per-panel values are authoritative.
+        $artwork_ref = self::validated_artwork_reference(isset($payload['artworkReference']) ? $payload['artworkReference'] : '');
+        if (is_wp_error($artwork_ref)) {
+            return $artwork_ref;
         }
+        $artwork_name = isset($payload['artworkFilename']) ? self::sanitize_filename((string) $payload['artworkFilename']) : '';
 
         $config_id = isset($payload['configurationId']) ? sanitize_text_field((string) $payload['configurationId']) : '';
         if ($config_id === '') {
@@ -265,8 +285,8 @@ final class Pezi_Configurator_Cart
                 'pezi_power'             => $data['powerType'],
                 'pezi_text'              => $panel['customText'],
                 'pezi_font_scale'        => $panel['fontScale'],
-                'pezi_artwork_ref'       => $data['artworkReference'],
-                'pezi_artwork_name'      => $data['artworkFilename'],
+                'pezi_artwork_ref'       => isset($panel['artworkReference']) ? $panel['artworkReference'] : null,
+                'pezi_artwork_name'      => isset($panel['artworkFilename']) ? $panel['artworkFilename'] : null,
                 'unique_key'             => $stack_id . '|' . $panel['index'] . '|' . $data['configurationId'] . '|' . $data['powerType'],
             );
 

@@ -171,6 +171,35 @@ export function wrapToWidth(text: string, fontSize: number, maxWidth: number): s
 }
 
 /**
+ * Largest font size at which every word still fits on a line of its own.
+ *
+ * Without this ceiling the auto-fit search happily chose a bigger size that
+ * split the longest word across two lines, because two hard-broken lines still
+ * "fit" the box. On a Mega sign that turned "Barcelone" into "Barcelon" + "e",
+ * and no amount of shrinking undid it since the wrap was already baked in.
+ * Breaking a place name mid-word is never the better layout, so cap the search
+ * instead of letting it trade legibility for size.
+ */
+function largestUnbrokenWordSize(text: string, boxWidth: number, ceiling: number): number {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return ceiling;
+
+  const longest = words.reduce((a, b) =>
+    measureSignTextWidth(b, 100) > measureSignTextWidth(a, 100) ? b : a,
+  );
+  if (measureSignTextWidth(longest, ceiling) <= boxWidth) return ceiling;
+
+  let lo = 0;
+  let hi = ceiling;
+  for (let i = 0; i < 22; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (measureSignTextWidth(longest, mid) <= boxWidth) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/**
  * Fits the text inside the printable area: finds the largest size that fills
  * the frame, then applies the manual scale without leaving the sign.
  */
@@ -187,9 +216,14 @@ export function layoutText({
   }
 
   const visualLines = Math.max(1, TEXT_LIMITS.maxLines);
-  let lo = boxHeight * 0.04;
-  let hi = boxHeight * 0.98;
-  let best: TextLayoutResult = { lines: wrapToWidth(normalized, lo, boxWidth), fontSize: lo, overflow: true };
+  const lowest = boxHeight * 0.04;
+  let lo = lowest;
+  let hi = Math.max(lowest, largestUnbrokenWordSize(normalized, boxWidth, boxHeight * 0.98));
+  let best: TextLayoutResult = {
+    lines: wrapToWidth(normalized, lo, boxWidth),
+    fontSize: lo,
+    overflow: true,
+  };
 
   for (let i = 0; i < 22; i += 1) {
     const mid = (lo + hi) / 2;
@@ -207,7 +241,10 @@ export function layoutText({
   const manual = clamp(fontScale, TEXT_LIMITS.minFontScale, TEXT_LIMITS.maxFontScale);
   const sized = best.fontSize * manual;
   if (sized <= best.fontSize + 1e-6) {
-    return { lines: best.lines, fontSize: sized, overflow: best.overflow };
+    // Shrinking can let words rejoin, so re-wrap rather than keep the wider layout.
+    const relaxed = wrapToWidth(normalized, sized, boxWidth);
+    const lines = relaxed.length <= visualLines ? relaxed : best.lines;
+    return { lines, fontSize: sized, overflow: best.overflow };
   }
   if (blockFits(best.lines, sized, boxWidth, boxHeight, lineHeightRatio)) {
     return { lines: best.lines, fontSize: sized, overflow: false };

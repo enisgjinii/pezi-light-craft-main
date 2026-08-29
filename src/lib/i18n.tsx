@@ -88,15 +88,12 @@ export type Messages = {
   textOverflow: string;
   cartBlockedOverflow: string;
   cartBlockedUpload: string;
-  cartBlockedStack: string;
   cartBlockedMapping: string;
   cartBlockedIntegration: string;
   retryPreview: string;
   catalogPriceNote: string;
   turnLampOff: string;
   turnLampOn: string;
-  lightBackground: string;
-  darkBackground: string;
   viewAtHome: string;
   copyLink: string;
   saveImage: string;
@@ -116,7 +113,7 @@ export type Messages = {
   shortCircuit: string;
   uniquePieces: string;
   trackedShipping: string;
-  steps: { panels: string; lighting: string; artwork: string; review: string };
+  steps: { panels: string; lighting: string; review: string };
   stepNext: string;
   stepBack: string;
 };
@@ -161,8 +158,7 @@ const base: Messages = {
   logoPriceMega: "Mega : inclus",
   logoUploadSizesOnly:
     "Le dépôt de logo est disponible uniquement pour les formats Grande et Mega.",
-  tooSmallResolution:
-    "Résolution insuffisante (minimum {min} px sur le plus grand côté).",
+  tooSmallResolution: "Résolution insuffisante (minimum {min} px sur le plus grand côté).",
   size: "Taille",
   power: "Alimentation",
   ambience: "Ambiance",
@@ -229,7 +225,6 @@ const base: Messages = {
     "Ce texte ne tient pas sur le panneau. Raccourcissez-le pour que l’aperçu et la commande soient identiques.",
   cartBlockedOverflow: "Raccourcissez le texte pour qu’il tienne sur le panneau.",
   cartBlockedUpload: "Attendez la fin du téléchargement du visuel, ou corrigez-le.",
-  cartBlockedStack: "La composition des tailles n’est pas valide.",
   cartBlockedMapping: "Ce format n’est pas encore relié à un produit boutique.",
   cartBlockedIntegration:
     "La commande sera disponible dès que le plugin PEZI et le secret serveur seront configurés.",
@@ -238,8 +233,6 @@ const base: Messages = {
     "Total catalogue TTC. D’éventuelles remises quantité s’appliquent dans le panier WooCommerce.",
   turnLampOff: "Lumière éteinte",
   turnLampOn: "Lumière allumée",
-  lightBackground: "Fond clair",
-  darkBackground: "Fond sombre",
   viewAtHome: "Voir chez moi",
   copyLink: "Copier le lien",
   saveImage: "Enregistrer l’image",
@@ -259,7 +252,7 @@ const base: Messages = {
   shortCircuit: "Circuit court",
   uniquePieces: "Pièces uniques",
   trackedShipping: "Expédition suivie",
-  steps: { panels: "Lampes", lighting: "Éclairage", artwork: "Motif", review: "Récap" },
+  steps: { panels: "Lampes", lighting: "Éclairage", review: "Récap" },
   stepNext: "Suivant",
   stepBack: "Retour",
 };
@@ -384,7 +377,6 @@ const translations: Record<Language, Messages> = {
       "This text does not fit on the sign. Shorten it so the preview and the order stay identical.",
     cartBlockedOverflow: "Shorten the text so it fits on the sign.",
     cartBlockedUpload: "Wait for the artwork upload to finish, or fix the file.",
-    cartBlockedStack: "This lamp size order is not valid.",
     cartBlockedMapping: "This size is not mapped to a shop product yet.",
     cartBlockedIntegration:
       "Ordering will be available once the PEZI plugin and server secret are configured.",
@@ -393,8 +385,6 @@ const translations: Record<Language, Messages> = {
       "Catalogue total incl. VAT. Any quantity discounts are applied in the WooCommerce cart.",
     turnLampOff: "Light off",
     turnLampOn: "Light on",
-    lightBackground: "Light background",
-    darkBackground: "Dark background",
     viewAtHome: "View in my room",
     copyLink: "Copy link",
     saveImage: "Save image",
@@ -414,7 +404,7 @@ const translations: Record<Language, Messages> = {
     shortCircuit: "Short supply chain",
     uniquePieces: "Unique pieces",
     trackedShipping: "Tracked shipping",
-    steps: { panels: "Lamps", lighting: "Lighting", artwork: "Artwork", review: "Review" },
+    steps: { panels: "Lamps", lighting: "Lighting", review: "Review" },
     stepNext: "Next",
     stepBack: "Back",
   },
@@ -526,7 +516,6 @@ const translations: Record<Language, Messages> = {
     cartBlockedOverflow: "Kürzen Sie den Text, bis er auf das Schild passt.",
     cartBlockedUpload:
       "Warten Sie, bis der Motiv-Upload fertig ist, oder korrigieren Sie die Datei.",
-    cartBlockedStack: "Die Reihenfolge der Lampengrößen ist ungültig.",
     cartBlockedMapping: "Dieses Format ist noch keinem Shop-Produkt zugeordnet.",
     cartBlockedIntegration:
       "Die Bestellung ist verfügbar, sobald das PEZI-Plugin und das Server-Geheimnis konfiguriert sind.",
@@ -535,8 +524,6 @@ const translations: Record<Language, Messages> = {
       "Katalogsumme inkl. MwSt. Mengenrabatte werden im WooCommerce-Warenkorb angewendet.",
     turnLampOff: "Licht aus",
     turnLampOn: "Licht an",
-    lightBackground: "Heller Hintergrund",
-    darkBackground: "Dunkler Hintergrund",
     viewAtHome: "Bei mir ansehen",
     copyLink: "Link kopieren",
     saveImage: "Bild speichern",
@@ -556,7 +543,7 @@ const translations: Record<Language, Messages> = {
     shortCircuit: "Kurze Wege",
     uniquePieces: "Unikate",
     trackedShipping: "Sendungsverfolgung",
-    steps: { panels: "Lampen", lighting: "Licht", artwork: "Motiv", review: "Überblick" },
+    steps: { panels: "Lampen", lighting: "Licht", review: "Überblick" },
     stepNext: "Weiter",
     stepBack: "Zurück",
   },
@@ -668,7 +655,6 @@ const translations: Record<Language, Messages> = {
       "Deze tekst past niet op het bord. Kort hem in zodat voorbeeld en bestelling identiek blijven.",
     cartBlockedOverflow: "Kort de tekst in tot hij op het bord past.",
     cartBlockedUpload: "Wacht tot de upload klaar is, of corrigeer het bestand.",
-    cartBlockedStack: "De volgorde van lampformaten is ongeldig.",
     cartBlockedMapping: "Dit formaat is nog niet gekoppeld aan een winkelproduct.",
     cartBlockedIntegration:
       "Bestellen is mogelijk zodra de PEZI-plugin en het servergeheim zijn geconfigureerd.",
@@ -677,8 +663,6 @@ const translations: Record<Language, Messages> = {
       "Catalogustotaal incl. btw. Eventuele hoeveelheidskortingen worden in de WooCommerce-winkelmand toegepast.",
     turnLampOff: "Licht uit",
     turnLampOn: "Licht aan",
-    lightBackground: "Lichte achtergrond",
-    darkBackground: "Donkere achtergrond",
     viewAtHome: "Bij mij bekijken",
     copyLink: "Link kopiëren",
     saveImage: "Afbeelding opslaan",
@@ -698,7 +682,7 @@ const translations: Record<Language, Messages> = {
     shortCircuit: "Korte keten",
     uniquePieces: "Unieke stukken",
     trackedShipping: "Traceerbare verzending",
-    steps: { panels: "Lampen", lighting: "Licht", artwork: "Afbeelding", review: "Overzicht" },
+    steps: { panels: "Lampen", lighting: "Licht", review: "Overzicht" },
     stepNext: "Volgende",
     stepBack: "Terug",
   },

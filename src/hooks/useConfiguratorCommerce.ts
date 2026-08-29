@@ -8,7 +8,7 @@ import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useI18n } from "@/lib/i18n-context";
 import type { UploadedArtwork } from "@/store/configurator";
 
-export function useConfiguratorCommerce(artwork: UploadedArtwork | null) {
+export function useConfiguratorCommerce(artworkByPanel: Record<string, UploadedArtwork>) {
   const { t } = useI18n();
   const state = useConfigurator();
   const [submitting, setSubmitting] = useState(false);
@@ -27,11 +27,11 @@ export function useConfiguratorCommerce(artwork: UploadedArtwork | null) {
       evaluateCheckout({
         panels: state.panels,
         powerType: state.powerType,
-        artwork,
+        artworkByPanel,
         pricingAvailable,
         cartIntegrationAvailable,
       }),
-    [artwork, cartIntegrationAvailable, pricingAvailable, state.panels, state.powerType],
+    [artworkByPanel, cartIntegrationAvailable, pricingAvailable, state.panels, state.powerType],
   );
   const checkoutBlock = firstCheckoutError(checkout);
 

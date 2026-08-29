@@ -64,10 +64,11 @@ function CameraRig({
 }
 
 export function ConfiguratorScene({
-  artwork,
+  artworkByPanel,
   onContextLost,
 }: {
-  artwork: HTMLImageElement | null;
+  /** Per-lamp artwork previews, keyed by panel id. */
+  artworkByPanel: Record<string, HTMLImageElement>;
   onContextLost: () => void;
 }) {
   const panels = useConfigurator((s) => s.panels);
@@ -148,7 +149,7 @@ export function ConfiguratorScene({
           lightEnabled={lightEnabled}
           night={night}
           powerType={powerType}
-          artwork={artwork}
+          artworkByPanel={artworkByPanel}
           animationRevision={animationRevision}
           advancedLighting={!mobile}
         />
@@ -242,7 +243,11 @@ function LampBloom() {
 }
 
 /** Client-only wrapper with loading + WebGL error fallback. */
-export function SceneStage({ artwork }: { artwork: HTMLImageElement | null }) {
+export function SceneStage({
+  artworkByPanel,
+}: {
+  artworkByPanel: Record<string, HTMLImageElement>;
+}) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -299,7 +304,7 @@ export function SceneStage({ artwork }: { artwork: HTMLImageElement | null }) {
         </div>
       }
     >
-      <ConfiguratorScene artwork={artwork} onContextLost={handleContextLost} />
+      <ConfiguratorScene artworkByPanel={artworkByPanel} onContextLost={handleContextLost} />
     </SceneErrorBoundary>
   );
 }

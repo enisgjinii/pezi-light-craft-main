@@ -1,0 +1,261 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  @page { size: A4 landscape; margin: 11mm 12mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Helvetica Neue", -apple-system, Arial, sans-serif;
+    color: #1a1a1a; margin: 0; -webkit-print-color-adjust: exact;
+  }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+
+  /* Cover */
+  .cover { display: flex; flex-direction: column; height: 172mm; }
+  .rule { height: 4px; background: #c47a45; width: 64px; margin-bottom: 20px; }
+  .brand { font-size: 11px; letter-spacing: .34em; text-transform: uppercase; color: #c47a45; font-weight: 700; }
+  .cover h1 { font-size: 40px; line-height: 1.1; margin: 14px 0 10px; max-width: 20ch; font-weight: 700; }
+  .cover .lede { font-size: 13px; color: #4a4a4a; max-width: 68ch; line-height: 1.6; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: auto; border-top: 1px solid #e3e3e3; padding-top: 14px; }
+  .fact .k { font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: #8a8a8a; margin-bottom: 4px; }
+  .fact .v { font-size: 11px; color: #1a1a1a; word-break: break-all; line-height: 1.5; }
+
+  /* Summary */
+  .shead { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #1a1a1a; padding-bottom: 8px; margin-bottom: 14px; }
+  .shead h2 { font-size: 21px; margin: 0; }
+  .shead .of { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #8a8a8a; }
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: #8a8a8a; text-align: left; padding: 0 8px 7px 0; font-weight: 600; }
+  td { padding: 9px 8px 9px 0; border-top: 1px solid #ececec; vertical-align: top; font-size: 11.5px; }
+  td.num { width: 26px; color: #c47a45; font-weight: 700; }
+  td.ev { width: 60px; color: #6a6a6a; font-size: 10.5px; }
+  td.status { width: 86px; }
+  .detail { color: #5c5c5c; font-size: 10.5px; line-height: 1.55; margin-top: 3px; }
+  .pill { display: inline-block; background: #eef7ee; color: #256b2c; border: 1px solid #cfe6d1; border-radius: 999px; padding: 2px 9px; font-size: 9.5px; font-weight: 600; letter-spacing: .04em; }
+
+  /* Scenario pages */
+  .phead { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 2px solid #1a1a1a; padding-bottom: 7px; }
+  .eyebrow { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: #c47a45; font-weight: 700; }
+  .phead h2 { font-size: 19px; margin: 5px 0 0; }
+  .counter { font-size: 10px; letter-spacing: .16em; color: #b0b0b0; font-weight: 600; }
+  .note { font-size: 10.5px; color: #555; line-height: 1.6; margin: 9px 0 11px; max-width: 108ch; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; justify-items: center; }
+  figure { margin: 0; width: 100%; text-align: center; }
+  figcaption { text-align: left; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tag { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; padding: 2px 8px; border-radius: 3px; }
+  .after .tag { background: #c47a45; color: #fff; }
+  .before .tag { background: #ececec; color: #6a6a6a; }
+  .sub { font-size: 9.5px; color: #8a8a8a; letter-spacing: .04em; }
+  .flag { font-size: 9px; color: #9a4b12; background: #fdf3e7; border: 1px solid #f2ddc4; border-radius: 3px; padding: 2px 7px; }
+  img { max-width: 100%; max-height: 138mm; width: auto; border: 1px solid #e0e0e0; border-radius: 3px; display: inline-block; }
+</style></head><body>
+
+  <section class="page cover">
+    <div class="rule"></div>
+    <div class="brand">Pezi &middot; Lightbox Configurator</div>
+    <h1>Revision Report &mdash; Round 2</h1>
+    <p class="lede">
+      This report documents the seven items raised in your last review. Each one is shown
+      side by side: <strong>Before</strong> is the build currently live on Vercel,
+      <strong>After</strong> is the pending build on this machine. Nothing has been pushed
+      or deployed yet &mdash; the changes are held for your approval.
+    </p>
+    <div class="facts">
+      <div class="fact"><div class="k">Date</div><div class="v">28 August 2026</div></div>
+      <div class="fact"><div class="k">Items addressed</div><div class="v">7 of 7 &mdash; all resolved</div></div>
+      <div class="fact"><div class="k">Live build</div><div class="v">pezi-light-craft-main.vercel.app<br/>commit c8e1a74</div></div>
+      <div class="fact"><div class="k">Pending build</div><div class="v">32 files changed<br/>production build verified</div></div>
+    </div>
+  </section>
+
+  <section class="page">
+    <div class="shead"><h2>Summary of changes</h2><span class="of">Seven items &middot; all resolved</span></div>
+    <table>
+      <thead><tr><th></th><th>Item and resolution</th><th>Evidence</th><th>Status</th></tr></thead>
+      <tbody>
+    <tr>
+      <td class="num">1</td>
+      <td><strong>Red border reads black in the dark room</strong><div class="detail">The emissive mask now scales all colour channels together instead of clamping them, so the border keeps its hue when the lamp is lit.</div></td>
+      <td class="ev">B</td>
+      <td class="status"><span class="pill">Resolved</span></td>
+    </tr>
+    <tr>
+      <td class="num">2</td>
+      <td><strong>Two separate display controls</strong><div class="detail">The White back / Black back buttons are removed. A single toggle now darkens the room and lights the lamp together.</div></td>
+      <td class="ev">B</td>
+      <td class="status"><span class="pill">Resolved</span></td>
+    </tr>
+    <tr>
+      <td class="num">3</td>
+      <td><strong>Wrong dimensions on the medium lightbox</strong><div class="detail">Corrected to 25 × 8 × 6 cm. The supplied STL was converted to GLB and re-oriented to the scene's axis convention.</div></td>
+      <td class="ev">C, D</td>
+      <td class="status"><span class="pill">Resolved</span></td>
+    </tr>
+    <tr>
+      <td class="num">4</td>
+      <td><strong>Cable too thick</strong><div class="detail">Re-gauged to the 4 mm diameter measured from the reference model, with a gentler bend and smoother tube geometry.</div></td>
+      <td class="ev">A, B</td>
+      <td class="status"><span class="pill">Resolved</span></td>
+    </tr>
+    <tr>
+      <td class="num">5</td>
+      <td><strong>Text wraps mid-word</strong><div class="detail">Auto-fit is now capped at the largest size that keeps the longest word unbroken, so "Barcelone" stays on one line at MEGA.</div></td>
+      <td class="ev">E</td>
+      <td class="status"><span class="pill">Resolved</span></td>
+    </tr>
+    <tr>
+      <td class="num">6</td>
+      <td><strong>Sizes cannot be chosen independently</strong><div class="detail">The stacking-order rule is removed from the store, the Zod schema and the WooCommerce validation. Every panel keeps its own size and all three options stay available.</div></td>
+      <td class="ev">D</td>
+      <td class="status"><span class="pill">Resolved</span></td>
+    </tr>
+    <tr>
+      <td class="num">7</td>
+      <td><strong>One upload field for the whole order</strong><div class="detail">Artwork is now stored per panel end to end — store, validation, cart payload and order meta — and each card has its own upload field.</div></td>
+      <td class="ev">C</td>
+      <td class="status"><span class="pill">Resolved</span></td>
+    </tr></tbody>
+    </table>
+  </section>
+
+  
+    <section class="page scenario">
+      <header class="phead">
+        <div>
+          <span class="eyebrow">Evidence A &nbsp;&middot;&nbsp; Item 4</span>
+          <h2>Default landing view</h2>
+        </div>
+        <span class="counter">01 / 05</span>
+      </header>
+      <p class="note">First paint of the configurator, before any interaction.</p>
+      <div class="pair">
+        
+      <figure>
+        <figcaption class="after">
+          <span class="tag">After</span><span class="sub">Pending build, not yet deployed</span>
+          
+        </figcaption>
+        <img src="local-01-landing.png" />
+      </figure>
+        
+      <figure>
+        <figcaption class="before">
+          <span class="tag">Before</span><span class="sub">Live on Vercel today</span>
+          
+        </figcaption>
+        <img src="vercel-01-landing.png" />
+      </figure>
+      </div>
+    </section>
+    <section class="page scenario">
+      <header class="phead">
+        <div>
+          <span class="eyebrow">Evidence B &nbsp;&middot;&nbsp; Items 1, 2, 4</span>
+          <h2>Display toggle switched on</h2>
+        </div>
+        <span class="counter">02 / 05</span>
+      </header>
+      <p class="note">A single click on the lamp control. On the new build the room darkens and the lamp lights together, and the red border keeps its colour. The deployed build only lights the lamp, because the background was a separate control.</p>
+      <div class="pair">
+        
+      <figure>
+        <figcaption class="after">
+          <span class="tag">After</span><span class="sub">Pending build, not yet deployed</span>
+          
+        </figcaption>
+        <img src="local-02-lamp-on.png" />
+      </figure>
+        
+      <figure>
+        <figcaption class="before">
+          <span class="tag">Before</span><span class="sub">Live on Vercel today</span>
+          
+        </figcaption>
+        <img src="vercel-02-lamp-on.png" />
+      </figure>
+      </div>
+    </section>
+    <section class="page scenario">
+      <header class="phead">
+        <div>
+          <span class="eyebrow">Evidence C &nbsp;&middot;&nbsp; Items 3, 7</span>
+          <h2>Upload fields in the order form</h2>
+        </div>
+        <span class="counter">03 / 05</span>
+      </header>
+      <p class="note">Both panels set to a logo-capable size. The new build gives every panel its own upload field; the deployed build offers a single field for the entire order.</p>
+      <div class="pair">
+        
+      <figure>
+        <figcaption class="after">
+          <span class="tag">After</span><span class="sub">Pending build, not yet deployed</span>
+          
+        </figcaption>
+        <img src="local-03-sidebar.png" />
+      </figure>
+        
+      <figure>
+        <figcaption class="before">
+          <span class="tag">Before</span><span class="sub">Live on Vercel today</span>
+          
+        </figcaption>
+        <img src="vercel-03-sidebar.png" />
+      </figure>
+      </div>
+    </section>
+    <section class="page scenario">
+      <header class="phead">
+        <div>
+          <span class="eyebrow">Evidence D &nbsp;&middot;&nbsp; Items 3, 6</span>
+          <h2>Multiple lightboxes with independent sizes</h2>
+        </div>
+        <span class="counter">04 / 05</span>
+      </header>
+      <p class="note">A panel is duplicated twice and the top card is set to MEGA. The new build leaves all three sizes selectable on every card; the deployed build hides options based on the panel below and still shows the old 25 × 6 × 8 cm dimensions.</p>
+      <div class="pair">
+        
+      <figure>
+        <figcaption class="after">
+          <span class="tag">After</span><span class="sub">Pending build, not yet deployed</span>
+          
+        </figcaption>
+        <img src="local-04-three-panels.png" />
+      </figure>
+        
+      <figure>
+        <figcaption class="before">
+          <span class="tag">Before</span><span class="sub">Live on Vercel today</span>
+          <span class="flag">Control disabled &mdash; step could not be completed</span>
+        </figcaption>
+        <img src="vercel-04-three-panels.png" />
+      </figure>
+      </div>
+    </section>
+    <section class="page scenario">
+      <header class="phead">
+        <div>
+          <span class="eyebrow">Evidence E &nbsp;&middot;&nbsp; Items 5, 6</span>
+          <h2>MEGA size with the text "Barcelone"</h2>
+        </div>
+        <span class="counter">05 / 05</span>
+      </header>
+      <p class="note">The new build keeps "Barcelone" on a single line. On the deployed build MEGA cannot be selected for the first panel at all, because of the stacking rule reported in item 6.</p>
+      <div class="pair">
+        
+      <figure>
+        <figcaption class="after">
+          <span class="tag">After</span><span class="sub">Pending build, not yet deployed</span>
+          
+        </figcaption>
+        <img src="local-05-barcelone.png" />
+      </figure>
+        
+      <figure>
+        <figcaption class="before">
+          <span class="tag">Before</span><span class="sub">Live on Vercel today</span>
+          <span class="flag">Control disabled &mdash; step could not be completed</span>
+        </figcaption>
+        <img src="vercel-05-barcelone.png" />
+      </figure>
+      </div>
+    </section>
+</body></html>

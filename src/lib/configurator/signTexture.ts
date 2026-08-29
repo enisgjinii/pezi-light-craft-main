@@ -155,17 +155,39 @@ export function toEmissiveMaskTheme(theme: CountryTheme): CountryTheme {
   };
 }
 
-/** Soften a face-border hex so it emits faintly with its own hue, not pure black. */
-function dimBorderForEmissiveMask(hex: string): string {
+/**
+ * Softens a face-border hex for the emissive mask so the band reads as a
+ * backlit print rather than a neon tube.
+ *
+ * All three channels are scaled by the same factor, which is what keeps the
+ * hue. An earlier version raised each channel to a shared floor: on France's
+ * #c81018 that lifted green and blue far more than red, so the band lost its
+ * chroma and rendered as near-black once the room went dark. Inks that are
+ * already darker than the target peak are left untouched, so the black rings
+ * on DE / CH / ES still block the light completely.
+ */
+export const BORDER_EMISSIVE_PEAK = 170;
+
+export function dimBorderForEmissiveMask(hex: string): string {
   const value = hex.startsWith("#") ? hex.slice(1) : hex;
-  const r = Number.parseInt(value.slice(0, 2), 16);
-  const g = Number.parseInt(value.slice(2, 4), 16);
-  const b = Number.parseInt(value.slice(4, 6), 16);
-  const toHex = (channel: number) =>
-    Math.max(28, Math.round(channel * 0.28))
-      .toString(16)
-      .padStart(2, "0");
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  const channels = [
+    Number.parseInt(value.slice(0, 2), 16),
+    Number.parseInt(value.slice(2, 4), 16),
+    Number.parseInt(value.slice(4, 6), 16),
+  ];
+  if (channels.some((channel) => Number.isNaN(channel))) return hex;
+
+  const peak = Math.max(...channels);
+  if (peak <= BORDER_EMISSIVE_PEAK) return hex;
+
+  const scale = BORDER_EMISSIVE_PEAK / peak;
+  return `#${channels
+    .map((channel) =>
+      Math.round(channel * scale)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 function textureFromCanvas(canvas: HTMLCanvasElement): THREE.CanvasTexture {

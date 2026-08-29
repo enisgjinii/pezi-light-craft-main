@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { useConfigurator } from "@/store/configurator";
 import { sanitizeFilename, validateImageResolution, validateUpload } from "./upload";
 
@@ -47,36 +48,57 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Owns the upload lifecycle: validation, preview generation (raster, SVG or PDF
- * first page) and the secure server-side hand-off. The original file is kept
- * for the order — only the preview is derived.
+ * Owns the upload lifecycle for every lamp in the stack: validation, preview
+ * generation (raster, SVG or PDF first page) and the secure server-side
+ * hand-off. The original file is kept for the order — only the preview is
+ * derived. Every operation is scoped to a panel id, so a customer ordering
+ * three lightboxes personalises each one with its own file.
  */
 export function useArtwork() {
-  const artwork = useConfigurator((s) => s.uploadedArtwork);
-  const setArtwork = useConfigurator((s) => s.setArtwork);
-  const patchArtwork = useConfigurator((s) => s.patchArtwork);
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const originalFile = useRef<File | null>(null);
-  const generationRef = useRef(0);
+  const artworkByPanel = useConfigurator((s) => s.artworkByPanel);
+  const setPanelArtwork = useConfigurator((s) => s.setPanelArtwork);
+  const patchPanelArtwork = useConfigurator((s) => s.patchPanelArtwork);
+  const [imageByPanel, setImageByPanel] = useState<Record<string, HTMLImageElement>>({});
+  // Per-panel counters: an upload for one lamp must never cancel another's.
+  const generations = useRef<Record<string, number>>({});
 
+  // Previews for lamps that were removed are dropped alongside their artwork.
   useEffect(() => {
-    if (!artwork) setImage(null);
-  }, [artwork]);
+    setImageByPanel((current) => {
+      const stale = Object.keys(current).filter((panelId) => !artworkByPanel[panelId]);
+      if (!stale.length) return current;
+      const next = { ...current };
+      stale.forEach((panelId) => delete next[panelId]);
+      return next;
+    });
+  }, [artworkByPanel]);
 
-  const clear = useCallback(() => {
-    generationRef.current += 1;
-    originalFile.current = null;
-    setImage(null);
-    setArtwork(null);
-  }, [setArtwork]);
+  const dropImage = useCallback((panelId: string) => {
+    setImageByPanel((current) => {
+      if (!(panelId in current)) return current;
+      const next = { ...current };
+      delete next[panelId];
+      return next;
+    });
+  }, []);
+
+  const clear = useCallback(
+    (panelId: string) => {
+      generations.current[panelId] = (generations.current[panelId] ?? 0) + 1;
+      dropImage(panelId);
+      setPanelArtwork(panelId, null);
+    },
+    [dropImage, setPanelArtwork],
+  );
 
   const accept = useCallback(
-    async (file: File) => {
-      const generation = ++generationRef.current;
+    async (panelId: string, file: File) => {
+      const generation = (generations.current[panelId] = (generations.current[panelId] ?? 0) + 1);
+      const isStale = () => generations.current[panelId] !== generation;
       const filename = sanitizeFilename(file.name);
       const validation = validateUpload({ name: filename, type: file.type, size: file.size });
       if (!validation.ok) {
-        setArtwork({
+        setPanelArtwork(panelId, {
           filename,
           mimeType: file.type,
           size: file.size,
@@ -86,14 +108,13 @@ export function useArtwork() {
           status: "error",
           error: validation.code ?? "unsupported",
         });
-        setImage(null);
+        dropImage(panelId);
         return;
       }
 
-      originalFile.current = file;
       const kind = validation.kind!;
-      const previousReference = useConfigurator.getState().uploadedArtwork?.reference;
-      setArtwork({
+      const previousReference = useConfigurator.getState().artworkByPanel[panelId]?.reference;
+      setPanelArtwork(panelId, {
         filename,
         mimeType: file.type,
         size: file.size,
@@ -108,7 +129,7 @@ export function useArtwork() {
           kind === "pdf" ? await renderPdfFirstPage(file) : URL.createObjectURL(file);
         try {
           const element = await loadImageElement(previewUrl);
-          if (generation !== generationRef.current) {
+          if (isStale()) {
             if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
             return;
           }
@@ -116,8 +137,8 @@ export function useArtwork() {
             const resolution = validateImageResolution(element.naturalWidth, element.naturalHeight);
             if (!resolution.ok) {
               if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
-              setImage(null);
-              patchArtwork({
+              dropImage(panelId);
+              patchPanelArtwork(panelId, {
                 status: "error",
                 error: resolution.code ?? "tooSmallResolution",
                 previewUrl: null,
@@ -125,25 +146,19 @@ export function useArtwork() {
               return;
             }
           }
-          setImage(element);
-          patchArtwork({ previewUrl, status: "uploading" });
+          setImageByPanel((current) => ({ ...current, [panelId]: element }));
+          patchPanelArtwork(panelId, { previewUrl, status: "uploading" });
         } catch (error) {
           if (previewUrl.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
-          if (generation !== generationRef.current) return;
+          if (isStale()) return;
           console.error(error);
-          patchArtwork({
-            status: "error",
-            error: "preview",
-          });
+          patchPanelArtwork(panelId, { status: "error", error: "preview" });
           return;
         }
       } catch (error) {
-        if (generation !== generationRef.current) return;
+        if (isStale()) return;
         console.error(error);
-        patchArtwork({
-          status: "error",
-          error: "preview",
-        });
+        patchPanelArtwork(panelId, { status: "error", error: "preview" });
         return;
       }
 
@@ -154,20 +169,21 @@ export function useArtwork() {
         form.append("file", file, filename);
         if (previousReference) form.append("replace", previousReference);
         const result = await uploadArtwork({ data: form });
-        if (generation !== generationRef.current) return;
-        patchArtwork(
+        if (isStale()) return;
+        patchPanelArtwork(
+          panelId,
           result.ok
             ? { status: "ready", reference: result.reference }
             : { status: "error", error: result.message },
         );
       } catch (error) {
-        if (generation !== generationRef.current) return;
+        if (isStale()) return;
         console.error(error);
-        patchArtwork({ status: "error", error: "upload" });
+        patchPanelArtwork(panelId, { status: "error", error: "upload" });
       }
     },
-    [patchArtwork, setArtwork],
+    [dropImage, patchPanelArtwork, setPanelArtwork],
   );
 
-  return { artwork, image, accept, clear, originalFile };
+  return { artworkByPanel, imageByPanel, accept, clear };
 }

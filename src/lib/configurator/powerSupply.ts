@@ -53,13 +53,25 @@ export function stackPowerChoiceAffectsPrice(sizes: SizeId[]): boolean {
   });
 }
 
+/**
+ * Cord gauge, taken from the client's reference model
+ * (Pezi_boite_250x80x60_cable.stl): a 4 mm round cable on a 60 mm-deep
+ * housing, so the radius is 2/60 of the depth. The previous 0.052 factor made
+ * the cable read almost twice as thick as the real product.
+ */
+const CABLE_RADIUS_PER_DEPTH = 2 / 60;
+
 export function plugCableRadius(dims: SignDimensions): number {
-  return Math.min(Math.max(dims.depth * 0.052, 0.0085), 0.016);
+  return Math.min(Math.max(dims.depth * CABLE_RADIUS_PER_DEPTH, 0.006), 0.011);
 }
 
 /**
  * Local lamp-group space: origin at the geometric centre, +Y up, +Z toward
  * the viewer (face). Cable exits the back face only and stays behind the housing.
+ *
+ * The reference model routes the cord straight out of the back with a single
+ * gentle S-bend and no sideways travel, so the drift here is kept small: just
+ * enough for the plug to lie clear of the housing footprint.
  */
 export function plugCableCurve(dims: SignDimensions): Vec3[] {
   const radius = plugCableRadius(dims);
@@ -72,11 +84,11 @@ export function plugCableCurve(dims: SignDimensions): Vec3[] {
 
   return [
     [exitX, exitY, backZ],
-    [exitX, exitY - dims.height * 0.06, backZ - dims.depth * 0.1],
-    [exitX - dims.width * 0.1, groundY + radius * 2.6, backZ - dims.depth * 0.32],
-    [exitX - dims.width * 0.22, groundY + radius * 0.9, backZ - dims.depth * 0.52],
-    [exitX - dims.width * 0.3, groundY, backZ - dims.depth * 0.68],
-    [exitX - dims.width * 0.38, groundY, backZ - dims.depth * 0.88],
+    [exitX, exitY - dims.height * 0.08, backZ - dims.depth * 0.08],
+    [exitX - dims.width * 0.04, groundY + radius * 3, backZ - dims.depth * 0.26],
+    [exitX - dims.width * 0.11, groundY + radius * 0.9, backZ - dims.depth * 0.48],
+    [exitX - dims.width * 0.17, groundY, backZ - dims.depth * 0.66],
+    [exitX - dims.width * 0.24, groundY, backZ - dims.depth * 0.88],
   ];
 }
 

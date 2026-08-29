@@ -1,7 +1,7 @@
 import { SIZE_ORDER, type SizeId } from "@/config/sizes";
 import type { UploadedArtwork } from "@/store/configurator";
 import type { ConfiguratorPanel } from "@/store/configurator";
-import { logoSurchargeEur } from "@/lib/configurator/upload";
+import { logoSurchargeEurForSize } from "@/lib/configurator/upload";
 import { useI18n } from "@/lib/i18n-context";
 import { SECTION_HEADING } from "./peziUi";
 
@@ -9,7 +9,7 @@ const DISCOUNT_THRESHOLD = 3;
 
 interface Props {
   panels: ConfiguratorPanel[];
-  artwork: UploadedArtwork | null;
+  artworkByPanel: Record<string, UploadedArtwork>;
   linePrices: Array<string | null>;
   priceLoading: boolean;
   formattedPrice: string | null;
@@ -24,13 +24,15 @@ function interpolate(template: string, vars: Record<string, string | number>) {
 
 export function ConfigurationSummary({
   panels,
-  artwork,
+  artworkByPanel,
   linePrices,
   priceLoading,
   formattedPrice,
 }: Props) {
   const { t } = useI18n();
-  const preview = artwork?.previewUrl;
+  const previews = panels
+    .map((panel) => ({ panel, artwork: artworkByPanel[panel.id] ?? null }))
+    .filter((entry) => entry.artwork?.previewUrl);
   const counts = SIZE_ORDER.reduce<Record<SizeId, number>>(
     (acc, size) => {
       acc[size] = panels.filter((panel) => panel.size === size).length;
@@ -51,24 +53,33 @@ export function ConfigurationSummary({
     ];
   });
 
-  const logoFee =
-    artwork && (artwork.status === "ready" || artwork.status === "uploading")
-      ? logoSurchargeEur(panels.map((panel) => panel.size))
-      : null;
+  // Uploads are billed per lightbox, so the fees of every personalised lamp add up.
+  const logoFee = panels.reduce<number | null>((total, panel) => {
+    const artwork = artworkByPanel[panel.id];
+    if (!artwork || (artwork.status !== "ready" && artwork.status !== "uploading")) return total;
+    const fee = logoSurchargeEurForSize(panel.size);
+    if (fee == null) return total;
+    return (total ?? 0) + fee;
+  }, null);
 
   return (
     <section className="space-y-3" aria-label={t.summary}>
       <p className={SECTION_HEADING}>{t.summary}</p>
 
-      {preview ? (
-        <div className="flex justify-center">
-          <div className="w-36 overflow-hidden rounded-sm border-[3px] border-[#c41e3a] bg-[#f7f1e6] p-1.5 shadow-sm">
-            <img
-              src={preview}
-              alt={t.previewOf.replace("{filename}", artwork?.filename ?? "")}
-              className="aspect-[4/3] w-full bg-white object-cover"
-            />
-          </div>
+      {previews.length ? (
+        <div className="flex flex-wrap justify-center gap-2">
+          {previews.map(({ panel, artwork }) => (
+            <div
+              key={panel.id}
+              className="w-28 overflow-hidden rounded-sm border-[3px] border-[#c41e3a] bg-[#f7f1e6] p-1.5 shadow-sm"
+            >
+              <img
+                src={artwork!.previewUrl!}
+                alt={t.previewOf.replace("{filename}", artwork!.filename)}
+                className="aspect-[4/3] w-full bg-white object-cover"
+              />
+            </div>
+          ))}
         </div>
       ) : null}
 
@@ -78,9 +89,7 @@ export function ConfigurationSummary({
           const price = linePrices[index];
           return (
             <li key={panel.id} className="flex justify-between gap-3">
-              <span>
-                {interpolate(t.quantityLine, { count: 1, product })}
-              </span>
+              <span>{interpolate(t.quantityLine, { count: 1, product })}</span>
               <span className="shrink-0 font-medium">
                 {priceLoading && !price ? t.calculating : (price ?? t.shownAtCart)}
               </span>

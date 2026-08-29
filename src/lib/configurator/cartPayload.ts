@@ -11,36 +11,52 @@ export interface CartDisplayRow {
   value: string;
 }
 
+export interface CartPanelPayload extends Pick<
+  ConfiguratorPanel,
+  "id" | "country" | "size" | "customText" | "fontScale"
+> {
+  /** This lamp's own customer file. Independent of every other lamp. */
+  artworkReference: string | null;
+  artworkFilename: string | null;
+}
+
 export interface CartPayload {
   /** Unique per personalisation so two different configs never merge in cart */
   configurationId: string;
   version: typeof CONFIGURATION_VERSION;
   powerType: ConfigurationPayload["powerType"];
+  /** First lamp's file, kept only so an un-upgraded store still sees an artwork. */
   artworkReference: string | null;
   artworkFilename: string | null;
   /** Human readable global rows (power + artwork). Panel rows live in `panels`. */
   display: CartDisplayRow[];
-  panels: Pick<ConfiguratorPanel, "id" | "country" | "size" | "customText" | "fontScale">[];
+  panels: CartPanelPayload[];
 }
 
 export type CartInput = Pick<
   ConfiguratorState,
-  "country" | "size" | "powerType" | "customText" | "textSettings" | "uploadedArtwork"
+  "country" | "size" | "powerType" | "customText" | "textSettings" | "artworkByPanel"
 > & { panels?: ConfiguratorPanel[] };
+
+const panelArtwork = (state: CartInput, panelId: string) => state.artworkByPanel?.[panelId] ?? null;
 
 function serializeParts(state: CartInput): string {
   const panels = state.panels ?? [];
   return [
     String(CONFIGURATION_VERSION),
     state.powerType,
-    state.uploadedArtwork?.reference ?? state.uploadedArtwork?.filename ?? "no-artwork",
-    ...panels.flatMap((panel, index) => [
-      String(index),
-      panel.country,
-      panel.size,
-      normalizeText(panel.customText),
-      panel.fontScale.toFixed(2),
-    ]),
+    // Which lamp holds which file is part of the personalisation identity.
+    ...panels.flatMap((panel, index) => {
+      const artwork = panelArtwork(state, panel.id);
+      return [
+        String(index),
+        panel.country,
+        panel.size,
+        normalizeText(panel.customText),
+        panel.fontScale.toFixed(2),
+        artwork?.reference ?? artwork?.filename ?? "no-artwork",
+      ];
+    }),
   ].join("|");
 }
 
@@ -56,25 +72,36 @@ export function buildConfigurationId(state: CartInput): string {
 }
 
 export function buildCartPayload(state: CartInput): CartPayload {
-  const panels = (state.panels ?? []).map(({ id, country, size, customText, fontScale }) => ({
-    id,
-    country,
-    size,
-    customText: normalizeText(customText),
-    fontScale,
-  }));
+  const panels: CartPanelPayload[] = (state.panels ?? []).map(
+    ({ id, country, size, customText, fontScale }) => {
+      const artwork = panelArtwork(state, id);
+      return {
+        id,
+        country,
+        size,
+        customText: normalizeText(customText),
+        fontScale,
+        artworkReference: artwork?.reference ?? null,
+        artworkFilename: artwork?.filename ?? null,
+      };
+    },
+  );
+
+  const filenames = panels
+    .map((panel) => panel.artworkFilename)
+    .filter((name): name is string => Boolean(name));
 
   const display: CartDisplayRow[] = [{ key: "power", value: catalogPowerLabel(state.powerType) }];
-  if (state.uploadedArtwork?.filename) {
-    display.push({ key: "artwork", value: state.uploadedArtwork.filename });
-  }
+  if (filenames.length) display.push({ key: "artwork", value: filenames.join(", ") });
+
+  const first = panels.find((panel) => panel.artworkReference || panel.artworkFilename);
 
   return {
     configurationId: buildConfigurationId(state),
     version: CONFIGURATION_VERSION,
     powerType: state.powerType,
-    artworkReference: state.uploadedArtwork?.reference ?? null,
-    artworkFilename: state.uploadedArtwork?.filename ?? null,
+    artworkReference: first?.artworkReference ?? null,
+    artworkFilename: first?.artworkFilename ?? null,
     panels,
     display,
   };

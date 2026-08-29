@@ -97,9 +97,18 @@ describe("diffuser emissive mask", () => {
       expect(mask.accent).toBe(EMISSIVE_MASK_COLORS.opaqueInk);
       expect(mask.faceBorder).not.toBeNull();
       expect(mask.faceBorder?.toLowerCase()).not.toBe("#000000");
-      expect(hexLuminance(mask.faceBorder ?? "#000000")).toBeLessThan(
-        hexLuminance(mask.face) * 0.55,
-      );
+      // The band reads as a print, so it stays dimmer than the diffuser — but it
+      // is dimmed proportionally, so a coloured band keeps its hue rather than
+      // sliding toward grey and disappearing once the room goes dark.
+      expect(hexLuminance(mask.faceBorder ?? "#000000")).toBeLessThan(hexLuminance(mask.face));
+      if (theme.faceBorder && hexLuminance(theme.faceBorder) > 60) {
+        const ratio = (hex: string) => {
+          const channel = (i: number) => Number.parseInt(hex.slice(i, i + 2), 16);
+          const [r, g, b] = [channel(1), channel(3), channel(5)];
+          return (Math.max(r!, g!, b!) + 1) / (Math.min(r!, g!, b!) + 1);
+        };
+        expect(ratio(mask.faceBorder!)).toBeCloseTo(ratio(theme.faceBorder), 0);
+      }
       if (id === "france") {
         expect(mask.lettering).toBe(EMISSIVE_MASK_COLORS.opaqueInk);
       }

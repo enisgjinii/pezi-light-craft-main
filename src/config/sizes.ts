@@ -16,7 +16,7 @@ export interface SizeOption {
   /** Commercial face size shown to customers (W × H × D, centimetres). */
   faceCm: { width: number; height: number; depth: number };
   /** Internal source model identifier */
-  modelKey: "modelisateur240mm" | "modelisateur320mm" | "modelisateur1m";
+  modelKey: "pezi250x80x60" | "modelisateur320mm" | "modelisateur1m";
   /** Optimised web asset converted from the supplied STL source. */
   modelUrl: string;
   /** Measured source bounds in millimetres, before display normalization. */
@@ -30,11 +30,11 @@ export const SIZES: Record<SizeId, SizeOption> = {
     id: "s25",
     label: "25 cm",
     widthCm: 25,
-    faceCm: { width: 25, height: 6, depth: 8 },
-    modelKey: "modelisateur240mm",
-    modelUrl: "/models/modelisateur240mm.glb",
-    sourceBoundsMm: { width: 60, height: 240, depth: 50 },
-    aspect: 25 / 6,
+    faceCm: { width: 25, height: 8, depth: 6 },
+    modelKey: "pezi250x80x60",
+    modelUrl: "/models/pezi-250x80x60.glb",
+    sourceBoundsMm: { width: 80, height: 250, depth: 60 },
+    aspect: 25 / 8,
   },
   s35: {
     id: "s35",
@@ -59,24 +59,16 @@ export const SIZES: Record<SizeId, SizeOption> = {
 };
 
 /**
- * Top → bottom commercial sizes. Neighbouring sizes are constrained because a
- * stacked column is physically supported from below: a lamp cannot sit on a
- * smaller lamp. Equal sizes may be reordered; mixed sizes can only move within
- * the band between their neighbours. Keep this rule — it is product logic, not
- * an accidental UI limit.
+ * Commercial sizes, smallest first. This is presentation order only.
+ *
+ * Every lamp in a stack chooses its size independently and all three stay
+ * selectable regardless of its neighbours (client decision, August 2026). An
+ * earlier build constrained neighbours so a lamp could never sit on a smaller
+ * one; that rule made a size vanish from the picker as soon as a second lamp
+ * was added, so it was dropped from the UI, the Zod schema and the PHP plugin
+ * together. Reinstating it needs all four in sync.
  */
 export const SIZE_ORDER: SizeId[] = ["s25", "s35", "s120"];
-
-export function allowedSizesForIndex(sizes: SizeId[], index: number): SizeId[] {
-  const lower = index > 0 ? SIZE_ORDER.indexOf(sizes[index - 1] ?? "s35") : 0;
-  const upper =
-    index < sizes.length - 1
-      ? SIZE_ORDER.indexOf(sizes[index + 1] ?? "s35")
-      : SIZE_ORDER.length - 1;
-  const from = Math.max(0, Math.min(lower, SIZE_ORDER.length - 1));
-  const to = Math.max(from, Math.min(upper, SIZE_ORDER.length - 1));
-  return SIZE_ORDER.slice(from, to + 1);
-}
 
 /** Scene units per centimetre — keeps all three variants proportional. */
 export const SCENE_UNITS_PER_CM = 0.02;

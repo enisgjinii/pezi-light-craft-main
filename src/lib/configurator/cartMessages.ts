@@ -8,8 +8,6 @@ export function cartBlockMessage(t: Messages, code?: CheckoutErrorCode): string 
     case "upload_in_progress":
     case "upload_error":
       return t.cartBlockedUpload;
-    case "invalid_stack":
-      return t.cartBlockedStack;
     case "store_mapping":
       return t.cartBlockedMapping;
     case "cart_integration":

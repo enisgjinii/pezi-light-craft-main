@@ -1,12 +1,9 @@
-import { useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cartBlockMessage } from "@/lib/configurator/cartMessages";
 import { useConfiguratorCommerce } from "@/hooks/useConfiguratorCommerce";
-import { stackAllowsLogoUpload } from "@/lib/configurator/upload";
 import { LampStack } from "./LampStack";
-import { UploadField } from "./UploadField";
 import { ConfigurationSummary } from "./ConfigurationSummary";
 import { PowerSceneControls } from "./PowerSceneControls";
 import { OrderActions } from "./OrderActions";
@@ -15,21 +12,18 @@ import type { UploadedArtwork } from "@/store/configurator";
 import { useI18n } from "@/lib/i18n-context";
 import { useIsMobile } from "@/hooks/use-mobile";
 
-interface Props {
-  artwork: UploadedArtwork | null;
-  onFile: (file: File) => void;
-  onClearFile: () => void;
+export interface ConfigPanelProps {
+  artworkByPanel: Record<string, UploadedArtwork>;
+  onFile: (panelId: string, file: File) => void;
+  onClearFile: (panelId: string) => void;
 }
 
-export function ConfigPanel({ artwork, onFile, onClearFile }: Props) {
+export function ConfigPanel(props: ConfigPanelProps) {
   const isMobile = useIsMobile();
-  if (isMobile) {
-    return <MobileConfigPanel artwork={artwork} onFile={onFile} onClearFile={onClearFile} />;
-  }
-  return <DesktopConfigPanel artwork={artwork} onFile={onFile} onClearFile={onClearFile} />;
+  return isMobile ? <MobileConfigPanel {...props} /> : <DesktopConfigPanel {...props} />;
 }
 
-function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
+function DesktopConfigPanel({ artworkByPanel, onFile, onClearFile }: ConfigPanelProps) {
   const { t } = useI18n();
   const {
     state,
@@ -42,17 +36,10 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
     linePrices,
     submitting,
     addToCart,
-  } = useConfiguratorCommerce(artwork);
-
-  const logoAllowed = stackAllowsLogoUpload(state.panels.map((panel) => panel.size));
-
-  useEffect(() => {
-    if (!logoAllowed && artwork) onClearFile();
-  }, [artwork, logoAllowed, onClearFile]);
+  } = useConfiguratorCommerce(artworkByPanel);
 
   const resetConfiguration = () => {
     state.reset();
-    onClearFile();
     toast.success(t.resetDone);
   };
 
@@ -71,25 +58,20 @@ function DesktopConfigPanel({ artwork, onFile, onClearFile }: Props) {
           </CardHeader>
         </Card>
 
-        <LampStack artwork={artwork} linePrices={linePrices} />
+        <p className="text-xs text-muted-foreground">{t.artworkNotice}</p>
+
+        <LampStack
+          artworkByPanel={artworkByPanel}
+          linePrices={linePrices}
+          onFile={onFile}
+          onClearFile={onClearFile}
+        />
 
         <PowerSceneControls />
 
-        {logoAllowed ? (
-          <>
-            <p className="text-xs text-muted-foreground">{t.artworkNotice}</p>
-            <UploadField
-              artwork={artwork}
-              sizes={state.panels.map((panel) => panel.size)}
-              onFile={onFile}
-              onClear={onClearFile}
-            />
-          </>
-        ) : null}
-
         <ConfigurationSummary
           panels={state.panels}
-          artwork={artwork}
+          artworkByPanel={artworkByPanel}
           linePrices={linePrices}
           priceLoading={priceLoading}
           formattedPrice={state.price.formatted}

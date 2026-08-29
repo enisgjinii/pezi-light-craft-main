@@ -1,13 +1,10 @@
 import { create } from "zustand";
 import { DEFAULTS, TEXT_LIMITS, type EnvironmentMode, type PowerType } from "@/config/product";
 import type { CountryId } from "@/config/countryThemes";
-import { SIZE_ORDER, allowedSizesForIndex, type SizeId } from "@/config/sizes";
-import {
-  DEFAULT_INSPIRATION_ID,
-  getInspiration,
-  type InspirationId,
-} from "@/config/inspirations";
+import { type SizeId } from "@/config/sizes";
+import { DEFAULT_INSPIRATION_ID, getInspiration, type InspirationId } from "@/config/inspirations";
 import { normalizeText } from "@/lib/configurator/textLayout";
+import { isLogoUploadSize } from "@/lib/configurator/upload";
 
 // Added panel IDs are monotonic for the lifetime of this configurator module.
 // Keeping the counter outside Zustand means removing or resetting panels never
@@ -15,7 +12,6 @@ import { normalizeText } from "@/lib/configurator/textLayout";
 let nextAddedPanelId = 4;
 
 const createAddedPanelId = () => `panel-${nextAddedPanelId++}`;
-const sizeRank = (size: SizeId | undefined) => (size ? SIZE_ORDER.indexOf(size) : 1);
 
 export interface UploadedArtwork {
   /** Sanitised filename shown to the customer and stored on the order */
@@ -66,7 +62,12 @@ export interface ConfiguratorState {
   activeInspirationId: InspirationId | null;
   customText: string;
   textSettings: { fontScale: number };
-  uploadedArtwork: UploadedArtwork | null;
+  /**
+   * One customer file per lamp, keyed by panel id. A customer ordering three
+   * lightboxes personalises each one separately, so this is never collapsed to
+   * a single stack-level upload.
+   */
+  artworkByPanel: Record<string, UploadedArtwork>;
   /** Price resolved by the store; null while unknown — never invented here. */
   price: { amount: number | null; currency: string; formatted: string | null };
 
@@ -74,11 +75,13 @@ export interface ConfiguratorState {
   setSize: (v: SizeId) => void;
   setEnvironmentMode: (v: EnvironmentMode) => void;
   setLightEnabled: (v: boolean) => void;
+  /** Single customer-facing display switch: dark room + lit lamp, or neither. */
+  setSceneLit: (v: boolean) => void;
   setPowerType: (v: PowerType) => void;
   setCustomText: (v: string) => void;
   setFontScale: (v: number) => void;
-  setArtwork: (v: UploadedArtwork | null) => void;
-  patchArtwork: (v: Partial<UploadedArtwork>) => void;
+  setPanelArtwork: (panelId: string, v: UploadedArtwork | null) => void;
+  patchPanelArtwork: (panelId: string, v: Partial<UploadedArtwork>) => void;
   setPrice: (v: ConfiguratorState["price"]) => void;
   updatePanel: (id: string, patch: Partial<Omit<ConfiguratorPanel, "id">>) => void;
   addPanel: () => void;
@@ -115,13 +118,32 @@ const initial = () => {
     activeInspirationId: DEFAULT_INSPIRATION_ID,
     customText: first.customText,
     textSettings: { fontScale: first.fontScale },
-    uploadedArtwork: null,
+    artworkByPanel: {} as Record<string, UploadedArtwork>,
     price: { amount: null, currency: "EUR", formatted: null },
   };
 };
 
-const revoke = (artwork: UploadedArtwork | null) => {
+const revoke = (artwork: UploadedArtwork | null | undefined) => {
   if (artwork?.previewUrl?.startsWith("blob:")) URL.revokeObjectURL(artwork.previewUrl);
+};
+
+/** Drops artwork whose panel no longer exists so removed lamps cannot leak previews. */
+const pruneArtwork = (
+  artworkByPanel: Record<string, UploadedArtwork>,
+  panels: ConfiguratorPanel[],
+): Record<string, UploadedArtwork> => {
+  const live = new Set(panels.map((panel) => panel.id));
+  const next: Record<string, UploadedArtwork> = {};
+  let changed = false;
+  for (const [panelId, artwork] of Object.entries(artworkByPanel)) {
+    if (live.has(panelId)) {
+      next[panelId] = artwork;
+      continue;
+    }
+    revoke(artwork);
+    changed = true;
+  }
+  return changed ? next : artworkByPanel;
 };
 
 const mirrorTopPanel = (panels: ConfiguratorPanel[]) => {
@@ -143,46 +165,32 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
   setSize: (size) => get().updatePanel(get().panels[0]?.id ?? "panel-1", { size }),
   setEnvironmentMode: (environmentMode) => set({ environmentMode }),
   setLightEnabled: (lightEnabled) => set({ lightEnabled }),
+  setSceneLit: (lit) => set({ lightEnabled: lit, environmentMode: lit ? "night" : "day" }),
   setPowerType: (powerType) => set({ powerType }),
   setCustomText: (customText) =>
     get().updatePanel(get().panels[0]?.id ?? "panel-1", { customText }),
   setFontScale: (fontScale) => get().updatePanel(get().panels[0]?.id ?? "panel-1", { fontScale }),
-  setArtwork: (artwork) => {
-    const previous = get().uploadedArtwork;
+  setPanelArtwork: (panelId, artwork) => {
+    const { [panelId]: previous, ...rest } = get().artworkByPanel;
     if (previous && previous.previewUrl !== artwork?.previewUrl) revoke(previous);
-    set({ uploadedArtwork: artwork });
+    set({ artworkByPanel: artwork ? { ...rest, [panelId]: artwork } : rest });
   },
-  patchArtwork: (patch) => {
-    const current = get().uploadedArtwork;
+  patchPanelArtwork: (panelId, patch) => {
+    const current = get().artworkByPanel[panelId];
     if (!current) return;
     const next = { ...current, ...patch };
     if (current.previewUrl && current.previewUrl !== next.previewUrl) revoke(current);
-    set({ uploadedArtwork: next });
+    set({ artworkByPanel: { ...get().artworkByPanel, [panelId]: next } });
   },
   setPrice: (price) => set({ price }),
   updatePanel: (id, patch) =>
     set((state) => {
-      const index = state.panels.findIndex((panel) => panel.id === id);
-      const requestedSize = patch.size;
-      const allowed =
-        index >= 0
-          ? allowedSizesForIndex(
-              state.panels.map((panel) => panel.size),
-              index,
-            )
-          : SIZE_ORDER;
-      const safeSize =
-        requestedSize === undefined
-          ? undefined
-          : allowed.includes(requestedSize)
-            ? requestedSize
-            : (allowed[allowed.length - 1] ?? "s35");
+      // Each lamp owns its size outright — neighbouring panels are never consulted.
       const panels = state.panels.map((panel) =>
         panel.id === id
           ? {
               ...panel,
               ...patch,
-              ...(safeSize === undefined ? {} : { size: safeSize }),
               ...(patch.customText === undefined
                 ? {}
                 : {
@@ -202,13 +210,21 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
             }
           : panel,
       );
-      return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
+      // A lamp resized down to a format that cannot carry a logo loses its file.
+      const artworkByPanel =
+        patch.size !== undefined && !isLogoUploadSize(patch.size) && state.artworkByPanel[id]
+          ? (() => {
+              const { [id]: dropped, ...rest } = state.artworkByPanel;
+              revoke(dropped);
+              return rest;
+            })()
+          : state.artworkByPanel;
+      return { panels, artworkByPanel, activeInspirationId: null, ...mirrorTopPanel(panels) };
     }),
   addPanel: () =>
     set((state) => {
       if (state.panels.length >= 6) return state;
-      const bottomSize = state.panels[state.panels.length - 1]?.size ?? "s35";
-      const panels = [...state.panels, makePanel(createAddedPanelId(), { size: bottomSize })];
+      const panels = [...state.panels, makePanel(createAddedPanelId())];
       return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
     }),
   duplicatePanel: (id) =>
@@ -233,7 +249,12 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
         ? state
         : (() => {
             const panels = state.panels.filter((panel) => panel.id !== id);
-            return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
+            return {
+              panels,
+              artworkByPanel: pruneArtwork(state.artworkByPanel, panels),
+              activeInspirationId: null,
+              ...mirrorTopPanel(panels),
+            };
           })(),
     ),
   movePanel: (id, direction) =>
@@ -245,7 +266,6 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
       const fromPanel = panels[from];
       const toPanel = panels[to];
       if (!fromPanel || !toPanel) return state;
-      if (sizeRank(fromPanel.size) !== sizeRank(toPanel.size)) return state;
       panels[from] = toPanel;
       panels[to] = fromPanel;
       return { panels, activeInspirationId: null, ...mirrorTopPanel(panels) };
@@ -254,8 +274,7 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
     const panels = get().panels;
     const from = panels.findIndex((panel) => panel.id === id);
     const to = from + direction;
-    if (from < 0 || to < 0 || to >= panels.length) return false;
-    return sizeRank(panels[from]?.size) === sizeRank(panels[to]?.size);
+    return from >= 0 && to >= 0 && to < panels.length;
   },
   togglePanel: (id) =>
     set((state) => ({
@@ -276,6 +295,7 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
     nextAddedPanelId = panels.length + 1;
     set({
       panels,
+      artworkByPanel: pruneArtwork(get().artworkByPanel, panels),
       powerType: preset.powerType,
       activeInspirationId: id,
       animationRevision: get().animationRevision + 1,
@@ -283,7 +303,7 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
     });
   },
   reset: () => {
-    revoke(get().uploadedArtwork);
+    Object.values(get().artworkByPanel).forEach(revoke);
     set({ ...initial(), animationRevision: get().animationRevision + 1 });
   },
 }));
