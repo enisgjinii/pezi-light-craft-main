@@ -1,99 +1,69 @@
-import { useCallback, useRef, useState } from "react";
-import { ExternalLink, Lock, LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { LanguageSelect } from "@/components/configurator/LanguageSelect";
 import { CopyEditorPanel } from "@/components/admin/CopyEditorPanel";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { lockAdmin } from "@/lib/admin-auth";
 import { useI18n } from "@/lib/i18n-context";
+import { ExternalLink, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export function AdminDashboard() {
   const { language, overrides } = useI18n();
-  const previewRef = useRef<HTMLIFrameElement>(null);
-  const reloadTimer = useRef<number | null>(null);
-  const [previewKey, setPreviewKey] = useState(0);
-
-  const refreshPreview = useCallback(() => {
-    if (reloadTimer.current) window.clearTimeout(reloadTimer.current);
-    reloadTimer.current = window.setTimeout(() => {
-      setPreviewKey((current) => current + 1);
-    }, 400);
-  }, []);
+  const editedCount = Object.keys(overrides).length;
 
   const handleLogout = () => {
     lockAdmin();
     window.location.reload();
   };
 
-  const editedCount = Object.keys(overrides).length;
-
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b bg-white px-4 py-3">
-        <div>
-          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[#c47a45]">
-            Pezi admin
-          </p>
-          <h1 className="text-lg font-semibold">Copy dashboard</h1>
-          <p className="text-xs text-muted-foreground">
-            Edit wording live · {language.toUpperCase()} · {editedCount} change
-            {editedCount === 1 ? "" : "s"} saved in this browser
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <LanguageSelect />
-          <Button type="button" variant="outline" size="sm" className="gap-2" asChild>
-            <a href="/" target="_blank" rel="noreferrer">
-              <ExternalLink className="size-4" />
-              Open configurator
-            </a>
-          </Button>
-          <Button type="button" variant="ghost" size="sm" className="gap-2" onClick={handleLogout}>
-            <LogOut className="size-4" />
-            Lock
-          </Button>
-        </div>
-      </header>
-
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-        <section className="flex min-h-0 flex-col border-r bg-white">
-          <div className="border-b px-4 py-3">
-            <h2 className="text-sm font-semibold">Site copy</h2>
-            <p className="text-xs text-muted-foreground">
-              Changes apply to the preview on the right. Export JSON when you are ready to publish.
-            </p>
-          </div>
-          <CopyEditorPanel onEdited={refreshPreview} />
-        </section>
-
-        <section className="hidden min-h-0 flex-col bg-[#fcf9f5] lg:flex">
-          <div className="flex items-center justify-between border-b bg-white px-4 py-3">
-            <div>
-              <h2 className="text-sm font-semibold">Live preview</h2>
-              <p className="text-xs text-muted-foreground">The public configurator with your edits</p>
+    <TooltipProvider delayDuration={300}>
+      <div className="min-h-dvh bg-[#fcf9f5]">
+        <header className="sticky top-0 z-10 border-b border-black/5 bg-[#fcf9f5]/90 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold lowercase tracking-[0.18em] text-[#c47a45]">
+                pezi
+              </p>
+              <p className="truncate text-sm text-muted-foreground">
+                Copy · {language.toUpperCase()}
+                {editedCount > 0 ? (
+                  <span className="ml-1.5 inline-flex rounded-full bg-[#c47a45]/10 px-1.5 py-0.5 text-[0.65rem] font-medium text-[#c47a45]">
+                    {editedCount}
+                  </span>
+                ) : null}
+              </p>
             </div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setPreviewKey((current) => current + 1)}
-            >
-              Refresh preview
-            </Button>
+            <div className="flex shrink-0 items-center gap-1">
+              <LanguageSelect compact />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8 text-muted-foreground"
+                asChild
+              >
+                <a href="/" target="_blank" rel="noreferrer" aria-label="Open configurator">
+                  <ExternalLink className="size-4" />
+                </a>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8 text-muted-foreground"
+                onClick={handleLogout}
+                aria-label="Lock admin"
+              >
+                <Lock className="size-4" />
+              </Button>
+            </div>
           </div>
-          <iframe
-            ref={previewRef}
-            key={previewKey}
-            title="Configurator preview"
-            src="/"
-            className="min-h-0 flex-1 w-full border-0"
-          />
-        </section>
-      </div>
+        </header>
 
-      <footer className="border-t bg-white px-4 py-2 text-center text-xs text-muted-foreground lg:hidden">
-        <Lock className="mr-1 inline size-3" />
-        Open the configurator in another tab to preview your edits on mobile.
-      </footer>
-    </div>
+        <main className="mx-auto max-w-2xl px-4 py-4">
+          <CopyEditorPanel />
+        </main>
+      </div>
+    </TooltipProvider>
   );
 }

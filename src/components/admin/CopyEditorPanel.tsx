@@ -1,43 +1,114 @@
 import { useMemo, useState } from "react";
-import { Check, Copy, Download, RotateCcw, Upload } from "lucide-react";
+import { Check, Copy, Download, RotateCcw, Search, Upload, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n-context";
 import { exportOverrides, flattenMessages, importOverrides } from "@/lib/i18n-overrides";
 import type { Language } from "@/lib/i18n";
+import { AdminIconButton } from "@/components/admin/AdminIconButton";
+import { cn } from "@/lib/utils";
 
 interface Props {
   onEdited?: () => void;
 }
 
+type FilterMode = "all" | "edited";
+
+function fieldLabel(path: string): string {
+  const leaf = path.split(".").pop() ?? path;
+  return leaf.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+}
+
+function CopyField({
+  path,
+  value,
+  edited,
+  onChange,
+  onRevert,
+}: {
+  path: string;
+  value: string;
+  edited: boolean;
+  onChange: (value: string) => void;
+  onRevert: () => void;
+}) {
+  const multiline = value.includes("\n") || value.length > 72;
+  const shared = cn(
+    "border-0 bg-transparent px-0 shadow-none focus-visible:ring-0",
+    "text-sm leading-snug placeholder:text-muted-foreground/60",
+  );
+
+  return (
+    <div
+      className={cn(
+        "group rounded-lg border border-transparent px-3 py-2 transition-colors",
+        edited ? "border-[#c47a45]/20 bg-white shadow-sm" : "hover:bg-white/70",
+      )}
+    >
+      <div className="mb-1 flex items-center gap-2">
+        <label
+          htmlFor={`copy-${path}`}
+          className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
+        >
+          {fieldLabel(path)}
+        </label>
+        {edited ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-6 shrink-0 opacity-60 group-hover:opacity-100"
+            onClick={onRevert}
+            aria-label={`Revert ${fieldLabel(path)}`}
+          >
+            <Undo2 className="size-3" />
+          </Button>
+        ) : null}
+      </div>
+      {multiline ? (
+        <Textarea
+          id={`copy-${path}`}
+          value={value}
+          rows={Math.min(4, Math.max(2, value.split("\n").length))}
+          className={cn(shared, "min-h-0 resize-none")}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      ) : (
+        <Input
+          id={`copy-${path}`}
+          value={value}
+          className={cn(shared, "h-8")}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+    </div>
+  );
+}
+
 export function CopyEditorPanel({ onEdited }: Props) {
-  const {
-    language,
-    source,
-    overrides,
-    setOverride,
-    resetOverride,
-    resetAllOverrides,
-  } = useI18n();
+  const { language, source, overrides, setOverride, resetOverride, resetAllOverrides } = useI18n();
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<FilterMode>("all");
   const [copied, setCopied] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
 
   const entries = useMemo(() => Object.entries(flattenMessages(source)), [source]);
+  const editedCount = Object.keys(overrides).length;
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return entries;
-    return entries.filter(
-      ([path, original]) =>
+    return entries.filter(([path, original]) => {
+      if (filter === "edited" && overrides[path] === undefined) return false;
+      if (!needle) return true;
+      return (
         path.toLowerCase().includes(needle) ||
         original.toLowerCase().includes(needle) ||
-        (overrides[path] ?? "").toLowerCase().includes(needle),
-    );
-  }, [entries, overrides, query]);
-
-  const editedCount = Object.keys(overrides).length;
+        (overrides[path] ?? "").toLowerCase().includes(needle)
+      );
+    });
+  }, [entries, filter, overrides, query]);
 
   const handleChange = (path: string, value: string) => {
     setOverride(path, value);
@@ -48,7 +119,7 @@ export function CopyEditorPanel({ onEdited }: Props) {
     try {
       await navigator.clipboard.writeText(exportOverrides(language, overrides));
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopied(false), 1500);
     } catch {
       setCopied(false);
     }
@@ -74,140 +145,118 @@ export function CopyEditorPanel({ onEdited }: Props) {
           ? (parsed as { language?: Language; overrides: Record<string, string> })
           : null;
       if (!payload?.overrides) {
-        setImportError("Invalid file — expected a JSON export from this dashboard.");
+        setImportError("Invalid JSON export.");
         return;
       }
       if (payload.language && payload.language !== language) {
-        setImportError(`This file is for ${payload.language.toUpperCase()}. Switch language first.`);
+        setImportError(`Switch to ${payload.language.toUpperCase()} first.`);
         return;
       }
       importOverrides(language, payload.overrides);
-      onEdited?.();
       window.location.reload();
     } catch {
-      setImportError("Could not read that file.");
+      setImportError("Could not read file.");
     }
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="space-y-2 border-b p-4">
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search by key or text…"
-          aria-label="Search copy"
-          className="h-9"
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="gap-2"
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search…"
+            aria-label="Search copy"
+            className="h-9 border-black/5 bg-white pl-8 shadow-sm"
+          />
+        </div>
+        <Tabs value={filter} onValueChange={(value) => setFilter(value as FilterMode)}>
+          <TabsList className="h-9 bg-white shadow-sm">
+            <TabsTrigger value="all" className="px-2.5 text-xs">
+              All
+            </TabsTrigger>
+            <TabsTrigger value="edited" className="px-2.5 text-xs" disabled={!editedCount}>
+              Edited
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-black/5 bg-white px-2 py-1 shadow-sm">
+        <p className="px-1 text-[0.65rem] text-muted-foreground">
+          Saved in this browser · export to publish
+        </p>
+        <div className="flex items-center">
+          <AdminIconButton
+            label={copied ? "Copied" : "Copy JSON"}
             disabled={!editedCount}
             onClick={handleCopyJson}
           >
-            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-            {copied ? "Copied" : "Copy JSON"}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="gap-2"
-            disabled={!editedCount}
-            onClick={handleDownload}
+            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          </AdminIconButton>
+          <AdminIconButton label="Download" disabled={!editedCount} onClick={handleDownload}>
+            <Download className="size-3.5" />
+          </AdminIconButton>
+          <label
+            className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
+            title="Import"
+            aria-label="Import"
           >
-            <Download className="size-4" />
-            Download
-          </Button>
-          <Button type="button" variant="secondary" size="sm" className="gap-2" asChild>
-            <label>
-              <Upload className="size-4" />
-              Import
-              <input
-                type="file"
-                accept="application/json,.json"
-                className="sr-only"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void handleImport(file);
-                  event.target.value = "";
-                }}
-              />
-            </label>
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="gap-2"
+            <Upload className="size-3.5" />
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) void handleImport(file);
+                event.target.value = "";
+              }}
+            />
+          </label>
+          <AdminIconButton
+            label="Reset all"
             disabled={!editedCount}
             onClick={() => {
               resetAllOverrides();
               onEdited?.();
             }}
           >
-            <RotateCcw className="size-4" />
-            Reset all
-          </Button>
+            <RotateCcw className="size-3.5" />
+          </AdminIconButton>
         </div>
-        {importError ? <p className="text-xs text-destructive">{importError}</p> : null}
-        <p className="text-xs text-muted-foreground">
-          {editedCount} edited · saved in this browser · send the JSON export to your developer
-          to publish for everyone
-        </p>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      {importError ? <p className="text-xs text-destructive">{importError}</p> : null}
+
+      <div className="rounded-xl border border-black/5 bg-white/50 p-1 shadow-sm">
         {filtered.length ? (
-          <ul className="space-y-4">
+          <ul className="divide-y divide-black/5">
             {filtered.map(([path, original]) => {
-              const edited = overrides[path];
-              const value = edited ?? original;
+              const edited = overrides[path] !== undefined;
+              const value = overrides[path] ?? original;
               return (
-                <li key={path} className="space-y-1.5 rounded-lg border bg-card p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <label
-                      htmlFor={`copy-${path}`}
-                      className="truncate font-mono text-[0.7rem] text-muted-foreground"
-                    >
-                      {path}
-                    </label>
-                    {edited !== undefined ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 shrink-0 px-2 text-[0.7rem]"
-                        onClick={() => {
-                          resetOverride(path);
-                          onEdited?.();
-                        }}
-                      >
-                        Revert
-                      </Button>
-                    ) : null}
-                  </div>
-                  <Textarea
-                    id={`copy-${path}`}
+                <li key={path}>
+                  <CopyField
+                    path={path}
                     value={value}
-                    rows={value.length > 70 ? 3 : 1}
-                    className="min-h-0 resize-y text-sm"
-                    onChange={(event) => handleChange(path, event.target.value)}
+                    edited={edited}
+                    onChange={(next) => handleChange(path, next)}
+                    onRevert={() => {
+                      resetOverride(path);
+                      onEdited?.();
+                    }}
                   />
-                  {edited !== undefined ? (
-                    <p className="text-[0.7rem] text-muted-foreground">
-                      Original: <span className="italic">{original}</span>
-                    </p>
-                  ) : null}
                 </li>
               );
             })}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">No text matches “{query}”.</p>
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+            {filter === "edited" ? "No edits yet." : `No match for “${query}”.`}
+          </p>
         )}
       </div>
     </div>

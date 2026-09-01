@@ -6,7 +6,7 @@ import { adminPinRequired, isAdminUnlocked } from "@/lib/admin-auth";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
-    meta: [{ title: "Pezi Admin — Copy dashboard" }],
+    meta: [{ title: "Pezi Admin" }],
   }),
   component: AdminPage,
 });
@@ -22,8 +22,8 @@ function AdminPage() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">
-        Loading admin…
+      <div className="flex min-h-dvh items-center justify-center bg-[#fcf9f5] text-xs text-muted-foreground">
+        …
       </div>
     );
   }
