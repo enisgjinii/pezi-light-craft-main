@@ -57,6 +57,16 @@ async function setInputValue(page, selector, value) {
   );
 }
 
+async function clearCopyDraft(page) {
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith("pezi-copy-draft:") || key.startsWith("pezi-copy-overrides:")) {
+        localStorage.removeItem(key);
+      }
+    }
+  });
+}
+
 async function captureAdmin(browser) {
   await mkdir(OUT_DIR, { recursive: true });
   const shots = {};
@@ -68,9 +78,8 @@ async function captureAdmin(browser) {
 
   const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 2 });
 
-  // Clean slate so screenshots match the shipped French copy.
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
-  await page.evaluate(() => localStorage.removeItem("pezi-copy-overrides:fr"));
+  await clearCopyDraft(page);
 
   await page.goto(ADMIN_URL, { waitUntil: "networkidle", timeout: 60_000 });
   await page.waitForSelector('[aria-label="Search copy"]', { timeout: 30_000 });
@@ -78,45 +87,27 @@ async function captureAdmin(browser) {
 
   await page.screenshot({ path: shot("overview") });
 
+  await setInputValue(page, "#copy-title", "Votre lieu, en lumière — édité");
+  await sleep(800);
+
+  const publishBar = page.locator("section").filter({ hasText: "Publish live" }).first();
+  await publishBar.scrollIntoViewIfNeeded();
+  await sleep(200);
+  await publishBar.screenshot({ path: shot("publish-bar") });
+
   await page.fill('[aria-label="Search copy"]', "title");
   await sleep(400);
   await page.screenshot({ path: shot("search") });
 
-  await setInputValue(page, "#copy-title", "Votre lieu, en lumière — édité");
-  await sleep(600);
   await page.locator("#copy-title").scrollIntoViewIfNeeded();
   await sleep(200);
   await page.screenshot({ path: shot("edited") });
 
-  await page.getByRole("tab", { name: "Edited" }).click();
+  await page.getByRole("tab", { name: "Pending" }).click();
   await sleep(400);
-  await page.screenshot({ path: shot("edited-tab") });
+  await page.screenshot({ path: shot("pending-tab") });
 
   await page.close();
-
-  const site = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-  await site.goto(BASE_URL, { waitUntil: "networkidle", timeout: 60_000 });
-  await site.waitForSelector("aside", { timeout: 30_000 });
-  await sleep(2000);
-
-  const heading = site.locator(".font-semibold.tracking-tight.text-xl").first();
-  await heading.waitFor({ timeout: 10_000 });
-  const box = await heading.boundingBox();
-  if (box) {
-    await site.screenshot({
-      path: shot("site-preview"),
-      clip: {
-        x: Math.max(0, box.x - 40),
-        y: Math.max(0, box.y - 30),
-        width: Math.min(VIEWPORT.width, box.width + 80),
-        height: Math.min(200, box.height + 60),
-      },
-    });
-  } else {
-    await site.screenshot({ path: shot("site-preview"), fullPage: false });
-  }
-
-  await site.close();
   return shots;
 }
 
