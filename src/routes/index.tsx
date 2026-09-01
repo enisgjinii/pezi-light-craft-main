@@ -3,8 +3,6 @@ import { lazy, Suspense, useEffect } from "react";
 import { useArtwork } from "@/lib/configurator/useArtwork";
 import { ConfigPanel } from "@/components/configurator/ConfigPanel";
 import { SceneLightToggle } from "@/components/configurator/SceneLightToggle";
-import { CopyEditor } from "@/components/configurator/CopyEditor";
-import { I18nProvider } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n-context";
 import { reportEmbedHeight } from "@/lib/configurator/embed";
 import { useConfigurator } from "@/store/configurator";
@@ -54,12 +52,7 @@ function SceneFallback() {
 }
 
 function ConfiguratorPage() {
-  return (
-    <I18nProvider>
-      <ConfiguratorPageContent />
-      <CopyEditor />
-    </I18nProvider>
-  );
+  return <ConfiguratorPageContent />;
 }
 
 function ConfiguratorPageContent() {

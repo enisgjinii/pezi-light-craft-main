@@ -100,3 +100,8 @@ export function saveOverrides(language: Language, overrides: CopyOverrides): voi
 export function exportOverrides(language: Language, overrides: CopyOverrides): string {
   return JSON.stringify({ language, overrides }, null, 2);
 }
+
+/** Replaces all saved overrides for a language (used by the admin import action). */
+export function importOverrides(language: Language, overrides: CopyOverrides): void {
+  saveOverrides(language, overrides);
+}
