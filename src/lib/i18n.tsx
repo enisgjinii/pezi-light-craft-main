@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { I18nContext } from "./i18n-context";
+import { applyOverrides, loadOverrides, saveOverrides, type CopyOverrides } from "./i18n-overrides";
 
 export const LANGUAGES = ["fr", "en", "de", "nl", "fr-CH"] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -51,6 +52,9 @@ export type Messages = {
   textSizeDecrease: string;
   textSizeIncrease: string;
   textSizes: { medium: string; large: string; mega: string };
+  logoSize: string;
+  logoSizeDecrease: string;
+  logoSizeIncrease: string;
   artwork: string;
   summary: string;
   design: string;
@@ -176,6 +180,9 @@ const base: Messages = {
   textSizeDecrease: "Réduire le texte",
   textSizeIncrease: "Agrandir le texte",
   textSizes: { medium: "Moyenne", large: "Grande", mega: "MEGA" },
+  logoSize: "Taille du visuel",
+  logoSizeDecrease: "Réduire le visuel",
+  logoSizeIncrease: "Agrandir le visuel",
   artwork: "Votre visuel",
   summary: "Votre configuration",
   design: "Design",
@@ -328,6 +335,9 @@ const translations: Record<Language, Messages> = {
     textSizeDecrease: "Decrease text size",
     textSizeIncrease: "Increase text size",
     textSizes: { medium: "Medium", large: "Large", mega: "MEGA" },
+    logoSize: "Artwork size",
+    logoSizeDecrease: "Decrease artwork size",
+    logoSizeIncrease: "Increase artwork size",
     artwork: "Your artwork",
     summary: "Your configuration",
     design: "Design",
@@ -466,6 +476,9 @@ const translations: Record<Language, Messages> = {
     textSizeDecrease: "Text verkleinern",
     textSizeIncrease: "Text vergrößern",
     textSizes: { medium: "Mittel", large: "Groß", mega: "MEGA" },
+    logoSize: "Motivgröße",
+    logoSizeDecrease: "Motiv verkleinern",
+    logoSizeIncrease: "Motiv vergrößern",
     artwork: "Ihr Motiv",
     summary: "Ihre Konfiguration",
     design: "Design",
@@ -606,6 +619,9 @@ const translations: Record<Language, Messages> = {
     textSizeDecrease: "Tekst verkleinen",
     textSizeIncrease: "Tekst vergroten",
     textSizes: { medium: "Normaal", large: "Groot", mega: "MEGA" },
+    logoSize: "Afbeeldingsgrootte",
+    logoSizeDecrease: "Afbeelding verkleinen",
+    logoSizeIncrease: "Afbeelding vergroten",
     artwork: "Jouw afbeelding",
     summary: "Jouw configuratie",
     design: "Ontwerp",
@@ -695,6 +711,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   // render would make a saved preference disagree with server-rendered markup.
   const [language, setLanguage] = useState<Language>("fr");
   const [storageReady, setStorageReady] = useState(false);
+  const [overrides, setOverrides] = useState<CopyOverrides>({});
   useEffect(() => {
     const stored = window.localStorage.getItem("pezi-language");
     if (LANGUAGES.includes(stored as Language)) setLanguage(stored as Language);
@@ -706,6 +723,46 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = language === "fr-CH" ? "fr-CH" : language;
   }, [language]);
-  const value = useMemo(() => ({ language, setLanguage, t: translations[language] }), [language]);
+
+  // Copy edits are per language and, like the language itself, are only read
+  // once the client has mounted so server and first client render agree.
+  useEffect(() => {
+    if (!storageReady) return;
+    setOverrides(loadOverrides(language));
+  }, [language, storageReady]);
+
+  const commitOverrides = (next: CopyOverrides) => {
+    setOverrides(next);
+    saveOverrides(language, next);
+  };
+
+  const setOverride = (path: string, value: string) =>
+    commitOverrides({ ...overrides, [path]: value });
+
+  const resetOverride = (path: string) => {
+    const { [path]: removed, ...rest } = overrides;
+    if (removed === undefined) return;
+    commitOverrides(rest);
+  };
+
+  const resetAllOverrides = () => commitOverrides({});
+
+  const source = translations[language];
+  const value = useMemo(
+    () => ({
+      language,
+      setLanguage,
+      t: applyOverrides(source, overrides),
+      source,
+      overrides,
+      setOverride,
+      resetOverride,
+      resetAllOverrides,
+    }),
+    // setOverride and friends close over the current overrides, which is
+    // already a dependency; re-creating them each render is intentional.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [language, source, overrides],
+  );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

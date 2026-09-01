@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ARTWORK_LIMITS } from "@/config/product";
 import { useConfigurator } from "@/store/configurator";
 import { sanitizeFilename, validateImageResolution, validateUpload } from "./upload";
 
@@ -107,6 +108,7 @@ export function useArtwork() {
           reference: null,
           status: "error",
           error: validation.code ?? "unsupported",
+          scale: ARTWORK_LIMITS.defaultScale,
         });
         dropImage(panelId);
         return;
@@ -122,6 +124,8 @@ export function useArtwork() {
         previewUrl: null,
         reference: null,
         status: "reading",
+        // A replacement file has its own proportions, so the zoom starts over.
+        scale: ARTWORK_LIMITS.defaultScale,
       });
 
       try {

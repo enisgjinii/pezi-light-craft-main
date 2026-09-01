@@ -110,9 +110,21 @@ describe("layout fitting", () => {
     expect(france.boxHeight).toBe(franceLayout.printable.h);
     expect(france.boxWidth * france.boxHeight).toBeLessThan(canvasWidth * canvasHeight);
 
+    // Artwork drops the country frame, so the face opens up to a wider
+    // printable area — and lettering then takes the lower 30% of that.
     const germanyS35 = printableTextBox("s35", "germany", false);
     const artworkBox = printableTextBox("s35", "germany", true);
-    expect(artworkBox.boxHeight).toBeCloseTo(germanyS35.boxHeight * 0.3, 5);
+    const artworkHeight = Math.round(canvasWidth / SIZES.s35.aspect);
+    const artworkLayout = getSignFaceLayout(
+      canvasWidth,
+      artworkHeight,
+      COUNTRY_THEMES.germany,
+      true,
+    );
+    expect(artworkLayout.border).toBeNull();
+    expect(artworkBox.boxWidth).toBe(artworkLayout.printable.w);
+    expect(artworkBox.boxHeight).toBeCloseTo(artworkLayout.printable.h * 0.3, 5);
+    expect(artworkBox.boxWidth).toBeGreaterThan(germanyS35.boxWidth);
 
     const scene = getSignDimensions(SIZES.s25);
     expect(france.boxWidth / france.boxHeight).not.toBeCloseTo(
@@ -242,6 +254,7 @@ describe("cart payload", () => {
       previewUrl: null,
       reference,
       status: "ready" as const,
+      scale: 1,
     });
 
     const payload = buildCartPayload({
@@ -502,6 +515,7 @@ describe("checkout validity", () => {
           previewUrl: null,
           reference: null,
           status: "uploading",
+          scale: 1,
         },
       },
       pricingAvailable: true,
@@ -525,6 +539,7 @@ describe("checkout validity", () => {
           previewUrl: null,
           reference: null,
           status: "error",
+          scale: 1,
         },
       },
       pricingAvailable: true,

@@ -5,6 +5,7 @@ import { EMISSIVE_MASK_COLORS, hexLuminance } from "./lampLighting";
 import { layoutText, SIGN_LINE_HEIGHT_RATIO, signTextFont } from "./textLayout";
 import {
   ARTWORK_TEXT_HEIGHT_RATIO,
+  MIN_TEXT_HEIGHT_RATIO,
   SIGN_FACE_TEXTURE_WIDTH,
   getSignFaceLayout,
   type SignFaceLayout,
@@ -19,6 +20,8 @@ export interface SignTextureOptions {
   fontScale: number;
   aspect: number;
   artwork: HTMLImageElement | null;
+  /** Customer zoom, relative to the contain-fit size. Defaults to 1. */
+  artworkScale?: number;
 }
 
 function strokeRoundRect(
@@ -76,7 +79,7 @@ function paintFaceBorder(
  */
 export function drawSignFace(
   canvas: HTMLCanvasElement,
-  { theme, text, fontScale, aspect, artwork }: SignTextureOptions,
+  { theme, text, fontScale, aspect, artwork, artworkScale = 1 }: SignTextureOptions,
 ): void {
   const width = SIGN_FACE_TEXTURE_WIDTH;
   const height = Math.round(SIGN_FACE_TEXTURE_WIDTH / aspect);
@@ -91,31 +94,49 @@ export function drawSignFace(
   ctx.fillStyle = theme.face;
   ctx.fillRect(0, 0, width, height);
 
-  const layout = getSignFaceLayout(width, height, theme);
+  const hasArtwork = Boolean(artwork && artwork.width > 0);
+  const layout = getSignFaceLayout(width, height, theme, hasArtwork);
   const { x: areaX, y: areaY, w: areaW, h: areaH } = layout.printable;
 
-  if (layout.border) {
-    paintFaceBorder(ctx, width, height, layout.border);
-  } else {
-    const pad = width * 0.045;
-    ctx.strokeStyle = theme.accent;
-    ctx.lineWidth = width * 0.012;
-    ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
-  }
-
-  if (artwork && artwork.width > 0) {
-    const scale = Math.min(areaW / artwork.width, areaH / artwork.height);
-    const w = artwork.width * scale;
-    const h = artwork.height * scale;
-    ctx.drawImage(artwork, areaX + (areaW - w) / 2, areaY + (areaH - h) / 2, w, h);
+  // A customer logo owns the face: no country ring and no accent keyline
+  // around it, so the artwork is never boxed in by a red or black outline.
+  if (!hasArtwork) {
+    if (layout.border) {
+      paintFaceBorder(ctx, width, height, layout.border);
+    } else {
+      const pad = width * 0.045;
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = width * 0.012;
+      ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+    }
   }
 
   const trimmed = text.trim();
+
+  // Artwork is top-aligned and the lettering takes whatever is left underneath,
+  // so the two can never print on top of each other. With no lettering the
+  // artwork gets the whole printable area.
+  let artworkBottom = areaY;
+  if (artwork && artwork.width > 0) {
+    const bandH = trimmed ? areaH * (1 - ARTWORK_TEXT_HEIGHT_RATIO) : areaH;
+    const contain = Math.min(areaW / artwork.width, bandH / artwork.height);
+    // Zoom may grow the artwork past its default band, but never so far that
+    // the lettering loses its minimum strip or the print leaves the face.
+    const maxH = trimmed ? areaH * (1 - MIN_TEXT_HEIGHT_RATIO) : areaH;
+    const cap = Math.min(areaW / artwork.width, maxH / artwork.height);
+    const zoom = Number.isFinite(artworkScale) ? Math.max(0, artworkScale) : 1;
+    const scale = Math.min(contain * zoom, cap);
+
+    const w = artwork.width * scale;
+    const h = artwork.height * scale;
+    ctx.drawImage(artwork, areaX + (areaW - w) / 2, areaY, w, h);
+    artworkBottom = areaY + h;
+  }
+
   if (!trimmed) return;
 
-  // Text occupies the lower portion when artwork is present, otherwise the box.
-  const textBoxH = artwork ? areaH * ARTWORK_TEXT_HEIGHT_RATIO : areaH;
-  const textBoxY = artwork ? areaY + areaH - textBoxH : areaY;
+  const textBoxY = artworkBottom;
+  const textBoxH = Math.max(1, areaY + areaH - artworkBottom);
 
   const { lines, fontSize } = layoutText({
     text,
@@ -209,7 +230,15 @@ export interface SignFaceMaps {
   emissiveMask: THREE.CanvasTexture;
 }
 
-/** Albedo graphics plus a luminance mask so only the diffuser glows. */
+/**
+ * Albedo graphics plus a luminance mask so only the diffuser glows.
+ *
+ * The mask keeps the customer artwork. An earlier version passed `artwork: null`
+ * here, which meant switching the lamp on swapped in a mask with no logo in it:
+ * the uploaded design was washed out by the bare glow and appeared to vanish.
+ * Drawing the artwork into the mask is also what the real product does — the
+ * print is backlit, so its light areas pass light and its dark areas block it.
+ */
 export function createSignMaps(options: SignTextureOptions): SignFaceMaps {
   const albedoCanvas = document.createElement("canvas");
   drawSignFace(albedoCanvas, options);
@@ -217,7 +246,6 @@ export function createSignMaps(options: SignTextureOptions): SignFaceMaps {
   drawSignFace(maskCanvas, {
     ...options,
     theme: toEmissiveMaskTheme(options.theme),
-    artwork: null,
   });
   return {
     albedo: textureFromCanvas(albedoCanvas),

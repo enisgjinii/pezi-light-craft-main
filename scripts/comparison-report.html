@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pezi Lightbox Configurator — What changed</title>
+    <style>
+      @page { size: A4; }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        color: #1c1917;
+        font-size: 10.5pt;
+        line-height: 1.55;
+        -webkit-print-color-adjust: exact;
+      }
+
+      h1 { font-size: 23pt; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.02em; }
+      h2 { font-size: 14pt; margin: 0 0 4px; letter-spacing: -0.01em; }
+      p { margin: 0 0 10px; }
+
+      .eyebrow {
+        font-size: 8pt;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #c47a45;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      .lede { font-size: 11.5pt; color: #44403c; max-width: 44em; }
+
+      .cover {
+        border-bottom: 3px solid #1c1917;
+        padding-bottom: 18px;
+        margin-bottom: 22px;
+      }
+
+      .meta { font-size: 9pt; color: #78716c; margin-top: 14px; }
+
+      /* Each fix starts on its own page so a pair is never split. */
+      .item { page-break-inside: avoid; break-inside: avoid; margin-bottom: 26px; }
+      .item.new-page { page-break-before: always; break-before: page; }
+
+      .badge {
+        display: inline-block;
+        background: #1c1917;
+        color: #fff;
+        font-size: 8pt;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        padding: 3px 9px;
+        border-radius: 999px;
+        margin-bottom: 8px;
+      }
+
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-top: 12px;
+      }
+
+      .shot { border: 1px solid #e7e5e4; border-radius: 8px; overflow: hidden; background: #fafaf9; }
+      .shot img { display: block; width: 100%; }
+
+      .shot-label {
+        font-size: 8pt;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 7px 10px;
+        border-bottom: 1px solid #e7e5e4;
+      }
+
+      .before .shot-label { background: #fef2f2; color: #b91c1c; }
+      .after .shot-label { background: #f0fdf4; color: #15803d; }
+
+      .caption { font-size: 8.5pt; color: #78716c; padding: 7px 10px; border-top: 1px solid #e7e5e4; }
+
+      .note {
+        background: #fafaf9;
+        border-left: 3px solid #c47a45;
+        padding: 10px 14px;
+        margin: 14px 0 0;
+        font-size: 10pt;
+      }
+
+      .summary-list { margin: 0; padding: 0; list-style: none; }
+
+      .summary-list li {
+        padding: 9px 0;
+        border-bottom: 1px solid #e7e5e4;
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        gap: 10px;
+      }
+
+      .summary-list .n { font-weight: 700; color: #c47a45; }
+
+      footer {
+        margin-top: 26px;
+        padding-top: 12px;
+        border-top: 1px solid #e7e5e4;
+        font-size: 8.5pt;
+        color: #78716c;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="cover">
+      <div class="eyebrow">Pezi · Lightbox Studio</div>
+      <h1>Configurator update</h1>
+      <p class="lede">
+        A summary of the four changes made to the lightbox configurator, with
+        before-and-after views of each one. "Before" is the version currently
+        online; "after" is the updated version, ready to publish.
+      </p>
+      <div class="meta">Prepared for the client · Screenshots captured from both versions under identical conditions.</div>
+    </section>
+
+    <section class="item">
+      <h2>What was changed</h2>
+      <ul class="summary-list">
+        <li><span class="n">1</span><span><strong>The uploaded design no longer disappears when the light is switched on.</strong> Previously the logo vanished as soon as the lamp was lit.</span></li>
+        <li><span class="n">2</span><span><strong>The red outline around uploaded designs has been removed.</strong> Your artwork now uses the full face of the sign.</span></li>
+        <li><span class="n">3</span><span><strong>Uploaded designs can now be resized.</strong> A new size control lets you enlarge or reduce the logo on the sign.</span></li>
+        <li><span class="n">4</span><span><strong>Text can now be made considerably larger.</strong> The size slider was previously limited well below what the product supports.</span></li>
+      </ul>
+      <div class="note">
+        A fifth change is not visible in these screenshots: the wording of the
+        site can now be edited directly in the page, so text and grammar
+        corrections no longer require a developer.
+      </div>
+    </section>
+
+    <section class="item new-page">
+      <div class="badge">FIX 1 &amp; 2</div>
+      <h2>The design stays visible when the light is on — and the red outline is gone</h2>
+      <p>
+        The same logo was uploaded to the same lamp on both versions. On the left,
+        the design sits inside a red frame that boxes it in and shrinks it. On the
+        right, the frame is gone and the design uses the full face of the sign.
+      </p>
+      <div class="pair">
+        <div class="shot before">
+          <div class="shot-label">Before — light off</div>
+          <img src="{{before_logo-light-off}}" alt="Before, light off" />
+          <div class="caption">The uploaded design is framed by a red outline and confined to a small area.</div>
+        </div>
+        <div class="shot after">
+          <div class="shot-label">After — light off</div>
+          <img src="{{after_logo-light-off}}" alt="After, light off" />
+          <div class="caption">No outline. The design fills the sign face.</div>
+        </div>
+      </div>
+      <div class="pair">
+        <div class="shot before">
+          <div class="shot-label">Before — light on</div>
+          <img src="{{before_logo-light-on}}" alt="Before, light on" />
+          <div class="caption">Switching the light on made the uploaded design disappear.</div>
+        </div>
+        <div class="shot after">
+          <div class="shot-label">After — light on</div>
+          <img src="{{after_logo-light-on}}" alt="After, light on" />
+          <div class="caption">The design stays visible and is lit from behind, as the real product would be.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="item new-page">
+      <div class="badge">FIX 3</div>
+      <h2>Uploaded designs can now be resized</h2>
+      <p>
+        The upload panel now includes a size control for the uploaded file, so the
+        design can be enlarged or reduced on the sign rather than being locked to
+        one fixed size.
+      </p>
+      <div class="pair">
+        <div class="shot before">
+          <div class="shot-label">Before</div>
+          <img src="{{before_upload-panel}}" alt="Before, upload panel" />
+          <div class="caption">Upload the file, and nothing more — no way to adjust its size.</div>
+        </div>
+        <div class="shot after">
+          <div class="shot-label">After</div>
+          <img src="{{after_upload-panel}}" alt="After, upload panel" />
+          <div class="caption">A new "Taille du visuel" control adjusts the design from 50% to 200%.</div>
+        </div>
+      </div>
+      <div class="note">
+        The design always stays centred, keeps its proportions, never extends
+        beyond the edges of the sign, and no longer prints on top of the text.
+      </div>
+    </section>
+
+    <section class="item">
+      <div class="badge">FIX 4</div>
+      <h2>Text can be made much larger</h2>
+      <p>
+        Both images below show the same text at the same setting. On the left the
+        slider is already pushed to its far end — that was the maximum the
+        interface allowed. On the right the same setting sits well below the new
+        maximum, so there is now a large amount of room to enlarge the text.
+      </p>
+      <div class="pair">
+        <div class="shot before">
+          <div class="shot-label">Before</div>
+          <img src="{{before_text-size}}" alt="Before, text size control" />
+          <div class="caption">Already at the maximum — the text could not be made any bigger.</div>
+        </div>
+        <div class="shot after">
+          <div class="shot-label">After</div>
+          <img src="{{after_text-size}}" alt="After, text size control" />
+          <div class="caption">The same setting, with considerable room left to enlarge.</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Pezi — Lightbox Studio · Configurator update · Designed and made in the Gulf of Saint-Tropez.
+    </footer>
+  </body>
+</html>

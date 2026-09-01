@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
-import { UPLOAD_LIMITS } from "@/config/product";
+import { ARTWORK_LIMITS, UPLOAD_LIMITS } from "@/config/product";
 import { formatBytes, logoSurchargeEurForSize } from "@/lib/configurator/upload";
 import type { SizeId } from "@/config/sizes";
 import type { UploadedArtwork } from "@/store/configurator";
@@ -17,10 +19,12 @@ interface Props {
   fieldId: string;
   onFile: (file: File) => void;
   onClear: () => void;
+  onScaleChange: (scale: number) => void;
 }
 
-export function UploadField({ artwork, size, fieldId, onFile, onClear }: Props) {
+export function UploadField({ artwork, size, fieldId, onFile, onClear, onScaleChange }: Props) {
   const { t } = useI18n();
+  const scale = artwork?.scale ?? ARTWORK_LIMITS.defaultScale;
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const busy = artwork?.status === "reading" || artwork?.status === "uploading";
@@ -139,6 +143,53 @@ export function UploadField({ artwork, size, fieldId, onFile, onClear }: Props) 
           </CardContent>
         )}
       </Card>
+
+      {/* Tied to the preview, not the upload status: a file whose server
+          hand-off failed is still drawn on the sign and stays scalable. */}
+      {artwork?.previewUrl ? (
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold">{t.logoSize}</p>
+            <span className="text-[0.7rem] tabular-nums text-muted-foreground">
+              {Math.round(scale * 100)}%
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-8 shrink-0"
+              aria-label={t.logoSizeDecrease}
+              disabled={scale <= ARTWORK_LIMITS.minScale}
+              onClick={() => onScaleChange(scale - ARTWORK_LIMITS.step)}
+            >
+              <Minus />
+            </Button>
+            <Slider
+              min={ARTWORK_LIMITS.minScale}
+              max={ARTWORK_LIMITS.maxScale}
+              step={ARTWORK_LIMITS.step}
+              value={[scale]}
+              onValueChange={([value]) => {
+                if (value != null) onScaleChange(value);
+              }}
+              aria-label={t.logoSize}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-8 shrink-0"
+              aria-label={t.logoSizeIncrease}
+              disabled={scale >= ARTWORK_LIMITS.maxScale}
+              onClick={() => onScaleChange(scale + ARTWORK_LIMITS.step)}
+            >
+              <Plus />
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

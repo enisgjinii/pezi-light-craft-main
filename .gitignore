@@ -28,6 +28,9 @@ dist-ssr
 .dev.vars
 .vercel
 
+# Generated before/after comparison screenshots and PDF
+comparison-output
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

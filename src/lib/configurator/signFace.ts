@@ -17,6 +17,12 @@ export const SIGN_FACE_TEXTURE_WIDTH = 1024;
  */
 export const ARTWORK_TEXT_HEIGHT_RATIO = 0.3;
 
+/**
+ * Floor on the lettering strip once the customer zooms their artwork up.
+ * Artwork growth stops here rather than squeezing the text to nothing.
+ */
+export const MIN_TEXT_HEIGHT_RATIO = 0.18;
+
 export interface SignFaceLayout {
   printable: { x: number; y: number; w: number; h: number };
   border: {
@@ -28,15 +34,39 @@ export interface SignFaceLayout {
 }
 
 /**
+ * Inset applied to the printable area when a customer logo replaces the
+ * country frame. Small on purpose: the artwork is the graphic at that point,
+ * so it gets nearly the whole face.
+ */
+const ARTWORK_FACE_PAD_RATIO = 0.035;
+
+/**
  * Printable area and optional EB10-style inset band.
  * Thickness is keyed to the shorter canvas edge so 25 / 35 / 120 cm stay proportional.
  * France proportions live on the theme (`faceBorderLayout`); all countries use inset bands.
+ *
+ * A customer logo takes the face over completely: the country frame (France's
+ * red ring, the black rings on DE / CH / ES) is dropped so it cannot outline
+ * the uploaded artwork, and the printable area grows to the full face.
  */
 export function getSignFaceLayout(
   width: number,
   height: number,
   theme: Pick<CountryTheme, "faceBorder" | "faceBorderLayout">,
+  hasArtwork = false,
 ): SignFaceLayout {
+  if (hasArtwork) {
+    const pad = Math.min(width, height) * ARTWORK_FACE_PAD_RATIO;
+    return {
+      printable: {
+        x: pad,
+        y: pad,
+        w: Math.max(1, width - pad * 2),
+        h: Math.max(1, height - pad * 2),
+      },
+      border: null,
+    };
+  }
   if (theme.faceBorder) {
     const minDim = Math.min(width, height);
     const proportions: FaceBorderLayout = theme.faceBorderLayout ?? FRANCE_FACE_BORDER_LAYOUT;
@@ -71,7 +101,7 @@ export function printableTextBox(
   const theme = getCountryTheme(country);
   const width = SIGN_FACE_TEXTURE_WIDTH;
   const height = Math.max(1, Math.round(width / option.aspect));
-  const layout = getSignFaceLayout(width, height, theme);
+  const layout = getSignFaceLayout(width, height, theme, hasArtwork);
   return {
     boxWidth: layout.printable.w,
     boxHeight: hasArtwork ? layout.printable.h * ARTWORK_TEXT_HEIGHT_RATIO : layout.printable.h,

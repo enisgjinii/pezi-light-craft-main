@@ -27,7 +27,7 @@ const SIZE_FORMAT: Record<SizeId, "medium" | "large" | "mega"> = {
   s120: "mega",
 };
 
-const FONT_UI_MAX = 1;
+const FONT_UI_MAX = TEXT_LIMITS.maxFontScale;
 
 interface Props {
   panel: ConfiguratorPanel;
@@ -53,6 +53,7 @@ export function StackPanelCard({
   const removePanel = useConfigurator((s) => s.removePanel);
   const movePanel = useConfigurator((s) => s.movePanel);
   const canMovePanel = useConfigurator((s) => s.canMovePanel);
+  const setPanelArtworkScale = useConfigurator((s) => s.setPanelArtworkScale);
   const sizeOption = SIZES[panel.size];
   const logoAllowed = isLogoUploadSize(panel.size);
   const overflow = panelPreviewTextLayout(panel, hasActiveArtwork(artwork)).overflow;
@@ -226,6 +227,7 @@ export function StackPanelCard({
             fieldId={`cfg-artwork-${panel.id}`}
             onFile={onFile}
             onClear={onClearFile}
+            onScaleChange={(scale) => setPanelArtworkScale(panel.id, scale)}
           />
         ) : (
           <p className="text-xs text-muted-foreground">{t.logoUploadSizesOnly}</p>

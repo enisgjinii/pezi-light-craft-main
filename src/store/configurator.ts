@@ -1,5 +1,11 @@
 import { create } from "zustand";
-import { DEFAULTS, TEXT_LIMITS, type EnvironmentMode, type PowerType } from "@/config/product";
+import {
+  ARTWORK_LIMITS,
+  DEFAULTS,
+  TEXT_LIMITS,
+  type EnvironmentMode,
+  type PowerType,
+} from "@/config/product";
 import type { CountryId } from "@/config/countryThemes";
 import { type SizeId } from "@/config/sizes";
 import { DEFAULT_INSPIRATION_ID, getInspiration, type InspirationId } from "@/config/inspirations";
@@ -25,6 +31,8 @@ export interface UploadedArtwork {
   reference: string | null;
   status: "idle" | "reading" | "uploading" | "ready" | "error";
   error?: string;
+  /** Customer zoom on the sign face, relative to the contain-fit size. */
+  scale: number;
 }
 
 export interface ConfiguratorPanel {
@@ -82,6 +90,7 @@ export interface ConfiguratorState {
   setFontScale: (v: number) => void;
   setPanelArtwork: (panelId: string, v: UploadedArtwork | null) => void;
   patchPanelArtwork: (panelId: string, v: Partial<UploadedArtwork>) => void;
+  setPanelArtworkScale: (panelId: string, v: number) => void;
   setPrice: (v: ConfiguratorState["price"]) => void;
   updatePanel: (id: string, patch: Partial<Omit<ConfiguratorPanel, "id">>) => void;
   addPanel: () => void;
@@ -181,6 +190,15 @@ export const useConfigurator = create<ConfiguratorState>((set, get) => ({
     const next = { ...current, ...patch };
     if (current.previewUrl && current.previewUrl !== next.previewUrl) revoke(current);
     set({ artworkByPanel: { ...get().artworkByPanel, [panelId]: next } });
+  },
+  setPanelArtworkScale: (panelId, scale) => {
+    const current = get().artworkByPanel[panelId];
+    if (!current) return;
+    const clamped = Math.min(ARTWORK_LIMITS.maxScale, Math.max(ARTWORK_LIMITS.minScale, scale));
+    if (clamped === current.scale) return;
+    set({
+      artworkByPanel: { ...get().artworkByPanel, [panelId]: { ...current, scale: clamped } },
+    });
   },
   setPrice: (price) => set({ price }),
   updatePanel: (id, patch) =>

@@ -14,8 +14,8 @@ import {
 } from "@/lib/configurator/lampLighting";
 import { SIZES, getSignDimensions, type SizeId } from "@/config/sizes";
 import { createSignMaps } from "@/lib/configurator/signTexture";
-import type { PowerType } from "@/config/product";
-import type { ConfiguratorPanel } from "@/store/configurator";
+import { ARTWORK_LIMITS, type PowerType } from "@/config/product";
+import { useConfigurator, type ConfiguratorPanel } from "@/store/configurator";
 import { getStackLayout } from "./lightboxLayout";
 import { BasePowerSupply } from "./PowerSupply";
 import { stackBasePowerIndex } from "@/lib/configurator/powerSupply";
@@ -98,12 +98,16 @@ export function LightboxModel({
   animationRevision,
   advancedLighting,
 }: Props) {
+  // Zoom lives on the stored upload record, not on the decoded image element.
+  const uploads = useConfigurator((s) => s.artworkByPanel);
+  const artworkScale = (panelId: string) => uploads[panelId]?.scale ?? ARTWORK_LIMITS.defaultScale;
+
   const textureSignature = panels
     .map(
       (panel) =>
         `${panel.id}|${panel.country}|${panel.size}|${panel.customText}|${panel.fontScale}|${
           artworkByPanel[panel.id]?.src ?? ""
-        }`,
+        }|${artworkScale(panel.id)}`,
     )
     .join("||");
   const textures = useMemo(
@@ -122,6 +126,7 @@ export function LightboxModel({
             fontScale: panel.fontScale,
             aspect: option.aspect,
             artwork: artworkByPanel[panel.id] ?? null,
+            artworkScale: artworkScale(panel.id),
           }),
         };
       }),

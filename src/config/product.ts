@@ -36,16 +36,23 @@ export const TEXT_LIMITS = {
   defaultFontScale: 1,
 };
 
+/**
+ * How far the customer may scale their logo relative to the contain-fit size.
+ * 1 is the largest size that fits the printable area whole; above that the
+ * artwork is allowed to bleed towards the face edges.
+ */
+export const ARTWORK_LIMITS = {
+  minScale: 0.5,
+  maxScale: 2,
+  defaultScale: 1,
+  step: 0.05,
+};
+
 export const UPLOAD_LIMITS = {
   maxBytes: 20 * 1024 * 1024,
   /** Raster images must meet this on the longest side (PNG/JPG). SVG/PDF are exempt. */
   minLongestSidePx: 1500,
-  acceptedMime: [
-    "image/jpeg",
-    "image/png",
-    "image/svg+xml",
-    "application/pdf",
-  ] as const,
+  acceptedMime: ["image/jpeg", "image/png", "image/svg+xml", "application/pdf"] as const,
   acceptedExtensions: [".jpg", ".jpeg", ".png", ".svg", ".pdf"] as const,
 };
 
