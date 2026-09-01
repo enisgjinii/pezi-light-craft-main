@@ -33,7 +33,7 @@ final class Pezi_Configurator_REST
         if ($origin && Pezi_Configurator_Settings::origin_allowed($origin)) {
             header('Access-Control-Allow-Origin: ' . $origin);
             header('Vary: Origin');
-            header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+            header('Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS');
             header('Access-Control-Allow-Headers: Authorization, Content-Type');
             header('Access-Control-Max-Age: 600');
         }
@@ -71,6 +71,27 @@ final class Pezi_Configurator_REST
                 'methods'             => 'POST',
                 'callback'            => array(__CLASS__, 'cart_add'),
                 'permission_callback' => array(__CLASS__, 'authorized'),
+            )
+        );
+        register_rest_route(
+            self::NS,
+            '/copy',
+            array(
+                array(
+                    'methods'             => 'GET',
+                    'callback'            => array(__CLASS__, 'copy_get'),
+                    'permission_callback' => array(__CLASS__, 'public_ok'),
+                ),
+                array(
+                    'methods'             => 'POST',
+                    'callback'            => array(__CLASS__, 'copy_publish'),
+                    'permission_callback' => array(__CLASS__, 'authorized'),
+                ),
+                array(
+                    'methods'             => 'DELETE',
+                    'callback'            => array(__CLASS__, 'copy_revert'),
+                    'permission_callback' => array(__CLASS__, 'authorized'),
+                ),
             )
         );
     }
@@ -175,6 +196,69 @@ final class Pezi_Configurator_REST
                 'message'    => __('Configuration saved. Opening your cart…', 'pezi-configurator'),
             )
         );
+    }
+
+    public static function copy_get()
+    {
+        $bundle = Pezi_Configurator_Copy::bundle();
+        return rest_ensure_response(
+            array(
+                'ok'        => true,
+                'version'   => $bundle['version'],
+                'updatedAt' => $bundle['updated_at'],
+                'updatedBy' => $bundle['updated_by'],
+                'languages' => $bundle['languages'],
+            )
+        );
+    }
+
+    public static function copy_publish(WP_REST_Request $request)
+    {
+        $limited = self::rate_limit('copy_publish', 60);
+        if (is_wp_error($limited)) {
+            return $limited;
+        }
+
+        $payload = $request->get_json_params();
+        if (! is_array($payload)) {
+            return new WP_Error('pezi_copy_invalid', __('Invalid copy payload.', 'pezi-configurator'), array('status' => 400));
+        }
+
+        $language = isset($payload['language']) ? (string) $payload['language'] : '';
+        $overrides = isset($payload['overrides']) ? $payload['overrides'] : null;
+        $expected  = isset($payload['expectedVersion']) ? absint($payload['expectedVersion']) : null;
+
+        if (! is_array($overrides)) {
+            return new WP_Error('pezi_copy_invalid', __('Invalid copy payload.', 'pezi-configurator'), array('status' => 400));
+        }
+
+        $result = Pezi_Configurator_Copy::publish_language($language, $overrides, $expected);
+        if (is_wp_error($result)) {
+            return $result;
+        }
+        return rest_ensure_response($result);
+    }
+
+    public static function copy_revert(WP_REST_Request $request)
+    {
+        $limited = self::rate_limit('copy_revert', 20);
+        if (is_wp_error($limited)) {
+            return $limited;
+        }
+
+        $payload = $request->get_json_params();
+        if (! is_array($payload)) {
+            $payload = array();
+        }
+
+        $language = isset($payload['language']) ? (string) $payload['language'] : null;
+        $expected = isset($payload['expectedVersion']) ? absint($payload['expectedVersion']) : null;
+
+        $result = Pezi_Configurator_Copy::revert($language, $expected);
+        if (is_wp_error($result)) {
+            return $result;
+        }
+        return rest_ensure_response($result);
     }
 
     private static function rate_limit($bucket, $max_per_hour)

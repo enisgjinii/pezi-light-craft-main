@@ -119,7 +119,9 @@ PEZI Configurator → Vercel Server → secure request → WordPress PEZI REST A
 | --- | --- | --- | --- |
 | GET | `/wp-json/pezi/v1/session` | public | `{ ok, cartUrl }` only — no nonce, no tokens |
 | POST | `/wp-json/pezi/v1/artwork` | Bearer `PEZI_PLUGIN_SECRET` | `{ ok, reference, filename }` |
-| POST | `/wp-json/pezi/v1/cart/add` | Bearer `PEZI_PLUGIN_SECRET` | `{ ok, restoreUrl, cartUrl }` |
+| GET | `/wp-json/pezi/v1/copy` | public | `{ ok, version, updatedAt, languages }` — live copy overrides |
+| POST | `/wp-json/pezi/v1/copy` | Bearer `PEZI_PLUGIN_SECRET` | Publish language overrides from admin |
+| DELETE | `/wp-json/pezi/v1/copy` | Bearer `PEZI_PLUGIN_SECRET` | Revert one language or all published copy |
 
 ## Troubleshooting
 

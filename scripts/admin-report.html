@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pezi — Copy admin guide</title>
+    <style>
+      @page { size: A4; }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+        color: #1c1917;
+        font-size: 10.5pt;
+        line-height: 1.55;
+        -webkit-print-color-adjust: exact;
+      }
+
+      h1 { font-size: 22pt; line-height: 1.15; margin: 0 0 6px; letter-spacing: -0.02em; }
+      h2 { font-size: 13pt; margin: 0 0 6px; letter-spacing: -0.01em; }
+      p { margin: 0 0 10px; }
+
+      .eyebrow {
+        font-size: 8pt;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #c47a45;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+
+      .lede { font-size: 11pt; color: #44403c; max-width: 44em; }
+
+      .cover {
+        border-bottom: 3px solid #1c1917;
+        padding-bottom: 18px;
+        margin-bottom: 22px;
+      }
+
+      .meta { font-size: 9pt; color: #78716c; margin-top: 12px; }
+
+      .section { page-break-inside: avoid; break-inside: avoid; margin-bottom: 22px; }
+      .section.new-page { page-break-before: always; break-before: page; }
+
+      .steps { margin: 0; padding: 0; list-style: none; }
+
+      .steps li {
+        padding: 10px 0;
+        border-bottom: 1px solid #e7e5e4;
+        display: grid;
+        grid-template-columns: 26px 1fr;
+        gap: 10px;
+      }
+
+      .steps .n { font-weight: 700; color: #c47a45; font-size: 11pt; }
+
+      .url {
+        display: inline-block;
+        margin: 4px 0 10px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: #fafaf9;
+        border: 1px solid #e7e5e4;
+        font-family: ui-monospace, monospace;
+        font-size: 9.5pt;
+      }
+
+      .shot {
+        border: 1px solid #e7e5e4;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #fafaf9;
+        margin-top: 12px;
+      }
+
+      .shot img { display: block; width: 100%; }
+
+      .shot-label {
+        font-size: 8pt;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 7px 10px;
+        background: #fff;
+        border-bottom: 1px solid #e7e5e4;
+        color: #78716c;
+      }
+
+      .caption { font-size: 8.5pt; color: #78716c; padding: 8px 10px; border-top: 1px solid #e7e5e4; }
+
+      .note {
+        background: #fafaf9;
+        border-left: 3px solid #c47a45;
+        padding: 10px 14px;
+        margin: 12px 0 0;
+        font-size: 9.5pt;
+      }
+
+      .login-mock {
+        max-width: 220px;
+        margin: 14px auto 0;
+        padding: 20px 16px;
+        border-radius: 12px;
+        border: 1px solid #e7e5e4;
+        background: #fcf9f5;
+        text-align: center;
+      }
+
+      .login-mock .brand {
+        font-size: 9pt;
+        letter-spacing: 0.18em;
+        color: #c47a45;
+        font-weight: 700;
+        text-transform: lowercase;
+      }
+
+      .login-mock .pin {
+        margin-top: 12px;
+        height: 36px;
+        border-radius: 8px;
+        border: 1px solid #e7e5e4;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #a8a29e;
+        font-size: 9pt;
+      }
+
+      .login-mock .btn {
+        margin-top: 10px;
+        height: 36px;
+        border-radius: 8px;
+        background: #1c1917;
+        color: #fff;
+        font-size: 9pt;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      footer {
+        margin-top: 24px;
+        padding-top: 12px;
+        border-top: 1px solid #e7e5e4;
+        font-size: 8.5pt;
+        color: #78716c;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="cover">
+      <div class="eyebrow">Pezi · Lightbox Studio</div>
+      <h1>Copy admin — user guide</h1>
+      <p class="lede">
+        A simple dashboard for editing the wording on the configurator — fix French
+        grammar, adjust labels, and preview changes — without touching code or a database.
+        Edits are saved in your browser until you export them for publishing.
+      </p>
+      <div class="meta">Prepared for the client · Screenshots from the live admin dashboard</div>
+    </section>
+
+    <section class="section">
+      <h2>How to open it</h2>
+      <p>Go directly to the admin address in any browser:</p>
+      <p class="url">{{admin_url}}</p>
+      <p class="url">{{admin_url_production}}</p>
+      <p>No hidden shortcut or query parameter — just bookmark <strong>/admin</strong>.</p>
+      <div class="note">
+        If a PIN has been configured on the server, you will see a short login screen first.
+        Otherwise the dashboard opens immediately.
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>What you can do</h2>
+      <ul class="steps">
+        <li><span class="n">1</span><span><strong>Search</strong> any piece of text by keyword or label.</span></li>
+        <li><span class="n">2</span><span><strong>Edit</strong> directly in the list — changes apply instantly on the configurator.</span></li>
+        <li><span class="n">3</span><span><strong>Filter</strong> to “Edited” to review only what you changed.</span></li>
+        <li><span class="n">4</span><span><strong>Switch language</strong> with the flag icon (French, English, German, etc.).</span></li>
+        <li><span class="n">5</span><span><strong>Export JSON</strong> and send it to your developer to publish for all visitors.</span></li>
+      </ul>
+    </section>
+
+    <section class="section new-page">
+      <h2>The dashboard</h2>
+      <p>A compact, single-page editor — search at the top, your text fields below, export icons on the right.</p>
+      <div class="shot">
+        <div class="shot-label">Overview</div>
+        <img src="{{admin_overview}}" alt="Admin dashboard overview" />
+        <div class="caption">All site copy in one place, grouped by label.</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Search &amp; edit</h2>
+      <p>Type in the search box to find the sentence you want to fix. Click the field, edit the text, and move on.</p>
+      <div class="shot">
+        <div class="shot-label">Search</div>
+        <img src="{{admin_search}}" alt="Search in admin" />
+        <div class="caption">Searching for “title” filters the list instantly.</div>
+      </div>
+      <div class="shot">
+        <div class="shot-label">Edited field</div>
+        <img src="{{admin_edited}}" alt="Edited field highlighted" />
+        <div class="caption">Changed fields are highlighted. The counter in the header shows how many edits you have.</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Review your changes</h2>
+      <p>Use the <strong>Edited</strong> tab to see only the fields you modified. Click the undo icon on any field to revert it.</p>
+      <div class="shot">
+        <div class="shot-label">Edited tab</div>
+        <img src="{{admin_edited_tab}}" alt="Edited tab filter" />
+        <div class="caption">Focus on your changes before exporting.</div>
+      </div>
+    </section>
+
+    <section class="section new-page">
+      <h2>See it on the configurator</h2>
+      <p>
+        Click the <strong>open-in-new-tab</strong> icon in the header to view the public configurator.
+        Your edits appear there immediately (same browser).
+      </p>
+      <div class="shot">
+        <div class="shot-label">Live site</div>
+        <img src="{{admin_site_preview}}" alt="Configurator with edited copy" />
+        <div class="caption">The heading reflects your edit without republishing the site.</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Publish for everyone</h2>
+      <p>
+        Browser edits are personal until exported. When you are happy with the wording:
+      </p>
+      <ul class="steps">
+        <li><span class="n">1</span><span>Click the <strong>copy</strong> or <strong>download</strong> icon in the toolbar.</span></li>
+        <li><span class="n">2</span><span>Send the JSON file to your developer.</span></li>
+        <li><span class="n">3</span><span>They commit it — then every visitor sees the new text.</span></li>
+      </ul>
+      <div class="note">
+        You can also <strong>import</strong> a previous export to restore a backup, or <strong>reset all</strong>
+        to go back to the original wording.
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Optional PIN protection</h2>
+      <p>
+        On the live site, a PIN can be set so only you can open <strong>/admin</strong>.
+        No account, no database — just a simple gate.
+      </p>
+      <div class="login-mock">
+        <div class="brand">pezi</div>
+        <div style="margin-top:8px;font-size:11pt;font-weight:500">Admin</div>
+        <div class="pin">PIN</div>
+        <div class="btn">Continue</div>
+      </div>
+    </section>
+
+    <footer>
+      Pezi — Lightbox Studio · Copy admin guide · Designed and made in the Gulf of Saint-Tropez.
+    </footer>
+  </body>
+</html>

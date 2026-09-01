@@ -76,6 +76,12 @@ final class Pezi_Configurator_Settings
             'var_s120_battery'      => 0,
             'var_s120_plug'         => 0,
             's120_simple_confirmed' => 0,
+            'copy_bundle'           => array(
+                'version'    => 0,
+                'updated_at' => '',
+                'updated_by' => '',
+                'languages'  => array(),
+            ),
         );
     }
 
@@ -93,6 +99,16 @@ final class Pezi_Configurator_Settings
     {
         $options = wp_parse_args((array) get_option(self::OPTION, array()), self::defaults());
         return isset($options[$key]) ? $options[$key] : $fallback;
+    }
+
+    /**
+     * @param array{version:int,updated_at:string,updated_by:string,languages:array<string,array<string,string>>} $bundle Copy bundle.
+     */
+    public static function update_copy_bundle($bundle)
+    {
+        $options = wp_parse_args((array) get_option(self::OPTION, array()), self::defaults());
+        $options['copy_bundle'] = $bundle;
+        update_option(self::OPTION, $options);
     }
 
     /**

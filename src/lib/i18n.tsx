@@ -1,6 +1,16 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { I18nContext } from "./i18n-context";
-import { applyOverrides, loadOverrides, saveOverrides, type CopyOverrides } from "./i18n-overrides";
+import {
+  applyOverrides,
+  countPendingChanges,
+  isPendingKey as isPendingKeyFor,
+  loadDraft,
+  saveDraft,
+  type CopyOverrides,
+} from "./i18n-overrides";
+
+const PUBLISHED_COPY_KEY = ["published-copy"] as const;
 
 export const LANGUAGES = ["fr", "en", "de", "nl", "fr-CH"] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -707,14 +717,17 @@ const translations: Record<Language, Messages> = {
 export const I18N_MESSAGES = translations;
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  // Begin with the SSR language. Reading local storage in the initial browser
-  // render would make a saved preference disagree with server-rendered markup.
+  const queryClient = useQueryClient();
   const [language, setLanguage] = useState<Language>("fr");
   const [storageReady, setStorageReady] = useState(false);
-  const [overrides, setOverrides] = useState<CopyOverrides>({});
+  const [draftOverrides, setDraftOverrides] = useState<CopyOverrides>({});
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
   useEffect(() => {
     const stored = window.localStorage.getItem("pezi-language");
     if (LANGUAGES.includes(stored as Language)) setLanguage(stored as Language);
+    setIsAdmin(window.location.pathname.startsWith("/admin"));
     setStorageReady(true);
   }, []);
   useEffect(() => {
@@ -724,45 +737,117 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = language === "fr-CH" ? "fr-CH" : language;
   }, [language]);
 
-  // Copy edits are per language and, like the language itself, are only read
-  // once the client has mounted so server and first client render agree.
-  useEffect(() => {
-    if (!storageReady) return;
-    setOverrides(loadOverrides(language));
-  }, [language, storageReady]);
+  const publishedQuery = useQuery({
+    queryKey: PUBLISHED_COPY_KEY,
+    queryFn: async () => {
+      const { getPublishedCopy } = await import("./copy.functions");
+      return getPublishedCopy();
+    },
+    refetchInterval: 30_000,
+    staleTime: 5_000,
+    enabled: storageReady,
+  });
 
-  const commitOverrides = (next: CopyOverrides) => {
-    setOverrides(next);
-    saveOverrides(language, next);
+  const publishedBundle = publishedQuery.data;
+  const publishedOverrides = publishedBundle?.languages[language] ?? {};
+  const publishVersion = publishedBundle?.version ?? 0;
+  const publishUpdatedAt = publishedBundle?.updatedAt ?? null;
+
+  useEffect(() => {
+    if (!storageReady || !isAdmin) return;
+    setDraftOverrides(loadDraft(language));
+  }, [language, storageReady, isAdmin]);
+
+  const commitDraft = (next: CopyOverrides) => {
+    setDraftOverrides(next);
+    if (isAdmin) saveDraft(language, next);
   };
 
   const setOverride = (path: string, value: string) =>
-    commitOverrides({ ...overrides, [path]: value });
+    commitDraft({ ...draftOverrides, [path]: value });
 
   const resetOverride = (path: string) => {
-    const { [path]: removed, ...rest } = overrides;
+    const publishedValue = publishedOverrides[path];
+    if (publishedValue !== undefined) {
+      commitDraft({ ...draftOverrides, [path]: publishedValue });
+      return;
+    }
+    const { [path]: removed, ...rest } = draftOverrides;
     if (removed === undefined) return;
-    commitOverrides(rest);
+    commitDraft(rest);
   };
 
-  const resetAllOverrides = () => commitOverrides({});
+  const revertDraftToPublished = () => commitDraft({ ...publishedOverrides });
+
+  const resetAllOverrides = () => revertDraftToPublished();
+
+  const publishDraft = async () => {
+    setIsPublishing(true);
+    try {
+      const { publishCopy } = await import("./copy.functions");
+      return publishCopy({
+        data: {
+          language,
+          overrides: draftOverrides,
+          expectedVersion: publishVersion,
+        },
+      });
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const refreshPublished = async () => {
+    await queryClient.invalidateQueries({ queryKey: PUBLISHED_COPY_KEY });
+  };
 
   const source = translations[language];
+  const activeOverrides = isAdmin ? draftOverrides : publishedOverrides;
+  const pendingCount = isAdmin
+    ? countPendingChanges(draftOverrides, publishedOverrides)
+    : 0;
+
   const value = useMemo(
     () => ({
       language,
       setLanguage,
-      t: applyOverrides(source, overrides),
+      t: applyOverrides(source, activeOverrides),
       source,
-      overrides,
+      draftOverrides,
+      publishedOverrides,
+      overrides: draftOverrides,
+      pendingCount,
+      publishMeta: {
+        version: publishVersion,
+        updatedAt: publishUpdatedAt,
+        connected: publishedBundle?.ok === true,
+        syncing: publishedQuery.isFetching,
+        publishReady: false,
+      },
+      isPublishing,
       setOverride,
       resetOverride,
       resetAllOverrides,
+      publishDraft,
+      revertDraftToPublished,
+      refreshPublished,
+      isPendingKey: (path: string) => isPendingKeyFor(path, draftOverrides, publishedOverrides),
     }),
-    // setOverride and friends close over the current overrides, which is
-    // already a dependency; re-creating them each render is intentional.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [language, source, overrides],
+    [
+      language,
+      source,
+      draftOverrides,
+      publishedOverrides,
+      activeOverrides,
+      pendingCount,
+      publishVersion,
+      publishUpdatedAt,
+      publishedBundle?.ok,
+      publishedQuery.isFetching,
+      isPublishing,
+      isAdmin,
+    ],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

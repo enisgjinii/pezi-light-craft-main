@@ -19,9 +19,9 @@ describe("i18n completeness", () => {
   });
 
   it("translates inspiration presets outside French", () => {
-    expect(I18N_MESSAGES.en.inspirationOptions.pile).toBe("The stack");
-    expect(I18N_MESSAGES.de.inspirationOptions.pile).toBe("Der Stapel");
-    expect(I18N_MESSAGES.nl.inspirationOptions.pile).toBe("De stapel");
-    expect(I18N_MESSAGES["fr-CH"].inspirationOptions.pile).toBe("La pile");
+    expect(I18N_MESSAGES.en.inspirationOptions["pile"]).toBe("The stack");
+    expect(I18N_MESSAGES.de.inspirationOptions["pile"]).toBe("Der Stapel");
+    expect(I18N_MESSAGES.nl.inspirationOptions["pile"]).toBe("De stapel");
+    expect(I18N_MESSAGES["fr-CH"].inspirationOptions["pile"]).toBe("La pile");
   });
 });

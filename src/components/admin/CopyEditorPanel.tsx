@@ -14,7 +14,7 @@ interface Props {
   onEdited?: () => void;
 }
 
-type FilterMode = "all" | "edited";
+type FilterMode = "all" | "edited" | "pending";
 
 function fieldLabel(path: string): string {
   const leaf = path.split(".").pop() ?? path;
@@ -25,12 +25,14 @@ function CopyField({
   path,
   value,
   edited,
+  pending,
   onChange,
   onRevert,
 }: {
   path: string;
   value: string;
   edited: boolean;
+  pending: boolean;
   onChange: (value: string) => void;
   onRevert: () => void;
 }) {
@@ -44,7 +46,11 @@ function CopyField({
     <div
       className={cn(
         "group rounded-lg border border-transparent px-3 py-2 transition-colors",
-        edited ? "border-[#c47a45]/20 bg-white shadow-sm" : "hover:bg-white/70",
+        pending
+          ? "border-amber-200/80 bg-amber-50/60 shadow-sm"
+          : edited
+            ? "border-[#c47a45]/20 bg-white shadow-sm"
+            : "hover:bg-white/70",
       )}
     >
       <div className="mb-1 flex items-center gap-2">
@@ -54,6 +60,11 @@ function CopyField({
         >
           {fieldLabel(path)}
         </label>
+        {pending ? (
+          <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[0.6rem] font-medium text-amber-800">
+            Pending
+          </span>
+        ) : null}
         {edited ? (
           <Button
             type="button"
@@ -88,27 +99,37 @@ function CopyField({
 }
 
 export function CopyEditorPanel({ onEdited }: Props) {
-  const { language, source, overrides, setOverride, resetOverride, resetAllOverrides } = useI18n();
+  const {
+    language,
+    source,
+    draftOverrides,
+    setOverride,
+    resetOverride,
+    resetAllOverrides,
+    pendingCount,
+    isPendingKey,
+  } = useI18n();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [copied, setCopied] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
 
   const entries = useMemo(() => Object.entries(flattenMessages(source)), [source]);
-  const editedCount = Object.keys(overrides).length;
+  const editedCount = Object.keys(draftOverrides).length;
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return entries.filter(([path, original]) => {
-      if (filter === "edited" && overrides[path] === undefined) return false;
+      if (filter === "edited" && draftOverrides[path] === undefined) return false;
+      if (filter === "pending" && !isPendingKey(path)) return false;
       if (!needle) return true;
       return (
         path.toLowerCase().includes(needle) ||
         original.toLowerCase().includes(needle) ||
-        (overrides[path] ?? "").toLowerCase().includes(needle)
+        (draftOverrides[path] ?? "").toLowerCase().includes(needle)
       );
     });
-  }, [entries, filter, overrides, query]);
+  }, [entries, filter, draftOverrides, isPendingKey, query]);
 
   const handleChange = (path: string, value: string) => {
     setOverride(path, value);
@@ -117,7 +138,7 @@ export function CopyEditorPanel({ onEdited }: Props) {
 
   const handleCopyJson = async () => {
     try {
-      await navigator.clipboard.writeText(exportOverrides(language, overrides));
+      await navigator.clipboard.writeText(exportOverrides(language, draftOverrides));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -126,7 +147,7 @@ export function CopyEditorPanel({ onEdited }: Props) {
   };
 
   const handleDownload = () => {
-    const blob = new Blob([exportOverrides(language, overrides)], { type: "application/json" });
+    const blob = new Blob([exportOverrides(language, draftOverrides)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -180,13 +201,16 @@ export function CopyEditorPanel({ onEdited }: Props) {
             <TabsTrigger value="edited" className="px-2.5 text-xs" disabled={!editedCount}>
               Edited
             </TabsTrigger>
+            <TabsTrigger value="pending" className="px-2.5 text-xs" disabled={!pendingCount}>
+              Pending
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
       <div className="flex items-center justify-between gap-2 rounded-lg border border-black/5 bg-white px-2 py-1 shadow-sm">
         <p className="px-1 text-[0.65rem] text-muted-foreground">
-          Saved in this browser · export to publish
+          Draft in this browser · use Publish live above
         </p>
         <div className="flex items-center">
           <AdminIconButton
@@ -217,7 +241,7 @@ export function CopyEditorPanel({ onEdited }: Props) {
             />
           </label>
           <AdminIconButton
-            label="Reset all"
+            label="Discard draft"
             disabled={!editedCount}
             onClick={() => {
               resetAllOverrides();
@@ -235,14 +259,16 @@ export function CopyEditorPanel({ onEdited }: Props) {
         {filtered.length ? (
           <ul className="divide-y divide-black/5">
             {filtered.map(([path, original]) => {
-              const edited = overrides[path] !== undefined;
-              const value = overrides[path] ?? original;
+              const edited = draftOverrides[path] !== undefined;
+              const pending = isPendingKey(path);
+              const value = draftOverrides[path] ?? original;
               return (
                 <li key={path}>
                   <CopyField
                     path={path}
                     value={value}
                     edited={edited}
+                    pending={pending}
                     onChange={(next) => handleChange(path, next)}
                     onRevert={() => {
                       resetOverride(path);
@@ -255,7 +281,11 @@ export function CopyEditorPanel({ onEdited }: Props) {
           </ul>
         ) : (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-            {filter === "edited" ? "No edits yet." : `No match for “${query}”.`}
+            {filter === "edited"
+              ? "No edits yet."
+              : filter === "pending"
+                ? "Nothing waiting to publish."
+                : `No match for “${query}”.`}
           </p>
         )}
       </div>

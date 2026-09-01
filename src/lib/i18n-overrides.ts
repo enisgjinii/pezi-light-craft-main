@@ -13,9 +13,11 @@ import type { Language, Messages } from "./i18n";
  */
 export type CopyOverrides = Record<string, string>;
 
-const STORAGE_PREFIX = "pezi-copy-overrides";
+const LEGACY_STORAGE_PREFIX = "pezi-copy-overrides";
+const DRAFT_STORAGE_PREFIX = "pezi-copy-draft";
 
-const storageKey = (language: Language) => `${STORAGE_PREFIX}:${language}`;
+const storageKey = (language: Language, draft = false) =>
+  `${draft ? DRAFT_STORAGE_PREFIX : LEGACY_STORAGE_PREFIX}:${language}`;
 
 type Nested = { [key: string]: string | Nested };
 
@@ -66,34 +68,66 @@ export function applyOverrides(messages: Messages, overrides: CopyOverrides): Me
 }
 
 export function loadOverrides(language: Language): CopyOverrides {
+  return loadDraft(language);
+}
+
+export function loadDraft(language: Language): CopyOverrides {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(storageKey(language));
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return {};
-    return Object.fromEntries(
-      Object.entries(parsed as Record<string, unknown>).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string",
-      ),
-    );
+    const draft = readStorage(storageKey(language, true));
+    if (Object.keys(draft).length) return draft;
+    return readStorage(storageKey(language, false));
   } catch {
-    // A corrupt draft must never take the configurator down.
     return {};
   }
 }
 
-export function saveOverrides(language: Language, overrides: CopyOverrides): void {
+function readStorage(key: string): CopyOverrides {
+  const raw = window.localStorage.getItem(key);
+  if (!raw) return {};
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null) return {};
+  return Object.fromEntries(
+    Object.entries(parsed as Record<string, unknown>).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
+
+export function saveDraft(language: Language, overrides: CopyOverrides): void {
   if (typeof window === "undefined") return;
   try {
+    const key = storageKey(language, true);
     if (Object.keys(overrides).length === 0) {
-      window.localStorage.removeItem(storageKey(language));
+      window.localStorage.removeItem(key);
+      window.localStorage.removeItem(storageKey(language, false));
       return;
     }
-    window.localStorage.setItem(storageKey(language), JSON.stringify(overrides));
+    window.localStorage.setItem(key, JSON.stringify(overrides));
   } catch {
-    // Private-browsing quota errors are not worth interrupting an edit for.
+    /* quota / private mode */
   }
+}
+
+export function countPendingChanges(draft: CopyOverrides, published: CopyOverrides): number {
+  const keys = new Set([...Object.keys(draft), ...Object.keys(published)]);
+  let count = 0;
+  for (const key of keys) {
+    if ((draft[key] ?? null) !== (published[key] ?? null)) count += 1;
+  }
+  return count;
+}
+
+export function isPendingKey(
+  path: string,
+  draft: CopyOverrides,
+  published: CopyOverrides,
+): boolean {
+  return (draft[path] ?? null) !== (published[path] ?? null);
+}
+
+export function saveOverrides(language: Language, overrides: CopyOverrides): void {
+  saveDraft(language, overrides);
 }
 
 /** Pretty JSON of the edited keys, ready to paste back into `i18n.tsx`. */
@@ -101,7 +135,6 @@ export function exportOverrides(language: Language, overrides: CopyOverrides): s
   return JSON.stringify({ language, overrides }, null, 2);
 }
 
-/** Replaces all saved overrides for a language (used by the admin import action). */
 export function importOverrides(language: Language, overrides: CopyOverrides): void {
-  saveOverrides(language, overrides);
+  saveDraft(language, overrides);
 }

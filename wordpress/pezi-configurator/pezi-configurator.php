@@ -26,6 +26,7 @@ define('PEZI_CONFIGURATOR_URL', plugin_dir_url(__FILE__));
 
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-settings.php';
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-artwork.php';
+require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-copy.php';
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-diagnostics.php';
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-admin.php';
 require_once PEZI_CONFIGURATOR_PATH . 'includes/class-pezi-rest.php';
