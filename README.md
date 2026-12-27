@@ -1675,3 +1675,16 @@ Blob URLs are preview-only and never the order record.
 Vercel hosts the studio (this repository). WooCommerce stays on pezi.fr. A successful Vercel build does **not** mean Add to Cart works: the WordPress plugin must be installed and product ids confirmed. Do not store secrets in git.
 
 The current live Vercel deployment is **not** updated by this work (no push).
+
+---
+
+## Author & maintainer
+
+**Enis Gjini** — Full-Stack Engineer & founder of [ANEN Builds](https://anenbuilds.com)  
+Kosovo · Available worldwide
+
+I build software for products that don't fit into templates — real-time 3D configurators, custom commerce platforms, business software and AI-powered tools — from the first interface to the infrastructure behind it.
+
+**PEZI Lightbox Studio** is part of my project portfolio. It is built with React, Three.js, Vite, Tailwind, TypeScript. See [AUTHOR.md](AUTHOR.md) for my full profile.
+
+[GitHub](https://github.com/enisgjinii) · [Portfolio](https://enis-gjini.framer.website/) · [ANEN Builds](https://anenbuilds.com) · [LinkedIn](https://linkedin.com/in/enisgjinii) · [hello@enis.dev](mailto:hello@enis.dev)
